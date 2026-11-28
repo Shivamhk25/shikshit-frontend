@@ -49,6 +49,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   parent_links: HeartHandshake,
   appearance: Palette,
   approvals: ClipboardCheck,
+  attendance_registers: ClipboardList,
   profile: UserRound,
   school: School,
 };
@@ -96,4 +97,5 @@ export const NAV_BLURBS: Record<string, string> = {
   roles: 'What each kind of staff member can see and do.',
   parent_links: 'Which children each parent sees in the app.',
   appearance: 'Your school\'s colour and design style.',
+  attendance_registers: 'The attendance sheet of each class section for each day.',
 };
