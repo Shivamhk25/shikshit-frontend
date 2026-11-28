@@ -27,6 +27,7 @@ import { ControlTowerPage } from '../features/onboarding/ControlTowerPage';
 import { StudentIdentityPage } from '../features/stu/StudentIdentityPage';
 import { TransfersPage } from '../features/stu/TransfersPage';
 import { ElectivesPage } from '../features/stu/ElectivesPage';
+import { CaptureAttendancePage } from '../features/att/CaptureAttendancePage';
 import { ElectiveChangesPage } from '../features/stu/ElectiveChangesPage';
 import { PausesPage } from '../features/stu/PausesPage';
 import { AlumniPage } from '../features/stu/AlumniPage';
@@ -292,6 +293,14 @@ function Gate() {
             element={
               <RequirePermission path="/student-identity">
                 <StudentIdentityPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="capture-attendance"
+            element={
+              <RequirePermission path="/capture-attendance">
+                <CaptureAttendancePage />
               </RequirePermission>
             }
           />

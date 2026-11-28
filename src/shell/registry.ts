@@ -38,6 +38,7 @@ export const registry = defineRegistry([
   { screenId: 'student_identity', title: 'Student identity', permission: 'stu.student_identity.view', module: 'stu', parity: 'Companion', web: { path: '/student-identity' }, mobile: { route: '/student-identity' } },
   { screenId: 'promotions', title: 'Promotions', permission: 'stu.student_promotions.view', module: 'stu', parity: 'Web-only', web: { path: '/promotions' } },
   { screenId: 'transfers', title: 'Student transfers', permission: 'stu.student_transfers.view', module: 'stu', parity: 'Companion', web: { path: '/transfers' }, mobile: { route: '/transfers' } },
+  { screenId: 'capture_attendance', title: 'Capture attendance', permission: 'att.capture_attendance.view', module: 'att', parity: 'Both', web: { path: '/capture-attendance' }, mobile: { route: '/capture-attendance' } },
   { screenId: 'student_electives', title: 'Student electives', permission: 'stu.student_electives.view', module: 'stu', parity: 'Companion', web: { path: '/student-electives' }, mobile: { route: '/student-electives' } },
   { screenId: 'student_elective_changes', title: 'Elective change requests', permission: 'stu.student_elective_approvals.view', module: 'stu', parity: 'Companion', web: { path: '/student-elective-changes' }, mobile: { route: '/student-elective-changes' } },
   { screenId: 'student_pauses', title: 'Student pauses', permission: 'stu.student_pauses.view', module: 'stu', parity: 'Companion', web: { path: '/student-pauses' }, mobile: { route: '/student-pauses' } },
