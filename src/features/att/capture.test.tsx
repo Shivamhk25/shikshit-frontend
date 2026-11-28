@@ -6,13 +6,13 @@ import { createWebSession } from '../../shell/web-session';
 import { ShellApp } from '../../shell/ShellApp';
 import { NAV_ICONS } from '../../shell/navIcons';
 import { registry } from '../../shell/registry';
-import { countByStatus, markAll, rowsToSave, saveSummary, todayInIndia, type CaptureSheet } from './capture';
+import { countByStatus, lockWords, markAll, rowsToSave, saveSummary, todayInIndia, type CaptureSheet } from './capture';
 
 const P = { id: 'p', code: 'P', name: 'Present', category: 'present' as const, color: '#2E7D32', isDefault: true };
 const A = { id: 'a', code: 'A', name: 'Absent', category: 'absent' as const, color: '#C62828', isDefault: false };
 const base = (marked: boolean): CaptureSheet => ({
   year: { id: 'y1', name: '2026-27' }, class: { id: 'c5', name: 'Class 5' }, section: { id: 'sa', name: 'A' }, date: '2026-07-01',
-  register: marked ? { id: 'r1', code: 'ATR-000001' } : null, statuses: [P, A],
+  register: marked ? { id: 'r1', code: 'ATR-000001' } : null, statuses: [P, A], locked: false, locksAt: '2026-07-01T18:29:00Z', editable: true,
   students: [
     { studentId: 's1', name: 'Asha Rao', registrationCode: 'R-1', rollNumber: '1', statusId: 'p', marked, earlyCheckout: false, note: null },
     { studentId: 's2', name: 'Kabir Mehta', registrationCode: 'R-2', rollNumber: '2', statusId: marked ? 'a' : 'p', marked, earlyCheckout: false, note: null },
@@ -36,6 +36,8 @@ describe('capture attendance helpers', () => {
   it('words the result and knows the date in India', () => {
     expect(saveSummary({ registerId: 'r1', registerCode: 'ATR-000001', created: 2, updated: 1, unchanged: 0 })).toBe('Attendance saved (ATR-000001): 2 marked, 1 changed.');
     expect(todayInIndia(new Date('2026-07-01T20:00:00Z'))).toBe('2026-07-02');
+    expect(lockWords({ locked: false, locksAt: '2026-07-01T18:29:00Z' })).toBe('Locks at 1 Jul, 23:59');
+    expect(lockWords({ locked: true, locksAt: '2026-07-01T18:29:00Z' })).toBe('Locked since 1 Jul, 23:59');
   });
   it('is registered with its permission, path and icon', () => {
     expect(registry.capture_attendance?.permission).toBe('att.capture_attendance.view');
@@ -44,7 +46,7 @@ describe('capture attendance helpers', () => {
   });
 });
 
-function mount(permissions: string[]) {
+function mount(permissions: string[], over: Partial<CaptureSheet> = {}) {
   const calls: { method: string; path: string; body?: Record<string, unknown> }[] = [];
   const json = (status: number, body?: unknown) => new Response(JSON.stringify(body ?? {}), { status, headers: { 'Content-Type': 'application/json' } });
   const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -62,7 +64,9 @@ function mount(permissions: string[]) {
     if (p === '/classes') return json(200, { items: [{ id: 'c5', name: 'Class 5' }], page: { number: 1, size: 200, total: 1 } });
     if (p === '/class-section-mappings') return json(200, { items: [{ classId: 'c5', yearId: 'y1', sectionId: 'sa', sectionName: 'A' }], page: { number: 1, size: 200, total: 1 } });
     if (p === '/capture-attendance' && method === 'PUT') return json(200, { registerId: 'r1', registerCode: 'ATR-000001', created: 2, updated: 0, unchanged: 0 });
-    if (p === '/capture-attendance') return json(200, base(false));
+    if (p === '/capture-attendance') return json(200, { ...base(false), ...over });
+    if (p === '/attendance-settings' && method === 'PUT') return json(200, { cutoffTime: '11:00', lockAfterDays: 2, updatedAt: null });
+    if (p === '/attendance-settings') return json(200, { cutoffTime: '23:59', lockAfterDays: 0, updatedAt: null });
     return json(404, {});
   }) as typeof fetch;
   render(
@@ -98,8 +102,26 @@ describe('CaptureAttendancePage', () => {
     const put = calls.find((c) => c.method === 'PUT');
     expect(put?.body).toMatchObject({ yearId: 'y1', classId: 'c5', sectionId: 'sa', date: '2026-07-01', rows: [{ studentId: 's1', statusId: 'p' }, { studentId: 's2', statusId: 'a' }] });
   });
+  it('shows a locked day read-only to someone the server says cannot change it', async () => {
+    mount(['att.capture_attendance.view', 'att.capture_attendance.create'], { locked: true, editable: false });
+    await openSheet();
+    expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull();
+    expect(screen.getByText('This day is locked. Ask the principal to change it.')).toBeInTheDocument();
+    expect(screen.queryByText('When attendance locks')).toBeNull();
+  });
+  it('lets an editor change when attendance locks', async () => {
+    const calls = mount(['att.capture_attendance.view', 'att.capture_attendance.create', 'att.capture_attendance.edit']);
+    const user = userEvent.setup();
+    await screen.findByText('When attendance locks');
+    await waitFor(() => expect(calls.some((c) => c.path === '/attendance-settings')).toBe(true));
+    const days = screen.getByLabelText('Days after the day');
+    await user.clear(days);
+    await user.type(days, '2');
+    await user.click(screen.getByRole('button', { name: 'Save lock time' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT' && c.path === '/attendance-settings')?.body).toMatchObject({ cutoffTime: '23:59', lockAfterDays: 2 }));
+  });
   it('lets a view-only role look but not mark or save', async () => {
-    mount(['att.capture_attendance.view']);
+    mount(['att.capture_attendance.view'], { editable: false });
     await openSheet();
     expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull();
     expect(within(screen.getByRole('radiogroup', { name: 'Mark for Asha Rao' })).getByRole('radio', { name: 'Present' })).toBeDisabled();

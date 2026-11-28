@@ -34,6 +34,17 @@ export interface CaptureSheet {
   register: { id: string; code: string } | null;
   statuses: CaptureStatus[];
   students: CaptureStudent[];
+  /** The day is past its cut-off. */
+  locked: boolean;
+  locksAt: string;
+  /** Whether this person may save this day now. */
+  editable: boolean;
+}
+
+export interface AttendanceSettings {
+  cutoffTime: string;
+  lockAfterDays: number;
+  updatedAt: string | null;
 }
 
 export interface CaptureRow {
@@ -82,7 +93,9 @@ async function readFailure(res: Response): Promise<CaptureError> {
   const fields: Record<string, string> = {};
   for (const e of p.errors ?? []) fields[e.field] ??= e.message;
   let message: string;
-  if (res.status === 403) message = p.code === 'read_only_visit' ? 'Nothing can be changed during a read-only support visit.' : 'You do not have permission to do this.';
+  if (res.status === 403 && p.code !== 'school_wide_only') message = p.code === 'read_only_visit' ? 'Nothing can be changed during a read-only support visit.' : 'You do not have permission to do this.';
+  else if (res.status === 409 && p.code === 'locked') message = 'This day is locked. Ask the principal to change it.';
+  else if (res.status === 403 && p.code === 'school_wide_only') message = 'Only a school-wide role may change when attendance locks.';
   else if (res.status === 404) message = 'This class section is not one of yours, or it does not exist for that year.';
   else message = Object.values(fields)[0] ?? p.detail ?? 'Something went wrong. Please try again.';
   return new CaptureError(res.status, fields, message);
@@ -109,6 +122,8 @@ export function createCaptureApi(session: Session) {
       return call<CaptureSheet>('GET', `/capture-attendance?${p.toString()}`);
     },
     save: (f: CaptureSave) => call<CaptureResult>('PUT', '/capture-attendance', f),
+    settings: () => call<AttendanceSettings>('GET', '/attendance-settings'),
+    saveSettings: (f: { cutoffTime: string; lockAfterDays: number }) => call<AttendanceSettings>('PUT', '/attendance-settings', f),
     options: async (endpoint: '/academic-years' | '/classes'): Promise<{ id: string; name: string }[]> =>
       (await call<{ items: { id: string; name: string }[] }>('GET', `${endpoint}?page=1&pageSize=200`)).items,
     classSections: async (yearId: string): Promise<{ classId: string; sectionId: string; sectionName: string }[]> => {
@@ -163,6 +178,12 @@ export function countByStatus(sheet: CaptureSheet, marks: Marks): Record<string,
 export function saveSummary(r: CaptureResult): string {
   const parts = [r.created && `${r.created} marked`, r.updated && `${r.updated} changed`, r.unchanged && `${r.unchanged} unchanged`].filter(Boolean);
   return `Attendance saved (${r.registerCode})${parts.length ? `: ${parts.join(', ')}` : ''}.`;
+}
+
+/** When a day locks, in words for India time, for example "1 Jul, 23:59". */
+export function lockWords(sheet: Pick<CaptureSheet, 'locked' | 'locksAt'>): string {
+  const at = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(sheet.locksAt));
+  return sheet.locked ? `Locked since ${at}` : `Locks at ${at}`;
 }
 
 /** Today in India, as YYYY-MM-DD. */

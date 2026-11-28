@@ -4,7 +4,8 @@ import { Button, Card, PageHeader, cx } from '../../design-system';
 import { useAccessState } from '../../shell/AccessProvider';
 import { useAuth } from '../../shell/AuthProvider';
 import { CONTROL, EmptyRow, LoadError, TH, THEAD } from '../stu/ElectiveParts';
-import { CaptureError, countByStatus, createCaptureApi, markAll, rowsToSave, saveSummary, shownStatus, todayInIndia, type CaptureSheet, type Marks } from './capture';
+import { CaptureError, countByStatus, createCaptureApi, lockWords, markAll, rowsToSave, saveSummary, shownStatus, todayInIndia, type CaptureSheet, type Marks } from './capture';
+import { LockSettings } from './LockSettings';
 
 type Opt = { id: string; name: string };
 
@@ -13,7 +14,7 @@ export function CaptureAttendancePage() {
   const { session } = useAuth();
   const api = useMemo(() => createCaptureApi(session), [session]);
   const access = useAccessState();
-  const canSave = access.phase === 'ready' && access.access.can('att.capture_attendance.create');
+  const canEdit = access.phase === 'ready' && access.access.can('att.capture_attendance.edit');
 
   const [years, setYears] = useState<Opt[]>([]);
   const [classes, setClasses] = useState<Opt[]>([]);
@@ -80,6 +81,7 @@ export function CaptureAttendancePage() {
     </select>
   );
   const defaultStatus = sheet?.statuses.find((s) => s.isDefault);
+  const canSave = Boolean(sheet?.editable);
 
   return (
     <div className="space-y-6">
@@ -98,7 +100,7 @@ export function CaptureAttendancePage() {
           <div className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
             <span className="text-fg-muted">
               {sheet.class.name} · {sheet.section.name} · {sheet.date}
-              {sheet.register ? ` · ${sheet.register.code}` : ' · not saved yet'}
+              {sheet.register ? ` · ${sheet.register.code}` : ' · not saved yet'} · {lockWords(sheet)}
             </span>
             <span className="rounded-full border border-line bg-subtle px-2.5 py-0.5 text-xs text-fg">Everybody {sheet.students.length}</span>
             {sheet.statuses.map((st) => (
@@ -171,9 +173,10 @@ export function CaptureAttendancePage() {
               </Button>
               {rows.length === 0 ? <span className="text-sm text-fg-muted">Nothing has changed yet.</span> : null}
             </div>
-          ) : <p className="text-sm text-fg-muted">You can look at this attendance but not change it.</p>}
+          ) : <p className="text-sm text-fg-muted">{sheet.locked ? 'This day is locked. Ask the principal to change it.' : 'You can look at this attendance but not change it.'}</p>}
         </>
       ) : null}
+      {canEdit ? <LockSettings api={api} /> : null}
     </div>
   );
 }
