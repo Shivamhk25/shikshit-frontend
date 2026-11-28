@@ -34,7 +34,7 @@ describe('capture attendance helpers', () => {
     expect(countByStatus(base(true), markAll(base(true), {}, 'p'))).toEqual({ p: 2 });
   });
   it('words the result and knows the date in India', () => {
-    expect(saveSummary({ registerId: 'r1', registerCode: 'ATR-000001', created: 2, updated: 1, unchanged: 0 })).toBe('Attendance saved (ATR-000001): 2 marked, 1 changed.');
+    expect(saveSummary({ registerId: 'r1', registerCode: 'ATR-000001', created: 2, updated: 1, unchanged: 0, notified: 2 })).toBe('Attendance saved (ATR-000001): 2 marked, 1 changed, 2 parents told of an absence.');
     expect(todayInIndia(new Date('2026-07-01T20:00:00Z'))).toBe('2026-07-02');
     expect(lockWords({ locked: false, locksAt: '2026-07-01T18:29:00Z' })).toBe('Locks at 1 Jul, 23:59');
     expect(lockWords({ locked: true, locksAt: '2026-07-01T18:29:00Z' })).toBe('Locked since 1 Jul, 23:59');
@@ -63,7 +63,7 @@ function mount(permissions: string[], over: Partial<CaptureSheet> = {}) {
     if (p === '/academic-years') return json(200, { items: [{ id: 'y1', name: '2026-27' }], page: { number: 1, size: 200, total: 1 } });
     if (p === '/classes') return json(200, { items: [{ id: 'c5', name: 'Class 5' }], page: { number: 1, size: 200, total: 1 } });
     if (p === '/class-section-mappings') return json(200, { items: [{ classId: 'c5', yearId: 'y1', sectionId: 'sa', sectionName: 'A' }], page: { number: 1, size: 200, total: 1 } });
-    if (p === '/capture-attendance' && method === 'PUT') return json(200, { registerId: 'r1', registerCode: 'ATR-000001', created: 2, updated: 0, unchanged: 0 });
+    if (p === '/capture-attendance' && method === 'PUT') return json(200, { registerId: 'r1', registerCode: 'ATR-000001', created: 2, updated: 0, unchanged: 0, notified: 1 });
     if (p === '/capture-attendance') return json(200, { ...base(false), ...over });
     if (p === '/attendance-settings' && method === 'PUT') return json(200, { cutoffTime: '11:00', lockAfterDays: 2, updatedAt: null });
     if (p === '/attendance-settings') return json(200, { cutoffTime: '23:59', lockAfterDays: 0, updatedAt: null });

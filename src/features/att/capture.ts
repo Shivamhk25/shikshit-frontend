@@ -68,6 +68,8 @@ export interface CaptureResult {
   created: number;
   updated: number;
   unchanged: number;
+  /** Parent accounts told their child was marked absent. */
+  notified: number;
 }
 
 /** What the person has changed on the sheet, per student. */
@@ -176,7 +178,7 @@ export function countByStatus(sheet: CaptureSheet, marks: Marks): Record<string,
 
 /** How a save went, for the toast. */
 export function saveSummary(r: CaptureResult): string {
-  const parts = [r.created && `${r.created} marked`, r.updated && `${r.updated} changed`, r.unchanged && `${r.unchanged} unchanged`].filter(Boolean);
+  const parts = [r.created && `${r.created} marked`, r.updated && `${r.updated} changed`, r.unchanged && `${r.unchanged} unchanged`, r.notified && `${r.notified} ${r.notified === 1 ? 'parent' : 'parents'} told of an absence`].filter(Boolean);
   return `Attendance saved (${r.registerCode})${parts.length ? `: ${parts.join(', ')}` : ''}.`;
 }
 
