@@ -75,7 +75,9 @@ function mount(permissions: string[]) {
 
 async function openSheet() {
   const user = userEvent.setup();
-  await user.selectOptions(await screen.findByLabelText('Academic year'), 'y1');
+  await screen.findByRole('option', { name: '2026-27' });
+  await screen.findByRole('option', { name: 'Class 5' });
+  await user.selectOptions(screen.getByLabelText('Academic year'), 'y1');
   await user.selectOptions(screen.getByLabelText('Class'), 'c5');
   await waitFor(() => expect(within(screen.getByLabelText('Section')).getAllByRole('option')).toHaveLength(2));
   await user.selectOptions(screen.getByLabelText('Section'), 'sa');
