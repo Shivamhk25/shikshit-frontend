@@ -4,7 +4,8 @@ import type { FeeReceipt, Method } from './collection';
 
 /**
  * FEE-15 Payments (backend api/openapi/modules/fee-payments.yaml): the receipts posted at the fee counter, read-only.
- * Money is integer paise. `totalAmount` sums every payment matching the filters, not only the page shown.
+ * Money is integer paise. `totalAmount` is what every payment matching the filters kept (not only the page shown):
+ * cancelled payments count nothing and refunds are taken off.
  */
 
 export const PAGE_SIZE = 25;
@@ -22,6 +23,10 @@ export interface Payment {
   reference: string | null;
   collectedBy: string | null;
   amount: number;
+  /** cancelled once a cancellation (FEE-16) voided it. */
+  status: 'paid' | 'cancelled';
+  /** Paise given back by refunds. */
+  refunded: number;
 }
 
 export interface PaymentPage {

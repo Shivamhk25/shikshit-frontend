@@ -39,6 +39,7 @@ import { feeTypesDescriptor } from '../features/fee/feeTypes';
 import { concessionTypesDescriptor } from '../features/fee/concessionTypes';
 import { FeeSchedulesPage, LateFeeRulesPage, StudentConcessionsPage, StudentFeeElectionsPage } from '../features/fee/FeeLinkedPages';
 import { PaymentsPage } from '../features/fee/PaymentsPage';
+import { RefundsPage } from '../features/fee/RefundsPage';
 import { FeeCollectionPage } from '../features/fee/FeeCollectionPage';
 import { FeeStructuresPage } from '../features/fee/FeeStructuresPage';
 
@@ -436,6 +437,14 @@ function Gate() {
             element={
               <RequirePermission path="/payments">
                 <PaymentsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="payment-refunds"
+            element={
+              <RequirePermission path="/payment-refunds">
+                <RefundsPage />
               </RequirePermission>
             }
           />

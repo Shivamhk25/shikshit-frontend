@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, type LucideIcon,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, type LucideIcon,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -58,6 +58,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   student_concessions: HandCoins,
   student_fee_elections: ListChecks,
   payments: Banknote,
+  payment_refunds: Undo2,
   late_fee_rules: AlarmClock,
   profile: UserRound,
   school: School,
@@ -115,5 +116,6 @@ export const NAV_BLURBS: Record<string, string> = {
   student_concessions: 'Concessions given to students on chosen fees.',
   student_fee_elections: 'Students who opted in to optional fees such as the bus.',
   payments: 'Every payment taken at the fee counter.',
+  payment_refunds: 'Money given back: refunds and cancelled payments.',
   late_fee_rules: 'Late fees added when a due stays unpaid.',
 };

@@ -49,8 +49,8 @@ describe('fee elections and payments helpers', () => {
 });
 
 const PAYMENTS = [
-  { id: 'p2', number: 'RCT-2026-000002', studentId: 's2', studentName: 'Ravi Kumar', registrationCode: 'R-2', scheduleName: 'Term 1', yearName: '2026-27', method: 'upi', paidOn: '2026-04-04', reference: 'UPI-9', collectedBy: 'Asha', amount: 50000 },
-  { id: 'p1', number: 'RCT-2026-000001', studentId: 's1', studentName: 'Asha Rao', registrationCode: 'R-1', scheduleName: 'Term 1', yearName: '2026-27', method: 'cash', paidOn: '2026-04-03', reference: null, collectedBy: null, amount: 100000 },
+  { id: 'p2', number: 'RCT-2026-000002', studentId: 's2', studentName: 'Ravi Kumar', registrationCode: 'R-2', scheduleName: 'Term 1', yearName: '2026-27', method: 'upi', paidOn: '2026-04-04', reference: 'UPI-9', collectedBy: 'Asha', amount: 50000, status: 'paid', refunded: 0 },
+  { id: 'p1', number: 'RCT-2026-000001', studentId: 's1', studentName: 'Asha Rao', registrationCode: 'R-1', scheduleName: 'Term 1', yearName: '2026-27', method: 'cash', paidOn: '2026-04-03', reference: null, collectedBy: null, amount: 100000, status: 'cancelled', refunded: 0 },
 ];
 
 function mount(permissions: string[]) {
@@ -88,11 +88,12 @@ describe('PaymentsPage', () => {
     const calls = mount(['fee.payments.view']);
     const user = userEvent.setup();
     await screen.findByText('RCT-2026-000001');
-    expect(screen.getByText(/2 payments · ₹12,345 in total/)).toBeInTheDocument();
+    expect(screen.getByText(/2 payments · ₹12,345 kept after refunds/)).toBeInTheDocument();
     expect(calls.find((c) => c.startsWith('/payments?'))).toContain('sort=-createdAt');
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Method'), 'upi');
     await waitFor(() => expect(screen.queryByText('RCT-2026-000001')).not.toBeInTheDocument());
-    expect(screen.getByText(/1 payment · ₹500 in total/)).toBeInTheDocument();
+    expect(screen.getByText(/1 payment · ₹500 kept after refunds/)).toBeInTheDocument();
     expect(calls.at(-1)).toContain('method=upi');
     await user.click(screen.getByRole('button', { name: 'Open receipt RCT-2026-000002' }));
     const dialog = await screen.findByRole('dialog');

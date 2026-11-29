@@ -52,6 +52,7 @@ export const registry = defineRegistry([
   { screenId: 'fee_collection', title: 'Fee collection', permission: 'fee.fee_collection.view', module: 'fee', parity: 'Both', web: { path: '/fee-collection' }, mobile: { route: '/fee-collection' } },
   { screenId: 'student_concessions', title: 'Student concessions', permission: 'fee.student_concessions.view', module: 'fee', parity: 'Companion', web: { path: '/student-concessions' }, mobile: { route: '/student-concessions' } },
   { screenId: 'student_fee_elections', title: 'Student fee elections', permission: 'fee.student_fee_elections.view', module: 'fee', parity: 'Companion', web: { path: '/student-fee-elections' }, mobile: { route: '/student-fee-elections' } },
+  { screenId: 'payment_refunds', title: 'Payment refunds', permission: 'fee.payment_refunds.view', module: 'fee', parity: 'Companion', web: { path: '/payment-refunds' }, mobile: { route: '/payment-refunds' } },
   { screenId: 'payments', title: 'Payments', permission: 'fee.payments.view', module: 'fee', parity: 'Companion', web: { path: '/payments' }, mobile: { route: '/payments' } },
   { screenId: 'fee_structures', title: 'Fee structures', permission: 'fee.fee_structures.view', module: 'fee', parity: 'Web-only', web: { path: '/fee-structures' } },
   { screenId: 'fee_schedules', title: 'Fee schedules', permission: 'fee.fee_schedules.view', module: 'fee', parity: 'Companion', web: { path: '/fee-schedules' }, mobile: { route: '/fee-schedules' } },

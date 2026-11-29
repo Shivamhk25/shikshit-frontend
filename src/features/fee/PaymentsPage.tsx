@@ -7,6 +7,7 @@ import { useAuth } from '../../shell/AuthProvider';
 import { CONTROL } from '../stu/ElectiveParts';
 import { CollectionError, createCollectionApi, METHODS, type FeeReceipt } from './collection';
 import { Receipt } from './FeeCollectionPage';
+import { RefundForm } from './RefundForm';
 import { formatPaise } from './money';
 import { createPaymentsApi, PAGE_SIZE, PaymentsError, rangeProblem, type Payment } from './payments';
 
@@ -30,6 +31,7 @@ export function PaymentsPage() {
   const access = useAccessState();
   const canView = access.phase === 'ready' && access.access.can('fee.payments.view');
   const canPdf = access.phase === 'ready' && access.access.can('fee.fee_collection.view');
+  const canRefund = access.phase === 'ready' && access.access.can('fee.payment_refunds.create');
 
   const [rows, setRows] = useState<Payment[]>([]);
   const [total, setTotal] = useState(0);
@@ -44,6 +46,7 @@ export function PaymentsPage() {
   const [load, setLoad] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<FeeReceipt | null>(null);
+  const [detailId, setDetailId] = useState('');
   const latest = useRef(0);
   const badRange = rangeProblem(from, to);
 
@@ -79,6 +82,7 @@ export function PaymentsPage() {
   const open = async (p: Payment) => {
     try {
       setDetail(await api.get(p.id));
+      setDetailId(p.id);
     } catch (e) {
       toast.error(e instanceof PaymentsError ? e.message : 'The receipt could not be opened.');
     }
@@ -120,7 +124,7 @@ export function PaymentsPage() {
     <section className="space-y-4">
       <PageHeader
         title="Payments"
-        description={total > 0 ? `${total} ${total === 1 ? 'payment' : 'payments'} · ${formatPaise(totalAmount)} in total` : 'Payments taken at the fee counter.'}
+        description={total > 0 ? `${total} ${total === 1 ? 'payment' : 'payments'} · ${formatPaise(totalAmount)} kept after refunds` : 'Payments taken at the fee counter.'}
       />
 
       <div className="flex flex-wrap items-end gap-3">
@@ -213,7 +217,10 @@ export function PaymentsPage() {
                     {r.reference ? <span className="block text-xs text-fg-subtle">{r.reference}</span> : null}
                   </td>
                   <td className="whitespace-nowrap px-5 py-3.5 tabular-nums text-fg-muted">{r.paidOn}</td>
-                  <td className="whitespace-nowrap px-5 py-3.5 text-right font-medium tabular-nums text-fg">{formatPaise(r.amount)}</td>
+                  <td className="whitespace-nowrap px-5 py-3.5 text-right tabular-nums">
+                    <span className={cx('font-medium', r.status === 'cancelled' ? 'text-fg-subtle line-through' : 'text-fg')}>{formatPaise(r.amount)}</span>
+                    {r.status === 'cancelled' ? <span className="block text-xs font-medium text-danger">Cancelled</span> : r.refunded > 0 ? <span className="block text-xs text-fg-muted">{formatPaise(r.refunded)} refunded</span> : null}
+                  </td>
                   <td className="whitespace-nowrap px-5 py-3.5 text-fg-muted">{r.collectedBy ?? '—'}</td>
                 </tr>
               ))}
@@ -243,6 +250,15 @@ export function PaymentsPage() {
       {detail ? (
         <Sheet open onClose={() => setDetail(null)} title="Payment" description={`${formatPaise(detail.amount)} on ${detail.paidOn}`}>
           <Receipt r={detail} onPdf={canPdf ? () => void pdf() : undefined} />
+          {canRefund ? (
+            <RefundForm
+              paymentId={detailId}
+              onDone={() => {
+                setDetail(null);
+                void reload();
+              }}
+            />
+          ) : null}
         </Sheet>
       ) : null}
     </section>
