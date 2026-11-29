@@ -36,6 +36,8 @@ import { campusesDescriptor, divisionsDescriptor, electivesDescriptor, eventsDes
 import { classesDescriptor, sectionsDescriptor, subjectsDescriptor, termsDescriptor, yearsDescriptor } from '../features/aca/structure';
 import { feeCategoriesDescriptor } from '../features/fee/feeCategories';
 import { feeTypesDescriptor } from '../features/fee/feeTypes';
+import { concessionTypesDescriptor } from '../features/fee/concessionTypes';
+import { FeeSchedulesPage, LateFeeRulesPage } from '../features/fee/FeeLinkedPages';
 
 function Gate() {
   const { status } = useAuth();
@@ -399,6 +401,30 @@ function Gate() {
             element={
               <RequirePermission path="/fee-types">
                 <ResourcePage descriptor={feeTypesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="fee-schedules"
+            element={
+              <RequirePermission path="/fee-schedules">
+                <FeeSchedulesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="late-fee-rules"
+            element={
+              <RequirePermission path="/late-fee-rules">
+                <LateFeeRulesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="concession-types"
+            element={
+              <RequirePermission path="/concession-types">
+                <ResourcePage descriptor={concessionTypesDescriptor} />
               </RequirePermission>
             }
           />

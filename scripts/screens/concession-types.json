@@ -1,0 +1,12 @@
+{
+  "name": "concessionTypes", "Type": "ConcessionType", "module": "fee", "screenId": "concession_types", "title": "Concession types", "singular": "concession type",
+  "doc": "FEE-08 Concession Types", "endpoint": "/concession-types", "permission": "fee.concession_types", "icon": "BadgePercent", "parity": "Companion", "mobileRoute": "/concession-types",
+  "blurb": "Kinds of fee reduction, a fixed amount or a percentage.",
+  "defaultSort": "name", "searchPlaceholder": "Search by name or code", "label": "name",
+  "columns": [{ "key": "code", "label": "Code", "sort": "code" }],
+  "fields": [{ "key": "code", "label": "Code", "kind": "text", "required": true }],
+  "review": { "order": 57, "rows": [
+    { "code": "SIB", "name": "Sibling", "valueType": "fixed", "defaultValue": 50000, "currency": "INR", "rteOnly": false, "description": null, "status": "active" },
+    { "code": "STF", "name": "Staff ward", "valueType": "percentage", "defaultValue": 2500, "currency": "INR", "rteOnly": false, "description": null, "status": "active" }
+  ] }
+}

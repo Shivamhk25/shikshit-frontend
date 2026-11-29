@@ -40,14 +40,19 @@ const nav = [
   { screenId: 'appearance', label: 'Appearance', order: 64 },
   { screenId: 'fee_categories', label: 'Fee categories', order: 55 },
   { screenId: 'fee_types', label: 'Fee types', order: 56 },
+  { screenId: 'concession_types', label: 'Concession types', order: 57 },
+  { screenId: 'fee_schedules', label: 'Fee schedules', order: 58 },
+  { screenId: 'late_fee_rules', label: 'Late fee rules', order: 59 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
 const permissions = ['adm.admission_insights.view', 'onb.workspace.view', 'onb.control_tower.view', 'onb.control_tower.edit', 'aca.academic_years.view', 'aca.classes.view', 'adm.enquiry.view', 'adm.enquiry.create', 'adm.enquiry.edit', 'adm.enquiry.delete', 'adm.enquiry_discussions.view', 'adm.enquiry_discussions.create', 'adm.enquiry_discussions.edit', 'adm.enquiry_discussions.delete', 'stu.students.view', 'stu.students.create', 'stu.students.edit', 'stu.students.delete', 'iam.users.view', 'iam.users.create', 'iam.users.edit', 'iam.scope_assignments.view', 'iam.scope_assignments.edit', 'iam.roles.view', 'iam.roles.create', 'iam.roles.edit', 'iam.roles.delete', 'iam.parent_links.view', 'iam.parent_links.create', 'iam.parent_links.edit', 'iam.parent_links.delete', 'iam.appearance.view', 'iam.appearance.manage', 'adm.student_registrations.view', 'adm.student_registrations.create', 'adm.student_registrations.edit', 'adm.student_registrations.delete', 'adm.admissions.view', 'adm.admissions.create', 'stu.student_promotions.view', 'stu.student_promotions.create', 'stu.student_promotions.edit', 'stu.student_promotions.delete', 'stu.student_identity.view', 'stu.student_transfers.view', 'stu.student_transfers.create', 'stu.student_transfers.edit', 'stu.student_transfers.delete', 'stu.student_pauses.view', 'stu.student_pauses.create', 'stu.student_pauses.edit', 'stu.alumni.view'];
 permissions.push('stu.student_electives.view', 'stu.student_electives.edit', 'stu.student_electives.delete', 'stu.student_elective_approvals.view', 'stu.student_elective_approvals.create', 'stu.student_elective_approvals.edit');
+permissions.push('fee.fee_schedules.view', 'fee.fee_schedules.create', 'fee.fee_schedules.edit', 'fee.fee_schedules.delete', 'fee.late_fee_rules.view', 'fee.late_fee_rules.create', 'fee.late_fee_rules.edit', 'fee.late_fee_rules.delete');
 permissions.push('ten.year_rollover.view', 'ten.year_rollover.create', 'ten.year_rollover.edit');
 permissions.push('fee.fee_category.view', 'fee.fee_category.create', 'fee.fee_category.edit', 'fee.fee_category.delete');
 permissions.push('fee.fee_types.view', 'fee.fee_types.create', 'fee.fee_types.edit', 'fee.fee_types.delete');
+permissions.push('fee.concession_types.view', 'fee.concession_types.create', 'fee.concession_types.edit', 'fee.concession_types.delete');
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
 const students = [
@@ -371,6 +376,9 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/promotions/b1') return json(200, promoMode === 'committed' ? { batch: promoBatch({ status: 'committed', committedAt: '2026-11-21T05:00:00Z', committedByName: 'Asha Verma', undoUntil: '2026-11-28T05:00:00Z', canUndo: true }), rows: promoRows(true) } : { batch: promoBatch({}), rows: promoRows(false) });
     if (path === '/fee-categories') return json(200, { items: [{"id":"feeCategories1","code":"TUI","name":"Tuition","description":null,"status":"active"},{"id":"feeCategories2","code":"TRN","name":"Transport","description":"Bus and van fees","status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/fee-types') return json(200, { items: [{"id":"feeTypes1","code":"TF","name":"Tuition fee","categoryId":"c1","categoryName":"Tuition","frequency":"monthly","applicability":"all","isRefundable":false,"description":null,"status":"active"},{"id":"feeTypes2","code":"ADM","name":"Admission fee","categoryId":"c1","categoryName":"Tuition","frequency":"once","applicability":"new_students","isRefundable":false,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/fee-schedules') return json(200, { items: [{ id: 'fs1', yearId: 'y1', yearName: '2026-27', name: 'Term 1', startDate: '2026-04-01', endDate: '2026-06-30', dueDate: '2026-04-10', feeTypes: [{ id: 'ft1', code: 'TF', name: 'Tuition fee' }, { id: 'ft2', code: 'BUS', name: 'Bus fee' }], status: 'active' }], page: { number: 1, size: 25, total: 1 } });
+    if (path === '/late-fee-rules') return json(200, { items: [{ id: 'lr1', code: 'LATE-10', daysAfterDue: 10, valueType: 'fixed', value: 10000, maxCap: null, currency: 'INR', description: null, feeTypes: [{ id: 'ft1', code: 'TF', name: 'Tuition fee' }], status: 'active' }], page: { number: 1, size: 25, total: 1 } });
+    if (path === '/concession-types') return json(200, { items: [{"id":"concessionTypes1","code":"SIB","name":"Sibling","valueType":"fixed","defaultValue":50000,"currency":"INR","rteOnly":false,"description":null,"status":"active"},{"id":"concessionTypes2","code":"STF","name":"Staff ward","valueType":"percentage","defaultValue":2500,"currency":"INR","rteOnly":false,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
       const e = new URL(route.request().url()).searchParams.get('enquiryId');
       const items = e ? discussions.filter((d) => d.enquiryId === e) : discussions;
@@ -582,6 +590,11 @@ const screens = [
   { name: 'fee-categories-add', path: '/fee-categories', signedIn: true, ready: 'text=Tuition', then: (p) => p.getByRole('button', { name: 'Add fee category' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'fee-types', path: '/fee-types', signedIn: true, ready: 'text=Tuition fee' },
   { name: 'fee-types-add', path: '/fee-types', signedIn: true, ready: 'text=Tuition fee', then: (p) => p.getByRole('button', { name: 'Add fee type' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'fee-schedules', path: '/fee-schedules', signedIn: true, ready: 'text=Term 1' },
+  { name: 'fee-schedules-add', path: '/fee-schedules', signedIn: true, ready: 'text=Term 1', then: (p) => p.getByRole('button', { name: 'Add fee schedule' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'late-fee-rules', path: '/late-fee-rules', signedIn: true, ready: 'text=LATE-10' },
+  { name: 'concession-types', path: '/concession-types', signedIn: true, ready: 'text=Sibling' },
+  { name: 'concession-types-add', path: '/concession-types', signedIn: true, ready: 'text=Sibling', then: (p) => p.getByRole('button', { name: 'Add concession type' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
