@@ -38,6 +38,7 @@ import { feeCategoriesDescriptor } from '../features/fee/feeCategories';
 import { feeTypesDescriptor } from '../features/fee/feeTypes';
 import { concessionTypesDescriptor } from '../features/fee/concessionTypes';
 import { FeeSchedulesPage, LateFeeRulesPage } from '../features/fee/FeeLinkedPages';
+import { FeeStructuresPage } from '../features/fee/FeeStructuresPage';
 
 function Gate() {
   const { status } = useAuth();
@@ -401,6 +402,14 @@ function Gate() {
             element={
               <RequirePermission path="/fee-types">
                 <ResourcePage descriptor={feeTypesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="fee-structures"
+            element={
+              <RequirePermission path="/fee-structures">
+                <FeeStructuresPage />
               </RequirePermission>
             }
           />
