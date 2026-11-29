@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, type LucideIcon,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, type LucideIcon,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -61,6 +61,10 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   payment_refunds: Undo2,
   student_fee_collection_registers: NotebookTabs,
   fee_insights: PieChart,
+  transport_fees: Bus,
+  registration_payments: FileCheck,
+  payment_declarations: MailCheck,
+  payment_gateway_status: Globe,
   late_fee_rules: AlarmClock,
   profile: UserRound,
   school: School,
@@ -121,5 +125,9 @@ export const NAV_BLURBS: Record<string, string> = {
   payment_refunds: 'Money given back: refunds and cancelled payments.',
   student_fee_collection_registers: 'What each student was billed, paid and still owes.',
   fee_insights: 'Billed, collected and outstanding fees for the year.',
+  transport_fees: 'Transport rates: fixed or per kilometre.',
+  registration_payments: 'Application fees taken for admission registrations.',
+  payment_declarations: 'Parents who say they paid outside the counter.',
+  payment_gateway_status: 'Online payments and what the gateway says.',
   late_fee_rules: 'Late fees added when a due stays unpaid.',
 };

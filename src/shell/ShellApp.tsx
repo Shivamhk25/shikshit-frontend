@@ -37,6 +37,8 @@ import { classesDescriptor, sectionsDescriptor, subjectsDescriptor, termsDescrip
 import { feeCategoriesDescriptor } from '../features/fee/feeCategories';
 import { feeTypesDescriptor } from '../features/fee/feeTypes';
 import { concessionTypesDescriptor } from '../features/fee/concessionTypes';
+import { transportFeesDescriptor } from '../features/fee/transportFees';
+import { DeclarationsPage, GatewayPage, RegistrationPaymentsPage } from '../features/fee/OnlinePages';
 import { FeeSchedulesPage, LateFeeRulesPage, StudentConcessionsPage, StudentFeeElectionsPage } from '../features/fee/FeeLinkedPages';
 import { PaymentsPage } from '../features/fee/PaymentsPage';
 import { RefundsPage } from '../features/fee/RefundsPage';
@@ -495,6 +497,38 @@ function Gate() {
             element={
               <RequirePermission path="/concession-types">
                 <ResourcePage descriptor={concessionTypesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-fees"
+            element={
+              <RequirePermission path="/transport-fees">
+                <ResourcePage descriptor={transportFeesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="registration-payments"
+            element={
+              <RequirePermission path="/registration-payments">
+                <RegistrationPaymentsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="payment-declarations"
+            element={
+              <RequirePermission path="/payment-declarations">
+                <DeclarationsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="payment-gateway-status"
+            element={
+              <RequirePermission path="/payment-gateway-status">
+                <GatewayPage />
               </RequirePermission>
             }
           />
