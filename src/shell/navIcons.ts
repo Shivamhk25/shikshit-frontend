@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, type LucideIcon,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, type LucideIcon,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -59,6 +59,8 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   student_fee_elections: ListChecks,
   payments: Banknote,
   payment_refunds: Undo2,
+  student_fee_collection_registers: NotebookTabs,
+  fee_insights: PieChart,
   late_fee_rules: AlarmClock,
   profile: UserRound,
   school: School,
@@ -117,5 +119,7 @@ export const NAV_BLURBS: Record<string, string> = {
   student_fee_elections: 'Students who opted in to optional fees such as the bus.',
   payments: 'Every payment taken at the fee counter.',
   payment_refunds: 'Money given back: refunds and cancelled payments.',
+  student_fee_collection_registers: 'What each student was billed, paid and still owes.',
+  fee_insights: 'Billed, collected and outstanding fees for the year.',
   late_fee_rules: 'Late fees added when a due stays unpaid.',
 };

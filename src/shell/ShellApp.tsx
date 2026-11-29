@@ -40,6 +40,8 @@ import { concessionTypesDescriptor } from '../features/fee/concessionTypes';
 import { FeeSchedulesPage, LateFeeRulesPage, StudentConcessionsPage, StudentFeeElectionsPage } from '../features/fee/FeeLinkedPages';
 import { PaymentsPage } from '../features/fee/PaymentsPage';
 import { RefundsPage } from '../features/fee/RefundsPage';
+import { RegisterPage } from '../features/fee/RegisterPage';
+import { FeeInsightsPage } from '../features/fee/FeeInsightsPage';
 import { FeeCollectionPage } from '../features/fee/FeeCollectionPage';
 import { FeeStructuresPage } from '../features/fee/FeeStructuresPage';
 
@@ -445,6 +447,22 @@ function Gate() {
             element={
               <RequirePermission path="/payment-refunds">
                 <RefundsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="student-fee-collection-registers"
+            element={
+              <RequirePermission path="/student-fee-collection-registers">
+                <RegisterPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="fee-insights"
+            element={
+              <RequirePermission path="/fee-insights">
+                <FeeInsightsPage />
               </RequirePermission>
             }
           />
