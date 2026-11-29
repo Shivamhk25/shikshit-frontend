@@ -34,6 +34,8 @@ import { addressesDescriptor, enrollmentsDescriptor, guardiansDescriptor, studen
 import { chaptersDescriptor, classSectionsDescriptor, subjectClassesDescriptor, textbooksDescriptor } from '../features/aca/mappings';
 import { campusesDescriptor, divisionsDescriptor, electivesDescriptor, eventsDescriptor, holidaysDescriptor } from '../features/aca/masters';
 import { classesDescriptor, sectionsDescriptor, subjectsDescriptor, termsDescriptor, yearsDescriptor } from '../features/aca/structure';
+import { feeCategoriesDescriptor } from '../features/fee/feeCategories';
+import { feeTypesDescriptor } from '../features/fee/feeTypes';
 
 function Gate() {
   const { status } = useAuth();
@@ -384,6 +386,22 @@ function Gate() {
             }
           />
           <Route path="approvals" element={<ApprovalsPage />} />
+          <Route
+            path="fee-categories"
+            element={
+              <RequirePermission path="/fee-categories">
+                <ResourcePage descriptor={feeCategoriesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="fee-types"
+            element={
+              <RequirePermission path="/fee-types">
+                <ResourcePage descriptor={feeTypesDescriptor} />
+              </RequirePermission>
+            }
+          />
           <Route path="*" element={<NotAvailablePage />} />
         </Route>
       </Routes>

@@ -1,0 +1,38 @@
+{
+  "name": "feeTypes", "Type": "FeeType", "module": "fee", "screenId": "fee_types", "title": "Fee types", "singular": "fee type",
+  "doc": "FEE-09 Fee Types", "endpoint": "/fee-types", "permission": "fee.fee_types", "icon": "Receipt", "parity": "Companion", "mobileRoute": "/fee-types",
+  "blurb": "Each charge, how often it is billed and who pays it.",
+  "defaultSort": "name", "searchPlaceholder": "Search by name or code", "label": "name",
+  "consts": {
+    "FREQUENCIES": [
+      { "value": "once", "label": "Once" }, { "value": "monthly", "label": "Monthly" }, { "value": "quarterly", "label": "Quarterly" },
+      { "value": "half_yearly", "label": "Half yearly" }, { "value": "annually", "label": "Annually" } ],
+    "APPLICABILITY": [
+      { "value": "all", "label": "All students" }, { "value": "new_students", "label": "New students only" },
+      { "value": "existing_students", "label": "Existing students only" }, { "value": "optional", "label": "Those who opt in" } ]
+  },
+  "columns": [
+    { "key": "code", "label": "Code", "sort": "code" },
+    { "key": "name", "label": "Name", "sort": "name" },
+    { "key": "categoryName", "label": "Category", "sort": "categoryName" },
+    { "key": "frequency", "label": "Frequency", "sort": "frequency", "render": "options:FREQUENCIES" },
+    { "key": "applicability", "label": "Applies to", "render": "options:APPLICABILITY" },
+    { "key": "isRefundable", "label": "Refundable", "render": "yesno" },
+    { "key": "status", "label": "Status", "render": "active" }
+  ],
+  "fields": [
+    { "key": "code", "label": "Code", "kind": "text", "required": true, "maxLength": 20 },
+    { "key": "name", "label": "Name", "kind": "text", "required": true, "maxLength": 100 },
+    { "key": "categoryId", "label": "Fee category", "kind": "select", "required": true, "remote": { "endpoint": "/fee-categories", "value": "id", "label": "name" }, "hint": "Only active categories take new fee types." },
+    { "key": "frequency", "label": "Frequency", "kind": "select", "required": true, "default": "monthly", "optionsConst": "FREQUENCIES" },
+    { "key": "applicability", "label": "Applies to", "kind": "select", "required": true, "default": "all", "optionsConst": "APPLICABILITY" },
+    { "key": "isRefundable", "label": "Can be refunded", "kind": "checkbox", "default": false },
+    { "key": "description", "label": "Description", "kind": "textarea", "nullable": true, "maxLength": 500 },
+    { "key": "status", "label": "Status", "kind": "select", "required": true, "default": "active", "enum": [{ "value": "active" }, { "value": "inactive" }],
+      "options": [{ "value": "active", "label": "Active" }, { "value": "inactive", "label": "Inactive" }] }
+  ],
+  "review": { "order": 56, "rows": [
+    { "code": "TF", "name": "Tuition fee", "categoryId": "c1", "categoryName": "Tuition", "frequency": "monthly", "applicability": "all", "isRefundable": false, "description": null, "status": "active" },
+    { "code": "ADM", "name": "Admission fee", "categoryId": "c1", "categoryName": "Tuition", "frequency": "once", "applicability": "new_students", "isRefundable": false, "description": null, "status": "active" }
+  ] }
+}

@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, type LucideIcon,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, type LucideIcon,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -49,6 +49,8 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   parent_links: HeartHandshake,
   appearance: Palette,
   approvals: ClipboardCheck,
+  fee_categories: FolderTree,
+  fee_types: Receipt,
   profile: UserRound,
   school: School,
 };
@@ -96,4 +98,6 @@ export const NAV_BLURBS: Record<string, string> = {
   roles: 'What each kind of staff member can see and do.',
   parent_links: 'Which children each parent sees in the app.',
   appearance: 'Your school\'s colour and design style.',
+  fee_categories: 'Groups of fees, such as Tuition, Transport or Exam.',
+  fee_types: 'Each charge, how often it is billed and who pays it.',
 };
