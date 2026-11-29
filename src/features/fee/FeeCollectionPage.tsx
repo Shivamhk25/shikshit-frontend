@@ -14,7 +14,8 @@ function todayInIndia(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 }
 
-function Receipt({ r, onPdf, onNext }: { r: FeeReceipt; onPdf: () => void; onNext: () => void }) {
+/** A posted receipt. The PDF and next-student buttons show only when their handlers are given. */
+export function Receipt({ r, onPdf, onNext }: { r: FeeReceipt; onPdf?: () => void; onNext?: () => void }) {
   return (
     <Card className="space-y-4 p-6" role="region" aria-labelledby="receipt-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -23,7 +24,7 @@ function Receipt({ r, onPdf, onNext }: { r: FeeReceipt; onPdf: () => void; onNex
           <p className="text-sm text-fg-muted">{r.studentName} ({r.registrationCode}) · {r.className} {r.sectionName} · {r.scheduleName}, {r.yearName}</p>
         </div>
         <div className="flex gap-2 print:hidden">
-          <Button variant="secondary" onClick={onPdf}><Download aria-hidden="true" className="size-4" /> PDF</Button>
+          {onPdf ? <Button variant="secondary" onClick={onPdf}><Download aria-hidden="true" className="size-4" /> PDF</Button> : null}
           <Button variant="secondary" onClick={() => window.print()}><Printer aria-hidden="true" className="size-4" /> Print</Button>
         </div>
       </div>
@@ -44,7 +45,7 @@ function Receipt({ r, onPdf, onNext }: { r: FeeReceipt; onPdf: () => void; onNex
       <p className="text-sm text-fg-muted">
         Paid on {r.paidOn} by {METHODS.find((m) => m.value === r.method)?.label ?? r.method}{r.reference ? ` (${r.reference})` : ''}{r.collectedBy ? `, taken by ${r.collectedBy}` : ''}.
       </p>
-      <Button className="print:hidden" onClick={onNext}>Next student</Button>
+      {onNext ? <Button className="print:hidden" onClick={onNext}>Next student</Button> : null}
     </Card>
   );
 }

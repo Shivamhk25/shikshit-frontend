@@ -1,0 +1,115 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { blankValues } from '../../crud/descriptor';
+import { createWebSession } from '../../shell/web-session';
+import { ShellApp } from '../../shell/ShellApp';
+import { NAV_ICONS } from '../../shell/navIcons';
+import { registry } from '../../shell/registry';
+import { electableTypes, studentFeeElectionsDescriptor, type StudentFeeElection } from './elections';
+import { buildPaymentQuery, rangeProblem } from './payments';
+
+const TYPES = [
+  { id: 'bus', code: 'BUS', name: 'Bus fee', status: 'active', applicability: 'optional' },
+  { id: 'club', code: 'CLB', name: 'Club fee', status: 'inactive', applicability: 'optional' },
+  { id: 'tf', code: 'TF', name: 'Tuition fee', status: 'active', applicability: 'all' },
+];
+
+describe('fee elections and payments helpers', () => {
+  it('registers both screens', () => {
+    expect(registry.student_fee_elections).toMatchObject({ permission: 'fee.student_fee_elections.view', parity: 'Companion', web: { path: '/student-fee-elections' } });
+    expect(registry.payments).toMatchObject({ permission: 'fee.payments.view', web: { path: '/payments' } });
+    expect(NAV_ICONS.student_fee_elections).toBeDefined();
+    expect(NAV_ICONS.payments).toBeDefined();
+  });
+  it('offers only optional fee types, marking inactive ones', () => {
+    expect(electableTypes(TYPES).map((t) => t.id)).toEqual(['bus', 'club']);
+    const d = studentFeeElectionsDescriptor(TYPES);
+    expect(d.fields.find((f) => f.key === 'feeTypeId')?.options).toEqual([
+      { value: 'bus', label: 'BUS — Bus fee' },
+      { value: 'club', label: 'CLB — Club fee (inactive)' },
+    ]);
+    expect(studentFeeElectionsDescriptor([TYPES[2]!]).fields.find((f) => f.key === 'feeTypeId')?.hint).toMatch(/No optional fee types/);
+  });
+  it('round-trips an election and defaults a new one to active today', () => {
+    const d = studentFeeElectionsDescriptor(TYPES);
+    const row: StudentFeeElection = { id: 'e', studentId: 's', registrationCode: 'R-1', studentName: 'Asha', feeTypeId: 'bus', feeTypeCode: 'BUS', feeTypeName: 'Bus fee', yearId: 'y', yearName: '2026-27', electedOn: '2026-04-02', note: ' ', status: 'inactive' };
+    expect(d.toInput(d.toForm(row))).toEqual({ studentId: 's', feeTypeId: 'bus', yearId: 'y', electedOn: '2026-04-02', note: null, status: 'inactive' });
+    const blank = blankValues(d.fields);
+    expect(blank.status).toBe('active');
+    expect(String(blank.electedOn)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+  it('builds the payments query without empty filters and checks the range', () => {
+    expect(buildPaymentQuery({ page: 2, sort: '-amount', search: ' RCT ', method: 'upi', from: '', to: '2026-04-30' })).toBe('page=2&pageSize=25&sort=-amount&q=RCT&method=upi&to=2026-04-30');
+    expect(rangeProblem('2026-04-05', '2026-04-01')).toMatch(/before/);
+    expect(rangeProblem('2026-04-05', '2026-04-05')).toBeNull();
+    expect(rangeProblem('', '2026-04-01')).toBeNull();
+  });
+});
+
+const PAYMENTS = [
+  { id: 'p2', number: 'RCT-2026-000002', studentId: 's2', studentName: 'Ravi Kumar', registrationCode: 'R-2', scheduleName: 'Term 1', yearName: '2026-27', method: 'upi', paidOn: '2026-04-04', reference: 'UPI-9', collectedBy: 'Asha', amount: 50000 },
+  { id: 'p1', number: 'RCT-2026-000001', studentId: 's1', studentName: 'Asha Rao', registrationCode: 'R-1', scheduleName: 'Term 1', yearName: '2026-27', method: 'cash', paidOn: '2026-04-03', reference: null, collectedBy: null, amount: 100000 },
+];
+
+function mount(permissions: string[]) {
+  const calls: string[] = [];
+  const json = (status: number, body?: unknown) => new Response(JSON.stringify(body ?? {}), { status, headers: { 'Content-Type': 'application/json' } });
+  const fetchFn = (async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), 'http://x');
+    const p = url.pathname.replace('/api/v1', '');
+    calls.push(p + url.search);
+    if (p === '/auth/refresh') return json(200, { accessToken: 'a1', accessTokenExpiresAt: new Date(Date.now() + 9e5).toISOString(), refreshTokenExpiresAt: new Date(Date.now() + 9e8).toISOString(), mustChangePassword: false });
+    if (p === '/me/access')
+      return json(200, {
+        user: { id: 'u1', name: 'Asha', tier: 'tenant' }, tenant: { id: 't1', name: 'School', brand: { primary: '#2F5BFF' }, modules: ['fee'] }, permissions, scopes: {}, fieldMasks: {},
+        workspace: { home: 'x', navigation: [{ screenId: 'payments', label: 'Payments', order: 54 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1,
+      });
+    if (p === '/payments') {
+      const upi = url.searchParams.get('method') === 'upi';
+      const items = upi ? PAYMENTS.slice(0, 1) : PAYMENTS;
+      return json(200, { items, page: { number: 1, size: 25, total: items.length }, totalAmount: upi ? 50000 : 1234500, currency: 'INR' });
+    }
+    if (p === '/payments/p2')
+      return json(200, { id: 'p2', number: 'RCT-2026-000002', studentName: 'Ravi Kumar', registrationCode: 'R-2', className: 'Class 5', sectionName: 'A', scheduleName: 'Term 1', yearName: '2026-27', method: 'upi', paidOn: '2026-04-04', reference: 'UPI-9', note: null, collectedBy: 'Asha', amount: 50000, lines: [{ kind: 'fee', label: 'Tuition fee', amount: 50000 }] });
+    return json(404, {});
+  }) as typeof fetch;
+  render(
+    <MemoryRouter initialEntries={['/payments']}>
+      <ShellApp session={createWebSession(fetchFn)} />
+    </MemoryRouter>,
+  );
+  return calls;
+}
+
+describe('PaymentsPage', () => {
+  it('lists payments newest first with the total of every match, filters by method and opens a receipt', async () => {
+    const calls = mount(['fee.payments.view']);
+    const user = userEvent.setup();
+    await screen.findByText('RCT-2026-000001');
+    expect(screen.getByText(/2 payments · ₹12,345 in total/)).toBeInTheDocument();
+    expect(calls.find((c) => c.startsWith('/payments?'))).toContain('sort=-createdAt');
+    await user.selectOptions(screen.getByLabelText('Method'), 'upi');
+    await waitFor(() => expect(screen.queryByText('RCT-2026-000001')).not.toBeInTheDocument());
+    expect(screen.getByText(/1 payment · ₹500 in total/)).toBeInTheDocument();
+    expect(calls.at(-1)).toContain('method=upi');
+    await user.click(screen.getByRole('button', { name: 'Open receipt RCT-2026-000002' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Tuition fee');
+    // no fee.fee_collection.view: no PDF button, and no counter-only next-student button
+    expect(screen.queryByRole('button', { name: /PDF/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next student' })).not.toBeInTheDocument();
+  });
+  it('does not ask the server for an impossible date range', async () => {
+    const calls = mount(['fee.payments.view', 'fee.fee_collection.view']);
+    const user = userEvent.setup();
+    await screen.findByText('RCT-2026-000001');
+    const before = calls.filter((c) => c.startsWith('/payments?')).length;
+    await user.type(screen.getByLabelText('From'), '2026-04-05');
+    await user.type(screen.getByLabelText('To'), '2026-04-01');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/before the start/);
+    expect(calls.filter((c) => c.startsWith('/payments?') && c.includes('to=2026-04-01'))).toHaveLength(0);
+    expect(calls.filter((c) => c.startsWith('/payments?')).length).toBeGreaterThan(before);
+  });
+});

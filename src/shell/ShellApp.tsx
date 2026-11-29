@@ -37,7 +37,8 @@ import { classesDescriptor, sectionsDescriptor, subjectsDescriptor, termsDescrip
 import { feeCategoriesDescriptor } from '../features/fee/feeCategories';
 import { feeTypesDescriptor } from '../features/fee/feeTypes';
 import { concessionTypesDescriptor } from '../features/fee/concessionTypes';
-import { FeeSchedulesPage, LateFeeRulesPage, StudentConcessionsPage } from '../features/fee/FeeLinkedPages';
+import { FeeSchedulesPage, LateFeeRulesPage, StudentConcessionsPage, StudentFeeElectionsPage } from '../features/fee/FeeLinkedPages';
+import { PaymentsPage } from '../features/fee/PaymentsPage';
 import { FeeCollectionPage } from '../features/fee/FeeCollectionPage';
 import { FeeStructuresPage } from '../features/fee/FeeStructuresPage';
 
@@ -419,6 +420,22 @@ function Gate() {
             element={
               <RequirePermission path="/student-concessions">
                 <StudentConcessionsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="student-fee-elections"
+            element={
+              <RequirePermission path="/student-fee-elections">
+                <StudentFeeElectionsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="payments"
+            element={
+              <RequirePermission path="/payments">
+                <PaymentsPage />
               </RequirePermission>
             }
           />
