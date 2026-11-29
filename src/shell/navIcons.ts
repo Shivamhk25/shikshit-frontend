@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, type LucideIcon,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, type LucideIcon,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -54,6 +54,8 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   concession_types: BadgePercent,
   fee_schedules: CalendarClock,
   fee_structures: Table2,
+  fee_collection: Wallet,
+  student_concessions: HandCoins,
   late_fee_rules: AlarmClock,
   profile: UserRound,
   school: School,
@@ -107,5 +109,7 @@ export const NAV_BLURBS: Record<string, string> = {
   concession_types: 'Kinds of fee reduction, a fixed amount or a percentage.',
   fee_schedules: 'Billing periods, their due dates and the fees billed in each.',
   fee_structures: 'How much each fee costs for each class.',
+  fee_collection: 'Take a payment at the counter and give a receipt.',
+  student_concessions: 'Concessions given to students on chosen fees.',
   late_fee_rules: 'Late fees added when a due stays unpaid.',
 };

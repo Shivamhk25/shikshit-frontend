@@ -3,7 +3,7 @@ import { createCrudClient } from '../../crud/client';
 import { useAuth } from '../../shell/AuthProvider';
 import { API_BASE } from '../../shell/web-session';
 import { ResourcePage } from '../aca/ResourcePage';
-import { feeSchedulesDescriptor, lateFeeRulesDescriptor, type FeeTypeChoice } from './feeLinked';
+import { feeSchedulesDescriptor, lateFeeRulesDescriptor, studentConcessionsDescriptor, type FeeTypeChoice } from './feeLinked';
 
 /** Loads every fee type (active first) so the forms can offer one checkbox each; null while loading. */
 function useFeeTypeChoices(): FeeTypeChoice[] | null {
@@ -34,4 +34,11 @@ export function LateFeeRulesPage() {
   const types = useFeeTypeChoices();
   const d = useMemo(() => (types ? lateFeeRulesDescriptor(types) : null), [types]);
   return d ? <ResourcePage descriptor={d} /> : <p role="status" className="text-sm text-fg-muted">Loading late fee rules…</p>;
+}
+
+/** FEE-03 Student concessions. */
+export function StudentConcessionsPage() {
+  const types = useFeeTypeChoices();
+  const d = useMemo(() => (types ? studentConcessionsDescriptor(types) : null), [types]);
+  return d ? <ResourcePage descriptor={d} /> : <p role="status" className="text-sm text-fg-muted">Loading student concessions…</p>;
 }

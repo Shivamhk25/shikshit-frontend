@@ -49,6 +49,8 @@ export const registry = defineRegistry([
   { screenId: 'parent_links', title: 'Parent accounts', permission: 'iam.parent_links.view', module: 'iam', parity: 'Companion', web: { path: '/parent-accounts' }, mobile: { route: '/parent-accounts' } },
   { screenId: 'fee_categories', title: 'Fee categories', permission: 'fee.fee_category.view', module: 'fee', parity: 'Companion', web: { path: '/fee-categories' }, mobile: { route: '/fee-categories' } },
   { screenId: 'fee_types', title: 'Fee types', permission: 'fee.fee_types.view', module: 'fee', parity: 'Companion', web: { path: '/fee-types' }, mobile: { route: '/fee-types' } },
+  { screenId: 'fee_collection', title: 'Fee collection', permission: 'fee.fee_collection.view', module: 'fee', parity: 'Both', web: { path: '/fee-collection' }, mobile: { route: '/fee-collection' } },
+  { screenId: 'student_concessions', title: 'Student concessions', permission: 'fee.student_concessions.view', module: 'fee', parity: 'Companion', web: { path: '/student-concessions' }, mobile: { route: '/student-concessions' } },
   { screenId: 'fee_structures', title: 'Fee structures', permission: 'fee.fee_structures.view', module: 'fee', parity: 'Web-only', web: { path: '/fee-structures' } },
   { screenId: 'fee_schedules', title: 'Fee schedules', permission: 'fee.fee_schedules.view', module: 'fee', parity: 'Companion', web: { path: '/fee-schedules' }, mobile: { route: '/fee-schedules' } },
   { screenId: 'late_fee_rules', title: 'Late fee rules', permission: 'fee.late_fee_rules.view', module: 'fee', parity: 'Companion', web: { path: '/late-fee-rules' }, mobile: { route: '/late-fee-rules' } },
