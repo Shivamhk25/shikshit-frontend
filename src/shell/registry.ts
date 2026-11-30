@@ -74,6 +74,8 @@ export const registry = defineRegistry([
   { screenId: 'transport_stops', title: 'Transport stops', permission: 'trn.transport_stops.view', module: 'trn', parity: 'Companion', web: { path: '/transport-stops' }, mobile: { route: '/transport-stops' } },
   { screenId: 'transport_routes', title: 'Transport routes', permission: 'trn.transport_routes.view', module: 'trn', parity: 'Companion', web: { path: '/transport-routes' }, mobile: { route: '/transport-routes' } },
   { screenId: 'transport_vehicles', title: 'Transport vehicles', permission: 'trn.transport_vehicles.view', module: 'trn', parity: 'Companion', web: { path: '/transport-vehicles' }, mobile: { route: '/transport-vehicles' } },
+  { screenId: 'transport_route_stop_mappings', title: 'Route stops', permission: 'trn.transport_route_stop_mappings.view', module: 'trn', parity: 'Companion', web: { path: '/transport-route-stop-mappings' }, mobile: { route: '/transport-route-stop-mappings' } },
+  { screenId: 'transport_route_vehicle_mappings', title: 'Route vehicles', permission: 'trn.transport_route_vehicle_mappings.view', module: 'trn', parity: 'Companion', web: { path: '/transport-route-vehicle-mappings' }, mobile: { route: '/transport-route-vehicle-mappings' } },
   { screenId: 'approvals', title: 'Approvals', module: 'wfl', parity: 'Both', web: { path: '/approvals' }, mobile: { route: '/approvals' } },
   { screenId: 'profile', title: 'Profile', parity: 'Both', web: { path: '/profile' }, mobile: { route: '/profile' } },
 ]);

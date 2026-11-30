@@ -10,5 +10,7 @@ export function ResourcePage<T extends { id: string }>({ descriptor }: { descrip
   const { session } = useAuth();
   const client = useMemo(() => createCrudClient<T, Record<string, unknown>>(session, API_BASE, descriptor.endpoint), [session, descriptor.endpoint]);
   const optionsClient = useCallback((endpoint: string) => createCrudClient<Record<string, unknown> & { id: string }, never>(session, API_BASE, endpoint), [session]);
-  return <CrudPage descriptor={descriptor} client={client} optionsClient={optionsClient} />;
+  // Keyed by resource: moving from one resource's page to another's (a row link, the menu) starts a fresh page, so the
+  // first one's sort, filters and rows are not sent to or shown for the second.
+  return <CrudPage key={descriptor.endpoint} descriptor={descriptor} client={client} optionsClient={optionsClient} />;
 }
