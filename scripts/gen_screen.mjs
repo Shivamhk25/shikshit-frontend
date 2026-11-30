@@ -50,7 +50,7 @@ function fieldLine(f) {
   if (!f.options) return flat.length <= 150 ? flat : `    {\n${p.map((x) => `      ${x},`).join('\n')}\n    },`;
   return `    {\n${p.map((x) => `      ${x},`).join('\n')}\n      options: ${opts(f.options, '      ')},\n    },`;
 }
-const toFormExpr = (f) => (f.kind === 'number' || f.kind === 'checkbox' || !f.nullable ? `r.${f.key}` : `r.${f.key} ?? ''`);
+const toFormExpr = (f) => (f.kind === 'checkbox' || !f.nullable ? `r.${f.key}` : `r.${f.key} ?? ''`);
 function toInputExpr(f) {
   const v = `v.${f.key}`;
   if (f.kind === 'checkbox') return `${v} === true`;
