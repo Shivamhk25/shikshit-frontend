@@ -135,6 +135,16 @@ describe('notifications bell', () => {
     await waitFor(() => expect(s.calls).toContain('POST /me/notifications/b/read'));
   });
 
+  it('shows a vehicle document reminder (trn.vehicle_document_expiry) and opens the vehicles screen', async () => {
+    const s = server([note('v', { kind: 'trn.vehicle_document_expiry', title: 'Insurance of BUS-07 expires in 7 days', body: 'BUS-07 (DL 1P C 4521): the insurance is valid until 7 Dec 2026. Renew it and update the vehicle\'s date.', link: '/transport-vehicles' })]);
+    mount(s);
+    await userEvent.click(await screen.findByRole('button', { name: 'Notifications' }));
+    const item = await screen.findByRole('button', { name: /Insurance of BUS-07 expires in 7 days/ });
+    expect(item).toHaveTextContent('the insurance is valid until 7 Dec 2026');
+    await userEvent.click(item);
+    expect(screen.getByTestId('where')).toHaveTextContent('/transport-vehicles');
+  });
+
   it('shows an empty state and an error state with a retry', async () => {
     const empty = server([]);
     const { unmount } = mount(empty);

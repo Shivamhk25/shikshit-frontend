@@ -1,4 +1,6 @@
+import { createElement } from 'react';
 import type { CrudDescriptor, FormValues } from '../../crud/descriptor';
+import { Pill, type PillTone } from '../../design-system';
 
 export interface TransportVehicle {
   id: string;
@@ -11,6 +13,13 @@ export interface TransportVehicle {
   seatingCapacity: number;
   fuelType: 'diesel' | 'petrol' | 'cng' | 'lpg' | 'electric' | 'hybrid' | null;
   isOwned: boolean;
+  /** Last valid days of the documents (A-32); any may be empty. */
+  fitnessExpiresOn: string | null;
+  permitExpiresOn: string | null;
+  insuranceExpiresOn: string | null;
+  pucExpiresOn: string | null;
+  /** From the earliest of the four dates, worked out by the server in India time; null when none is recorded. */
+  documentStatus: DocumentStatus | null;
   description: string | null;
   status: 'active' | 'under_maintenance' | 'inactive';
 }
@@ -36,6 +45,25 @@ const VEHICLE_STATUSES = [
   { value: 'under_maintenance', label: 'Under maintenance' },
   { value: 'inactive', label: 'Inactive' },
 ];
+export type DocumentStatus = 'valid' | 'expiring_soon' | 'expired';
+export const DOCUMENT_STATUSES: { value: DocumentStatus; label: string; tone: PillTone }[] = [
+  { value: 'valid', label: 'Valid', tone: 'success' },
+  { value: 'expiring_soon', label: 'Expires soon', tone: 'warning' },
+  { value: 'expired', label: 'Expired', tone: 'danger' },
+];
+/** The documents column as text: "Valid", "Expires soon", "Expired", or a dash when no date is recorded. */
+export const documentsText = (v: DocumentStatus | null | undefined) => DOCUMENT_STATUSES.find((d) => d.value === v)?.label ?? '—';
+/** The documents column as a pill; nothing but a dash when no date is recorded. */
+export function documentsCell(v: DocumentStatus | null | undefined) {
+  const d = DOCUMENT_STATUSES.find((x) => x.value === v);
+  return d ? createElement(Pill, { tone: d.tone, children: d.label }) : '—';
+}
+const DOCUMENT_DATES = [
+  { key: 'fitnessExpiresOn', label: 'Fitness certificate valid until' },
+  { key: 'permitExpiresOn', label: 'Permit valid until' },
+  { key: 'insuranceExpiresOn', label: 'Insurance valid until' },
+  { key: 'pucExpiresOn', label: 'PUC certificate valid until' },
+] as const;
 const vehicleTypeLabel = (v: string | null) => VEHICLE_TYPES.find((t) => t.value === v)?.label ?? '—';
 const vehicleStatusLabel = (v: string | null) => VEHICLE_STATUSES.find((t) => t.value === v)?.label ?? '—';
 const text = (v: string | number | boolean | undefined) => String(v ?? '').trim();
@@ -62,6 +90,7 @@ export const transportVehiclesDescriptor: CrudDescriptor<TransportVehicle> = {
     { key: 'vehicleType', label: 'Type', sort: 'vehicleType', render: (r) => vehicleTypeLabel(r.vehicleType) },
     { key: 'seatingCapacity', label: 'Seats', sort: 'seatingCapacity' },
     { key: 'isOwned', label: 'Ownership', render: (r) => (r.isOwned ? 'Owned' : 'Hired') },
+    { key: 'documentStatus', label: 'Documents', render: (r) => documentsText(r.documentStatus), cell: (r) => documentsCell(r.documentStatus) },
     { key: 'status', label: 'Status', render: (r) => vehicleStatusLabel(r.status) },
   ],
   fields: [
@@ -82,6 +111,7 @@ export const transportVehiclesDescriptor: CrudDescriptor<TransportVehicle> = {
     { key: 'seatingCapacity', label: 'Seats for passengers', kind: 'number', required: true, min: 1, max: 100, hint: 'Not counting the driver.' },
     { key: 'fuelType', label: 'Fuel', kind: 'select', options: FUEL_TYPES },
     { key: 'isOwned', label: 'Owned by the school (untick when hired or contracted)', kind: 'checkbox', defaultValue: true },
+    ...DOCUMENT_DATES.map((d, i) => ({ key: d.key, label: d.label, kind: 'date' as const, hint: i === 0 ? 'Optional. The Transport managers are reminded 30 days before, 7 days before and on the day.' : undefined })),
     { key: 'description', label: 'Description', kind: 'textarea', maxLength: 500 },
     { key: 'status', label: 'Status', kind: 'select', required: true, defaultValue: 'active', options: VEHICLE_STATUSES },
   ],
@@ -99,6 +129,7 @@ export const transportVehiclesDescriptor: CrudDescriptor<TransportVehicle> = {
       { value: 'under_maintenance', label: 'Under maintenance' },
       { value: 'inactive', label: 'Inactive' },
     ] },
+    { key: 'documentStatus', label: 'Documents', kind: 'select', options: DOCUMENT_STATUSES.map(({ value, label }) => ({ value, label })) },
   ],
   toForm: (r): FormValues => ({
     code: r.code,
@@ -110,6 +141,7 @@ export const transportVehiclesDescriptor: CrudDescriptor<TransportVehicle> = {
     seatingCapacity: r.seatingCapacity,
     fuelType: r.fuelType ?? '',
     isOwned: r.isOwned,
+    ...Object.fromEntries(DOCUMENT_DATES.map((d) => [d.key, r[d.key] ?? ''])),
     description: r.description ?? '',
     status: r.status,
   }),
@@ -123,6 +155,7 @@ export const transportVehiclesDescriptor: CrudDescriptor<TransportVehicle> = {
     seatingCapacity: Number(v.seatingCapacity),
     fuelType: orNull(v.fuelType),
     isOwned: v.isOwned === true,
+    ...Object.fromEntries(DOCUMENT_DATES.map((d) => [d.key, orNull(v[d.key])])),
     description: orNull(v.description),
     status: text(v.status) || 'active',
   }),
