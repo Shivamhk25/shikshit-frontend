@@ -7,7 +7,7 @@ import { buildNavigation, type NavNode } from '@shikshit/shared/access';
 import { appearanceFromBrand, type ThemeMode } from '@shikshit/shared/tokens';
 import { createAppearanceApi, storedMode, storeMode } from '../features/iam/appearanceApi';
 import { API_BASE } from './web-session';
-import { Button, Logo, ThemeProvider, cx } from '../design-system';
+import { Button, Logo, LogoMark, ThemeProvider, cx } from '../design-system';
 import { useAccessState } from './AccessProvider';
 import { useAuth } from './AuthProvider';
 import { CommandPalette } from './CommandPalette';
@@ -15,6 +15,9 @@ import { createNotificationsApi } from '../features/notifications/notificationsA
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { NAV_ICONS } from './navIcons';
 import { registry } from './registry';
+import { ChildProvider, useAudience } from '../features/slf/ChildProvider';
+import { ChildSwitcher } from '../features/slf/ChildSwitcher';
+import { MY_CHILD_PATH, selfStudent, withParentScreens } from '../features/slf/myChild';
 
 const CLIENT = { name: 'web', version: '0.1.0' } as const;
 
@@ -33,7 +36,7 @@ function NavItems({ nodes, depth = 0 }: { nodes: NavNode[]; depth?: number }) {
             {n.target ? (
               <NavLink
                 to={n.target}
-                end={n.target === '/'}
+                end={n.target === '/' || n.target === MY_CHILD_PATH}
                 className={({ isActive }) =>
                   cx(
                     'group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors duration-150',
@@ -135,9 +138,25 @@ function VisitBanner({ visit, onEnd }: { visit: { by: string; reason: string; ex
   );
 }
 
-/** Sign-in gate and layout. Navigation comes from the server's access payload, filtered by what this build can render. */
+/**
+ * Sign-in gate and layout. Navigation comes from the server's access payload, filtered by what this build can render,
+ * plus the self-service screens (SLF-01, SLF-03), which the server menu does not list: "My child" for accounts linked
+ * to a child, "Me" for a student account (which sees its own record through the same pages).
+ */
 export function AppShell() {
   const access = useAccessState();
+  const self = access.phase === 'ready' ? selfStudent(access.payload.user) : null;
+  return (
+    <ChildProvider known={access.phase === 'ready'} self={self}>
+      <Layout />
+    </ChildProvider>
+  );
+}
+
+function Layout() {
+  const access = useAccessState();
+  const audience = useAudience();
+  const isParent = audience === 'parent';
   const { signOut, session } = useAuth();
   const appearanceApi = useMemo(() => createAppearanceApi(session, API_BASE), [session]);
   const notificationsApi = useMemo(() => createNotificationsApi(session, API_BASE), [session]);
@@ -174,8 +193,11 @@ export function AppShell() {
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
   const nav = useMemo(
-    () => (access.phase === 'ready' ? withoutVisitScreens(buildNavigation(access.access, access.payload.workspace.navigation, registry, CLIENT), Boolean(access.payload.visit)) : []),
-    [access],
+    () =>
+      access.phase === 'ready'
+        ? withParentScreens(withoutVisitScreens(buildNavigation(access.access, access.payload.workspace.navigation, registry, CLIENT), Boolean(access.payload.visit)), audience)
+        : [],
+    [access, audience],
   );
 
   if (access.phase === 'loading') {
@@ -216,10 +238,10 @@ export function AppShell() {
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} className="flex size-9 items-center justify-center rounded-md text-fg-muted hover:bg-subtle hover:text-fg lg:hidden">
               {menuOpen ? <X aria-hidden="true" className="size-5" /> : <Menu aria-hidden="true" className="size-5" />}
             </button>
-            <span className="lg:hidden">
-              <Logo size={28} />
-            </span>
-            <div className="ml-auto flex items-center gap-1">
+            {/* A parent's child switcher needs the room on a phone, so the mark stands in for the full logo there. */}
+            <span className="lg:hidden">{isParent ? <><LogoMark size={28} className="sm:hidden" /><Logo size={28} className="hidden sm:inline-flex" /></> : <Logo size={28} />}</span>
+            <div className="ml-auto flex min-w-0 items-center gap-2">
+              <ChildSwitcher />
               {/* A read-only support visit cannot read or change notifications (the server answers 403), so no bell there. */}
               <NotificationBell api={notificationsApi} enabled={!payload.visit} />
             </div>

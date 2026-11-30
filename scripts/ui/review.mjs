@@ -271,6 +271,39 @@ let dutyMode = 'ready';
 
 
 let approvalsEmpty = false;
+let parentMode = false;
+// SLF follow-ups: a student account (personType student) that sees its own profile and attendance.
+let studentMode = false;
+const myPhoto = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#c9b79c"/><circle cx="32" cy="26" r="12" fill="#8a7458"/><rect x="12" y="42" width="40" height="22" rx="11" fill="#8a7458"/></svg>');
+const studentProfile = { studentId: 'st1', name: 'Aarav Shah', registrationCode: 'STU-000231', relation: 'other', gender: 'male', dateOfBirth: '2011-07-14', admissionDate: '2019-04-02', status: 'active', enrollment: { yearName: '2026-27', className: 'Class 9', sectionName: 'B', rollNumber: '7' } };
+// SLF-01 / SLF-03: a parent account with two children; the calendar answers for whichever month is asked.
+const myChildren = [
+  { studentId: 'k1', name: 'Kabir Mehta', registrationCode: 'STU-000101', relation: 'mother' },
+  { studentId: 'k2', name: 'Meera Mehta', registrationCode: 'STU-000102', relation: 'mother' },
+];
+const myProfile = { ...myChildren[0], gender: 'male', dateOfBirth: '2016-03-01', admissionDate: '2021-04-05', status: 'active', enrollment: { yearName: '2026-27', className: 'Class 5', sectionName: 'A', rollNumber: '12' } };
+function myCalendar(month) {
+  const [y, m] = month.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const st = { P: ['Present', 'present', '#177D53'], A: ['Absent', 'absent', '#CE272F'], L: ['Late', 'late', '#E7C99A'], H: ['Half day', 'half_day', '#1B63ED'] };
+  const days = [];
+  for (let d = 1; d <= last; d++) {
+    const dow = new Date(y, m - 1, d).getDay();
+    if (dow === 0 || dow === 6) continue;
+    const k = d === 9 || d === 10 ? 'A' : d === 15 ? 'L' : d === 22 ? 'H' : 'P';
+    days.push({ date: `${month}-${String(d).padStart(2, '0')}`, statusName: st[k][0], shortName: k, category: st[k][1], color: st[k][2], earlyCheckout: d === 17, note: null });
+  }
+  // Teacher notes on two marked days (whichever are weekdays this month), so "Notes from school" always shows.
+  const noted = [days.find((x) => x.category === 'absent') ?? days[0], days.find((x) => x.category === 'late') ?? days[1]];
+  noted[0].note = 'Fever, parent called the class teacher in the morning.';
+  noted[1].note = 'Came in at 9:20 after the school bus broke down on the ring road.';
+  const n = (c) => days.filter((x) => x.category === c).length;
+  return {
+    studentId: 'k1', month, days,
+    absences: [{ code: 'ABS-000041', reason: 'Fever', firstDayAway: `${month}-09`, lastDayAway: `${month}-10`, stage: 'excused' }, { code: 'ABS-000044', reason: 'Family wedding', firstDayAway: `${month}-27`, lastDayAway: `${month}-27`, stage: 'reported' }],
+    summary: { marked: days.length, present: n('present'), absent: n('absent'), late: n('late'), excused: 0, halfDay: n('half_day'), holiday: 0 },
+  };
+}
 let handoverDenied = false;
 const approval = (id, o) => ({ id, typeKey: 'fee.concession', typeTitle: 'Fee concession', subjectId: 's1', summary: '', amount: null, requesterId: 'u9', requesterName: 'Ravi Nair', status: 'pending', currentStep: 2, stepCount: 3, stepName: 'Principal', createdAt: ago(60 * 50), decidedAt: null, ...o });
 const approvalInbox = [
@@ -363,6 +396,14 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/auth/support-visit') return json(200, { accessToken: 'visit1', accessTokenExpiresAt: new Date(Date.now() + 18e5).toISOString(), refreshTokenExpiresAt: new Date(Date.now() + 18e5).toISOString(), mustChangePassword: false });
     if (path === '/me/access' && route.request().headers()['authorization'] === 'Bearer visit1')
       return json(200, { user: { id: 'p1', name: 'Rohan Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'stu', 'iam'] }, visit: { by: 'Rohan Mehta', reason: 'Fees report shows the wrong total for class 5', expiresAt: new Date(Date.now() + 18e5).toISOString() }, permissions: permissions.filter((p) => p.endsWith('.view')), scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 0 });
+    if (path === '/me/access' && parentMode)
+      return json(200, { user: { id: 'g1', name: 'Priya Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['stu', 'att', 'iam'] }, permissions: [], scopes: {}, fieldMasks: {}, workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'profile', label: 'Profile', order: 99 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+    if (path === '/me/access' && studentMode)
+      return json(200, { user: { id: 'su1', name: 'Aarav Shah', tier: 'tenant', personType: 'student', studentId: 'st1' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['stu', 'att', 'iam', 'slf'] }, permissions: [], scopes: {}, fieldMasks: {}, workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'profile', label: 'Profile', order: 99 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+    if (path === '/me/children' && parentMode) return json(200, { items: myChildren });
+    if (path.startsWith('/me/children/') && path.endsWith('/profile')) return json(200, studentMode ? studentProfile : myProfile);
+    if (path.startsWith('/me/children/') && path.endsWith('/photo')) return json(200, { url: myPhoto, expiresAt: new Date(Date.now() + 3e5).toISOString() });
+    if (path === '/me/attendance-calendar') return json(200, myCalendar(new URL(route.request().url()).searchParams.get('month')));
     if (path === '/me/access')
       return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
@@ -733,6 +774,9 @@ const screens = [
   { name: 'duty-assignments-from-roster', path: '/duty-assignments', signedIn: true, ready: 'text=From roster', then: (p) => p.getByRole('button', { name: /^Edit Morning gate duty for Ravi Nair/ }).click().then(() => p.waitForSelector('role=note')) },
   { name: 'users-edit-staff-type', path: '/users', signedIn: true, ready: 'text=Ravi Nair', then: (p) => p.getByRole('button', { name: 'Edit Ravi Nair' }).click().then(() => p.getByLabel('Staff type').waitFor()) },
   { name: 'duty-assignments-add', path: '/duty-assignments', signedIn: true, ready: 'text=Ravi Nair', then: (p) => p.getByRole('button', { name: 'Add duty assignment' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'my-child', path: '/my-child', signedIn: true, parent: true, ready: 'img[alt="Photo of Kabir Mehta"]' },
+  { name: 'my-child-attendance', path: '/my-child/attendance', signedIn: true, parent: true, full: true, ready: 'role=grid' },
+  { name: 'my-profile-student', path: '/my-child', signedIn: true, student: true, sizes: ['phone'], ready: 'img[alt="Photo of Aarav Shah"]' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
@@ -747,9 +791,12 @@ const only = process.env.UI_ONLY ? new RegExp(process.env.UI_ONLY) : null;
 for (const s of screens) {
   if (only && !only.test(s.name)) continue;
   for (const size of sizes) {
+    if (s.sizes && !s.sizes.includes(size.name)) continue;
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     approvalsEmpty = Boolean(s.empty);
+    parentMode = Boolean(s.parent);
+    studentMode = Boolean(s.student);
     insightsMode = s.insights ?? 'ready';
     promoMode = s.promo ?? 'off';
     rolloverMode = s.rollover ?? 'off';

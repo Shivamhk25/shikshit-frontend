@@ -78,6 +78,10 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   duty_assignments: UserCheck,
   profile: UserRound,
   school: School,
+  my_child: UserRound,
+  my_child_attendance: CalendarDays,
+  my_profile: UserRound,
+  my_attendance: CalendarDays,
 };
 
 /** A line under each shortcut on the home page. */
@@ -150,4 +154,8 @@ export const NAV_BLURBS: Record<string, string> = {
   duty_types: 'Kinds of staff duty, such as gate, bus or lunch duty, with their usual times.',
   duty_rosters: 'When each duty repeats: every day, on a weekday or on a day of the month.',
   duty_assignments: 'Who is on which duty on which day.',
+  my_child: "Your child's class, roll number and school details.",
+  my_child_attendance: 'Each day the school marked, month by month, and any absence reports.',
+  my_profile: 'Your class, roll number and school details.',
+  my_attendance: 'Each day the school marked you, month by month, and any absence reports.',
 };

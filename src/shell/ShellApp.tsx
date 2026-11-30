@@ -56,6 +56,8 @@ import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { dutyTypesDescriptor } from '../features/aca/dutyTypes';
 import { dutyRostersDescriptor } from '../features/aca/dutyRosters';
 import { dutyAssignmentsDescriptor } from '../features/aca/dutyAssignments';
+import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
+import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
 
 function Gate() {
   const { status } = useAuth();
@@ -430,6 +432,9 @@ function Gate() {
             }
           />
           <Route path="approvals" element={<ApprovalsPage />} />
+          {/* Parent screens: not in the server menu; each page shows "not available" to an account with no linked child. */}
+          <Route path="my-child" element={<MyChildProfilePage />} />
+          <Route path="my-child/attendance" element={<MyChildAttendancePage />} />
           <Route
             path="fee-categories"
             element={
