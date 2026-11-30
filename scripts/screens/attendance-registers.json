@@ -1,0 +1,23 @@
+{
+  "name": "attendanceRegisters", "Type": "AttendanceRegister", "module": "att", "screenId": "attendance_registers", "title": "Attendance registers", "singular": "register",
+  "doc": "ATT-09 Attendance Registers", "endpoint": "/attendance-registers", "permission": "att.attendance_registers", "icon": "ClipboardList", "parity": "Companion", "mobileRoute": "/attendance-registers",
+  "blurb": "The attendance sheet of each class section for each day.",
+  "defaultSort": "-attendanceDate", "searchPlaceholder": "Search by number, class or section", "label": "code",
+  "columns": [
+    { "key": "code", "label": "Number", "sort": "code" },
+    { "key": "className", "label": "Class", "sort": "className" },
+    { "key": "sectionName", "label": "Section", "sort": "sectionName" },
+    { "key": "attendanceDate", "label": "Date", "sort": "attendanceDate" },
+    { "key": "yearName", "label": "Year" }
+  ],
+  "fields": [
+    { "key": "yearId", "label": "Academic year", "kind": "text", "required": true },
+    { "key": "classId", "label": "Class", "kind": "text", "required": true },
+    { "key": "sectionId", "label": "Section", "kind": "text", "required": true },
+    { "key": "attendanceDate", "label": "Date", "kind": "text", "required": true }
+  ],
+  "review": { "order": 51, "rows": [
+    { "code": "ATR-000001", "className": "Class 5", "sectionName": "A", "attendanceDate": "2026-07-01", "yearName": "2026-27", "yearId": "y1", "classId": "c1", "sectionId": "s1" },
+    { "code": "ATR-000002", "className": "Class 5", "sectionName": "B", "attendanceDate": "2026-07-01", "yearName": "2026-27", "yearId": "y1", "classId": "c1", "sectionId": "s2" }
+  ] }
+}

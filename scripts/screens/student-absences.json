@@ -1,0 +1,33 @@
+{
+  "name": "studentAbsences", "Type": "StudentAbsence", "module": "att", "screenId": "student_absences", "title": "Student absences", "singular": "absence report",
+  "doc": "ATT-04 Student Absences", "endpoint": "/student-absences", "permission": "att.student_absences", "icon": "UserX", "parity": "Both", "mobileRoute": "/student-absences",
+  "blurb": "Reports that a student is or was away, and whether the absence is excused.",
+  "defaultSort": "-firstDayAway", "searchPlaceholder": "Search by number, student or reason", "label": "code",
+  "consts": { "STAGES": [
+    { "value": "reported", "label": "Reported" }, { "value": "excused", "label": "Excused" }, { "value": "not_excused", "label": "Not excused" } ] },
+  "columns": [
+    { "key": "code", "label": "Number", "sort": "code" },
+    { "key": "registrationCode", "label": "Student code" },
+    { "key": "studentName", "label": "Student", "sort": "studentName" },
+    { "key": "className", "label": "Class", "render": "dash" },
+    { "key": "reason", "label": "Reason" },
+    { "key": "firstDayAway", "label": "First day away", "sort": "firstDayAway" },
+    { "key": "lastDayAway", "label": "Last day away", "sort": "lastDayAway" },
+    { "key": "stage", "label": "Stage", "sort": "stage", "render": "options:STAGES" },
+    { "key": "reportedBy", "label": "Reported by", "render": "dash" }
+  ],
+  "fields": [
+    { "key": "studentId", "label": "Student", "kind": "select", "required": true, "remote": { "endpoint": "/students", "value": "id", "label": "fullName", "detail": "registrationCode", "search": true, "currentLabel": "studentName" } },
+    { "key": "reason", "label": "Reason", "kind": "textarea", "required": true, "maxLength": 500 },
+    { "key": "firstDayAway", "label": "First day away", "kind": "date", "required": true },
+    { "key": "lastDayAway", "label": "Last day away", "kind": "date", "required": true, "hint": "Not before the first day." },
+    { "key": "excuseRequested", "label": "Request to excuse", "kind": "checkbox", "default": false },
+    { "key": "stage", "label": "Stage", "kind": "select", "required": true, "default": "reported", "optionsConst": "STAGES" },
+    { "key": "reportedBy", "label": "Reported by", "kind": "text", "nullable": true, "maxLength": 100, "hint": "Who told the school, for example the mother." },
+    { "key": "note", "label": "Note", "kind": "textarea", "nullable": true, "maxLength": 1000 }
+  ],
+  "review": { "order": 52, "rows": [
+    { "code": "ABS-000001", "registrationCode": "R-1", "studentName": "Asha Verma", "className": "Class 5", "reason": "Fever", "firstDayAway": "2026-07-01", "lastDayAway": "2026-07-03", "stage": "reported", "reportedBy": "Mother", "studentId": "s1", "excuseRequested": true, "note": null },
+    { "code": "ABS-000002", "registrationCode": "R-2", "studentName": "Ravi Kumar", "className": "Class 6", "reason": "Family function", "firstDayAway": "2026-07-08", "lastDayAway": "2026-07-08", "stage": "excused", "reportedBy": null, "studentId": "s2", "excuseRequested": false, "note": null }
+  ] }
+}
