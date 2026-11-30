@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 /**
  * A master-data screen is described, not coded. The descriptor says what the resource is called, which permissions
  * guard it, which columns the table shows and which fields the form has; CrudPage does the rest (paging, sorting,
  * search, side-sheet form, field errors, permission-aware controls, empty/error states).
  */
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'select' | 'checkbox';
+export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox';
 
 export interface FieldDef {
   key: string;
@@ -34,6 +35,8 @@ export interface ColumnDef<T> {
   /** Sort key sent to the API; omit when the column is not sortable. */
   sort?: string;
   render?: (row: T) => string;
+  /** Richer content for the cell (pills); `render` stays the plain-text version. */
+  cell?: (row: T) => ReactNode;
 }
 
 /**
@@ -59,6 +62,8 @@ export interface RowLink<T> {
   permission: string;
   visible?: (row: T) => boolean;
   href: (row: T) => string;
+  /** The icon before the label; a person icon when omitted. */
+  icon?: LucideIcon;
 }
 
 /** A filter above the table. A select sends its value as a query parameter; a toggle sends "true" when ticked. */

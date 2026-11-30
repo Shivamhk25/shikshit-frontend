@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, Input, KpiCard, ThemeProvider, useTheme } from './index';
+import { Button, Input, KpiCard, Pill, ThemeProvider, useTheme } from './index';
 import { renderTokensCss } from './tokens-css';
 
 describe('tokens.css', () => {
@@ -41,6 +41,28 @@ describe('KpiCard', () => {
     render(<KpiCard label="Attendance" value="94%" delta="+2%" trend="up" />);
     expect(screen.getByLabelText('Attendance')).toHaveTextContent('94%');
     expect(screen.getByText('+2%')).toHaveClass('text-success');
+  });
+});
+
+describe('Pill', () => {
+  it('shows its text in the tone asked for, neutral by default', () => {
+    render(
+      <>
+        <Pill tone="warning">Vehicle under maintenance</Pill>
+        <Pill>40 seats</Pill>
+      </>,
+    );
+    const warn = screen.getByText('Vehicle under maintenance');
+    expect(warn).toHaveClass('text-warning', 'bg-warning-bg', 'border-warning-line');
+    expect(warn.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    const plain = screen.getByText('40 seats');
+    expect(plain).toHaveAttribute('data-tone', 'neutral');
+    expect(plain.querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('can show the state dot on a neutral pill, as a status does', () => {
+    render(<Pill dot>Inactive</Pill>);
+    expect(screen.getByText('Inactive').querySelector('[aria-hidden="true"]')).not.toBeNull();
   });
 });
 

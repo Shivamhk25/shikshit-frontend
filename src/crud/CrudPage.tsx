@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, FilePlus, Inbox, Pencil, Plus, Search, Trash2, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Card, ConfirmDialog, Input, PageHeader, Sheet } from '../design-system';
+import { Button, Card, ConfirmDialog, Input, PageHeader, Pill, Sheet, type PillTone } from '../design-system';
 import { useAccessState } from '../shell/AccessProvider';
 import { ApiError, type CrudClient } from './client';
 import { SearchPicker, type PickerOption } from './SearchPicker';
@@ -11,31 +11,30 @@ import { blankValues, type CrudDescriptor, type FieldDef, type FilterDef, type F
 
 const PAGE_SIZE = 25;
 
-const STATUS_TONE: Record<string, string> = {
-  active: 'border-success-line bg-success-bg text-success',
-  enrolled: 'border-success-line bg-success-bg text-success',
-  completed: 'border-info-line bg-info-bg text-info',
-  paused: 'border-warning-line bg-warning-bg text-warning',
-  under_maintenance: 'border-warning-line bg-warning-bg text-warning',
-  withdrawn: 'border-warning-line bg-warning-bg text-warning',
-  new: 'border-info-line bg-info-bg text-info',
-  contacted: 'border-warning-line bg-warning-bg text-warning',
-  visit_scheduled: 'border-warning-line bg-warning-bg text-warning',
-  converted: 'border-success-line bg-success-bg text-success',
-  submitted: 'border-info-line bg-info-bg text-info',
-  under_review: 'border-warning-line bg-warning-bg text-warning',
-  accepted: 'border-success-line bg-success-bg text-success',
-  rejected: 'border-danger-line bg-danger-bg text-danger',
+const STATUS_TONE: Record<string, PillTone> = {
+  active: 'success',
+  enrolled: 'success',
+  completed: 'info',
+  paused: 'warning',
+  under_maintenance: 'warning',
+  withdrawn: 'warning',
+  new: 'info',
+  contacted: 'warning',
+  visit_scheduled: 'warning',
+  converted: 'success',
+  submitted: 'info',
+  under_review: 'warning',
+  accepted: 'success',
+  rejected: 'danger',
 };
 
 /** A status column reads as a small pill: green for live, amber for on hold, grey for everything that has ended. */
 function StatusBadge({ value, label }: { value: string; label?: string }) {
   const text = label ?? (value ? value[0].toUpperCase() + value.slice(1) : '—');
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_TONE[value] ?? 'border-line bg-subtle text-fg-muted'}`}>
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+    <Pill tone={STATUS_TONE[value] ?? 'neutral'} dot>
       {text}
-    </span>
+    </Pill>
   );
 }
 
@@ -73,11 +72,11 @@ export function FieldControl({ field, value, error, onChange, options }: { field
       </label>
     );
   }
-  if (field.kind === 'text' || field.kind === 'number' || field.kind === 'date' || field.kind === 'datetime') {
+  if (field.kind === 'text' || field.kind === 'number' || field.kind === 'date' || field.kind === 'datetime' || field.kind === 'time') {
     return (
       <Input
         label={field.required ? `${field.label} *` : field.label}
-        type={field.kind === 'number' ? 'number' : field.kind === 'date' ? 'date' : field.kind === 'datetime' ? 'datetime-local' : 'text'}
+        type={field.kind === 'number' ? 'number' : field.kind === 'date' ? 'date' : field.kind === 'datetime' ? 'datetime-local' : field.kind === 'time' ? 'time' : 'text'}
         step={field.step}
         value={String(value)}
         onChange={(e) => {
@@ -447,6 +446,8 @@ export function CrudPage<T extends { id: string }>({
                     <td key={c.key} className={i === 0 ? 'whitespace-nowrap px-5 py-3.5 font-medium text-fg' : 'px-5 py-3.5 text-fg-muted'}>
                       {c.key === 'status' ? (
                         <StatusBadge value={String((row as Record<string, unknown>).status ?? '')} label={c.render ? c.render(row) : undefined} />
+                      ) : c.cell ? (
+                        c.cell(row)
                       ) : c.render ? (
                         c.render(row)
                       ) : (
@@ -459,9 +460,9 @@ export function CrudPage<T extends { id: string }>({
                       <div className="flex flex-wrap justify-end gap-1">
                       {rowLinks
                         .filter((a) => !a.visible || a.visible(row))
-                        .map((a) => (
+                        .map(({ icon: Icon = UserCheck, ...a }) => (
                           <Link key={a.key} to={a.href(row)} aria-label={`${a.label} ${d.label(row)}`} className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-accent-fg hover:bg-subtle focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle">
-                            <UserCheck aria-hidden="true" className="size-3.5" />
+                            <Icon aria-hidden="true" className="size-3.5" />
                             {a.label}
                           </Link>
                         ))}
@@ -489,7 +490,10 @@ export function CrudPage<T extends { id: string }>({
                         </Button>
                       ) : null}
                       {canDelete ? (
-                        <Button size="sm" variant="ghost" className="hover:text-danger" onClick={() => setDeleting(row)} aria-label={`Delete ${d.label(row)}`}>
+                        <Button size="sm" variant="ghost" className="hover:text-danger" onClick={() => {
+                            setFormError('');
+                            setDeleting(row);
+                          }} aria-label={`Delete ${d.label(row)}`}>
                           <Trash2 aria-hidden="true" className="size-3.5" />
                           Delete
                         </Button>
