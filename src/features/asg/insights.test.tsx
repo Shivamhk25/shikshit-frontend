@@ -6,14 +6,14 @@ import { createWebSession } from '../../shell/web-session';
 import { ShellApp } from '../../shell/ShellApp';
 import { NAV_ICONS } from '../../shell/navIcons';
 import { registry } from '../../shell/registry';
-import { NO_FILTERS, drillHref, formatBp, insightsQuery, monthRange, rangeProblem, type AssignmentDashboard, type AssignmentFigures, type AssignmentTrend } from './insights';
+import { NO_FILTERS, drillHref, formatBp, insightsQuery, monthRange, rangeProblem, showsDrafts, type AssignmentDashboard, type AssignmentFigures, type AssignmentTrend } from './insights';
 
 const fig = (o: Partial<AssignmentFigures> = {}): AssignmentFigures => ({ assignments: 4, recipients: 120, submitted: 75, late: 6, pendingReview: 9, scored: 50, submissionBp: 6250, averageScoreBp: 7133, ...o });
 const dashboard = (o: Partial<AssignmentDashboard> = {}): AssignmentDashboard => ({
   yearId: 'y1', yearName: '2026-27', from: null, to: null, figures: fig(),
   byClassSection: [{ id: 'cs1', name: 'Class 5 A', figures: fig({ submissionBp: 9999 }) }],
   bySubject: [{ id: 'sub1', name: 'Mathematics', figures: fig({ averageScoreBp: null, scored: 0 }) }],
-  byTeacher: [{ id: 'u2', name: 'Ravi Nair', figures: fig() }],
+  byTeacher: [{ id: 'u2', name: 'Ravi Nair', figures: fig(), drafts: null }],
   recent: [{ id: 'a1', code: 'ASG-000045', title: 'Fractions worksheet', dueOn: '2026-07-08', lifecycle: 'published', className: 'Class 5', sectionName: 'A', subjectName: 'Mathematics', teacherName: 'Ravi Nair', figures: fig() }],
   ...o,
 });
@@ -189,5 +189,38 @@ describe('drill-down filters on the lists', () => {
     await waitFor(() => expect(calls.some((c) => c.startsWith('/assignment-submissions?'))).toBe(true));
     const list = new URL(calls.find((c) => c.startsWith('/assignment-submissions?'))!, 'http://x').searchParams;
     expect([list.get('counted'), list.get('late'), list.get('classSectionId'), list.get('yearId')]).toEqual(['true', 'true', 'cs1', 'y1']);
+  });
+});
+
+describe('founder answer A-39 (d): drafts per teacher', () => {
+  const zero = fig({ assignments: 0, recipients: 0, submitted: 0, late: 0, pendingReview: 0, scored: 0, submissionBp: null, averageScoreBp: null });
+  const schoolWide = dashboard({ byTeacher: [{ id: 'u2', name: 'Ravi Nair', figures: fig(), drafts: 0 }, { id: 'u3', name: 'Meera Iyer', figures: zero, drafts: 3 }] });
+
+  it('shows the column only when the server sent counts', () => {
+    expect(showsDrafts(schoolWide.byTeacher)).toBe(true);
+    expect(showsDrafts([{ id: 'u2', name: 'Ravi Nair', figures: fig(), drafts: null }])).toBe(false);
+    expect(showsDrafts([])).toBe(false);
+    // no drafts anywhere is still a count (0), so a school-wide viewer keeps the column
+    expect(showsDrafts([{ id: 'u2', name: 'Ravi Nair', figures: fig(), drafts: 0 }])).toBe(true);
+  });
+
+  it('a school-wide viewer sees a Drafts column in the by-teacher table, zero included, and nowhere else', async () => {
+    mount('/assignment-insights', { permissions: [INSIGHTS, ...LISTS], dash: schoolWide });
+    const teachers = await screen.findByRole('region', { name: 'By teacher' });
+    expect(within(teachers).getByRole('columnheader', { name: 'Drafts' })).toBeInTheDocument();
+    const meera = within(teachers).getByRole('row', { name: /Meera Iyer/ });
+    expect(within(meera).getAllByRole('cell').at(-1)).toHaveTextContent('3');
+    const ravi = within(teachers).getByRole('row', { name: /Ravi Nair/ });
+    expect(within(ravi).getAllByRole('cell').at(-1)).toHaveTextContent('0');
+    expect(within(screen.getByRole('region', { name: 'By subject' })).queryByRole('columnheader', { name: 'Drafts' })).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'By class section' })).queryByRole('columnheader', { name: 'Drafts' })).toBeNull();
+  });
+
+  it('a viewer limited to class sections (drafts null) sees no Drafts column', async () => {
+    mount('/assignment-insights', { permissions: [INSIGHTS, ...LISTS], scopes: { 'asg.assignment_insights': ['class_section:cs1'] } });
+    const teachers = await screen.findByRole('region', { name: 'By teacher' });
+    expect(within(teachers).getByText('Ravi Nair')).toBeInTheDocument();
+    expect(within(teachers).queryByRole('columnheader', { name: 'Drafts' })).toBeNull();
+    expect(within(within(teachers).getByRole('row', { name: /Ravi Nair/ })).getAllByRole('cell')).toHaveLength(5);
   });
 });

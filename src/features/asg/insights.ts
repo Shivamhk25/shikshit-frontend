@@ -26,6 +26,19 @@ export interface AssignmentSlice {
   figures: AssignmentFigures;
 }
 
+/**
+ * A teacher's slice. `drafts` is the teacher's active draft assignments for the same year and filters (founder answer
+ * A-39 d): a number for school-wide callers (Principal, Admin), null for a caller limited to class sections.
+ */
+export interface AssignmentTeacherSlice extends AssignmentSlice {
+  drafts: number | null;
+}
+
+/** Whether the by-teacher table has a Drafts column: only when the server sent counts (a school-wide caller). */
+export function showsDrafts(rows: AssignmentTeacherSlice[]): boolean {
+  return rows.some((r) => typeof r.drafts === 'number');
+}
+
 export interface AssignmentProgress {
   id: string;
   code: string;
@@ -46,7 +59,7 @@ export interface AssignmentDashboard {
   to: string | null;
   figures: AssignmentFigures;
   byClassSection: AssignmentSlice[];
-  byTeacher: AssignmentSlice[];
+  byTeacher: AssignmentTeacherSlice[];
   bySubject: AssignmentSlice[];
   recent: AssignmentProgress[];
 }

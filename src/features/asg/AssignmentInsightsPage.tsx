@@ -10,7 +10,7 @@ import { monthName } from '../fee/reports';
 import { CONTROL } from '../stu/ElectiveParts';
 import { sectionLabel } from './assignments';
 import {
-  NO_FILTERS, createAsgInsightsApi, drillHref, formatBp, monthRange, rangeProblem,
+  NO_FILTERS, createAsgInsightsApi, drillHref, formatBp, monthRange, rangeProblem, showsDrafts,
   type AsgInsightFilters, type AsgInsightsApi, type AssignmentDashboard, type AssignmentFigures, type AssignmentSlice, type AssignmentTrend,
 } from './insights';
 
@@ -72,14 +72,16 @@ const HEAD = ['Assignments', 'Handed in', 'Late', 'To review', 'Average score'];
  * One table of slices (class sections, subjects or teachers). `filter` names the list filter a row narrows to; the
  * submissions list takes no teacher, so a teacher's row links only its assignments.
  */
-function SliceTable({ title, rows, filter, drill, empty }: { title: string; rows: AssignmentSlice[]; filter: 'classSectionId' | 'subjectId' | 'teacherId'; drill: Drill; empty: string }) {
+function SliceTable({ title, rows, filter, drill, empty, drafts = false }: { title: string; rows: (AssignmentSlice & { drafts?: number | null })[]; filter: 'classSectionId' | 'subjectId' | 'teacherId'; drill: Drill; empty: string; drafts?: boolean }) {
+  // Drafts are not counted assignments, so the column has no drill-down (the lists behind the figures are counted only).
+  const head = drafts ? [...HEAD, 'Drafts'] : HEAD;
   return (
     <Card className="overflow-x-auto" tabIndex={0} role="region" aria-label={title}>
       <table className="w-full text-left text-sm">
         <caption className="px-5 pt-4 text-left font-display text-lg font-semibold text-fg">{title}</caption>
         <thead className="border-b border-line-subtle text-xs uppercase tracking-[0.08em] text-fg-subtle">
           <tr>
-            {['Name', ...HEAD].map((h, i) => (
+            {['Name', ...head].map((h, i) => (
               <th key={h} scope="col" className={cx('whitespace-nowrap px-5 py-3 font-semibold', i > 0 && i !== 2 && 'text-right')}>
                 {h}
               </th>
@@ -89,7 +91,7 @@ function SliceTable({ title, rows, filter, drill, empty }: { title: string; rows
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-5 py-10 text-center text-fg-muted">
+              <td colSpan={head.length + 1} className="px-5 py-10 text-center text-fg-muted">
                 {empty}
               </td>
             </tr>
@@ -116,6 +118,7 @@ function SliceTable({ title, rows, filter, drill, empty }: { title: string; rows
                 <td className="px-5 py-3 text-right tabular-nums">{count(s.figures.late)}</td>
                 <td className="px-5 py-3 text-right tabular-nums">{count(s.figures.pendingReview)}</td>
                 <td className="px-5 py-3 text-right tabular-nums">{formatBp(s.figures.averageScoreBp)}</td>
+                {drafts ? <td className="px-5 py-3 text-right tabular-nums">{typeof s.drafts === 'number' ? count(s.drafts) : '—'}</td> : null}
               </tr>
             );
           })}
@@ -396,7 +399,7 @@ export function AssignmentInsightsPage({ api: given }: { api?: AsgInsightsApi })
           </div>
           <SliceTable title="By class section" rows={dash.byClassSection} filter="classSectionId" drill={drill} empty="No class section has counted assignments." />
           <SliceTable title="By subject" rows={dash.bySubject} filter="subjectId" drill={drill} empty="No subject has counted assignments." />
-          <SliceTable title="By teacher" rows={dash.byTeacher} filter="teacherId" drill={drill} empty="No teacher has counted assignments." />
+          <SliceTable title="By teacher" rows={dash.byTeacher} filter="teacherId" drill={drill} empty="No teacher has counted assignments." drafts={showsDrafts(dash.byTeacher)} />
           {dash.recent.length ? <Recent d={dash} canSubs={canSubs} /> : null}
         </>
       ) : null}

@@ -336,7 +336,8 @@ const asgDash = () => {
     yearId: 'y1', yearName: '2026-27', from: null, to: null, figures,
     byClassSection: asgMode === 'empty' ? [] : sections,
     bySubject: asgMode === 'empty' ? [] : [{ id: 'sub1', name: 'Mathematics', figures: asgFig(8, 250, 214, 18, 11, 150, 7310) }, { id: 'sub2', name: 'Hindi', figures: asgFig(4, 124, 96, 4, 0, 0, null) }],
-    byTeacher: asgMode === 'empty' ? [] : [{ id: 'u2', name: 'Ravi Nair', figures: asgFig(10, 316, 267, 16, 9, 120, 7425) }],
+    // A-39 (d): drafts per teacher for school-wide viewers only; a teacher limited to sections gets null
+    byTeacher: asgMode === 'empty' ? [] : teacher ? [{ id: 'u2', name: 'Ravi Nair', figures: asgFig(10, 316, 267, 16, 9, 120, 7425), drafts: null }] : [{ id: 'u5', name: 'Meera Iyer', figures: asgFig(0, 0, 0, 0, 0, 0, null), drafts: 3 }, { id: 'u2', name: 'Ravi Nair', figures: asgFig(10, 316, 267, 16, 9, 120, 7425), drafts: 2 }],
     recent: asgMode === 'empty' ? [] : [progress(5, 'Fractions worksheet', 'Class 5', 'A', 'Mathematics', '2026-07-08', asgFig(1, 32, 28, 3, 2, 26, 8120)), progress(4, 'Hindi dictation', 'Class 6', 'A', 'Hindi', '2026-06-28', asgFig(1, 31, 31, 0, 0, 0, null), 'closed')],
   };
 };
@@ -783,6 +784,8 @@ const screens = [
   { name: 'assignment-insights', path: '/assignment-insights', signedIn: true, asg: 'ready', ready: 'text=Month by month' },
   { name: 'assignment-insights-table', path: '/assignment-insights', signedIn: true, asg: 'ready', ready: 'text=Month by month', then: async (p) => { await p.getByRole('button', { name: 'Show as a table' }).click(); } },
   { name: 'assignment-insights-teacher', path: '/assignment-insights', signedIn: true, asg: 'teacher', ready: 'text=Month by month' },
+  { name: 'assignment-insights-drafts', path: '/assignment-insights', signedIn: true, asg: 'ready', ready: 'text=Month by month', then: (p) => p.getByRole('region', { name: 'By teacher' }).scrollIntoViewIfNeeded() },
+  { name: 'assignment-insights-teacher-no-drafts', path: '/assignment-insights', signedIn: true, asg: 'teacher', ready: 'text=Month by month', then: (p) => p.getByRole('region', { name: 'By teacher' }).scrollIntoViewIfNeeded() },
   { name: 'assignment-insights-empty', path: '/assignment-insights', signedIn: true, asg: 'empty', ready: 'text=No assignments to count yet' },
   { name: 'assignment-insights-error', path: '/assignment-insights', signedIn: true, asg: 'error', ready: 'text=Try again' },
   { name: 'assignment-insights-denied', path: '/assignment-insights', signedIn: true, asg: 'denied', ready: 'text=Not available' },
