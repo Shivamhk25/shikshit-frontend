@@ -24,6 +24,7 @@ import { YearRolloverPage } from '../features/ten/YearRolloverPage';
 import { enquiriesWithRegister, registrationsDescriptor } from '../features/adm/registrations';
 import { TransferCertificatePage } from '../features/stu/TransferCertificatePage';
 import { ControlTowerPage } from '../features/onboarding/ControlTowerPage';
+import { GoLivePage } from '../features/onboarding/GoLivePage';
 import { StudentIdentityPage } from '../features/stu/StudentIdentityPage';
 import { TransfersPage } from '../features/stu/TransfersPage';
 import { ElectivesPage } from '../features/stu/ElectivesPage';
@@ -35,6 +36,10 @@ import { addressesDescriptor, enrollmentsDescriptor, guardiansDescriptor, studen
 import { chaptersDescriptor, classSectionsDescriptor, subjectClassesDescriptor, textbooksDescriptor } from '../features/aca/mappings';
 import { campusesDescriptor, divisionsDescriptor, electivesDescriptor, eventsDescriptor, holidaysDescriptor } from '../features/aca/masters';
 import { classesDescriptor, sectionsDescriptor, subjectsDescriptor, termsDescriptor, yearsDescriptor } from '../features/aca/structure';
+import { studentAbsencesDescriptor } from '../features/att/studentAbsences';
+import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
+import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
+import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 
 function Gate() {
   const { status } = useAuth();
@@ -281,6 +286,14 @@ function Gate() {
             }
           />
           <Route
+            path="go-live"
+            element={
+              <RequirePermission path="/go-live">
+                <GoLivePage />
+              </RequirePermission>
+            }
+          />
+          <Route
             path="control-tower"
             element={
               <RequirePermission path="/control-tower">
@@ -393,6 +406,38 @@ function Gate() {
             }
           />
           <Route path="approvals" element={<ApprovalsPage />} />
+          <Route
+            path="student-absences"
+            element={
+              <RequirePermission path="/student-absences">
+                <ResourcePage descriptor={studentAbsencesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="attendance-registers"
+            element={
+              <RequirePermission path="/attendance-registers">
+                <ResourcePage descriptor={attendanceRegistersDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="attendance-statuses"
+            element={
+              <RequirePermission path="/attendance-statuses">
+                <ResourcePage descriptor={attendanceStatusesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="entity-configs"
+            element={
+              <RequirePermission path="/entity-configs">
+                <ResourcePage descriptor={entityConfigsDescriptor} />
+              </RequirePermission>
+            }
+          />
           <Route path="*" element={<NotAvailablePage />} />
         </Route>
       </Routes>

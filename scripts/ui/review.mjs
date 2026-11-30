@@ -16,6 +16,7 @@ const nav = [
   { screenId: 'home', label: 'Home', order: 1 },
   { screenId: 'onboarding', label: 'Onboarding', order: 2 },
   { screenId: 'control_tower', label: 'Control tower', order: 3 },
+  { screenId: 'go_live', label: 'Go-live', order: 4 },
   { screenId: 'academic_years', label: 'Academic years', order: 21 },
   { screenId: 'year_rollover', label: 'Year rollover', order: 22 },
   { screenId: 'classes', label: 'Classes', order: 23 },
@@ -39,13 +40,21 @@ const nav = [
   { screenId: 'roles', label: 'Roles', order: 62 },
   { screenId: 'parent_links', label: 'Parent accounts', order: 63 },
   { screenId: 'appearance', label: 'Appearance', order: 64 },
+  { screenId: 'student_absences', label: 'Student absences', order: 52 },
+  { screenId: 'attendance_registers', label: 'Attendance registers', order: 51 },
+  { screenId: 'attendance_statuses', label: 'Attendance statuses', order: 50 },
+  { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
-const permissions = ['adm.admission_insights.view', 'onb.workspace.view', 'onb.control_tower.view', 'onb.control_tower.edit', 'aca.academic_years.view', 'aca.classes.view', 'adm.enquiry.view', 'adm.enquiry.create', 'adm.enquiry.edit', 'adm.enquiry.delete', 'adm.enquiry_discussions.view', 'adm.enquiry_discussions.create', 'adm.enquiry_discussions.edit', 'adm.enquiry_discussions.delete', 'stu.students.view', 'stu.students.create', 'stu.students.edit', 'stu.students.delete', 'iam.users.view', 'iam.users.create', 'iam.users.edit', 'iam.scope_assignments.view', 'iam.scope_assignments.edit', 'iam.roles.view', 'iam.roles.create', 'iam.roles.edit', 'iam.roles.delete', 'iam.parent_links.view', 'iam.parent_links.create', 'iam.parent_links.edit', 'iam.parent_links.delete', 'iam.appearance.view', 'iam.appearance.manage', 'adm.student_registrations.view', 'adm.student_registrations.create', 'adm.student_registrations.edit', 'adm.student_registrations.delete', 'adm.admissions.view', 'adm.admissions.create', 'stu.student_promotions.view', 'stu.student_promotions.create', 'stu.student_promotions.edit', 'stu.student_promotions.delete', 'stu.student_identity.view', 'stu.student_transfers.view', 'stu.student_transfers.create', 'stu.student_transfers.edit', 'stu.student_transfers.delete', 'stu.student_pauses.view', 'stu.student_pauses.create', 'stu.student_pauses.edit', 'stu.alumni.view'];
+const permissions = ['adm.admission_insights.view', 'onb.workspace.view', 'onb.control_tower.view', 'onb.control_tower.edit', 'onb.golive.view', 'onb.golive.signoff', 'aca.academic_years.view', 'aca.classes.view', 'adm.enquiry.view', 'adm.enquiry.create', 'adm.enquiry.edit', 'adm.enquiry.delete', 'adm.enquiry_discussions.view', 'adm.enquiry_discussions.create', 'adm.enquiry_discussions.edit', 'adm.enquiry_discussions.delete', 'stu.students.view', 'stu.students.create', 'stu.students.edit', 'stu.students.delete', 'iam.users.view', 'iam.users.create', 'iam.users.edit', 'iam.scope_assignments.view', 'iam.scope_assignments.edit', 'iam.roles.view', 'iam.roles.create', 'iam.roles.edit', 'iam.roles.delete', 'iam.parent_links.view', 'iam.parent_links.create', 'iam.parent_links.edit', 'iam.parent_links.delete', 'iam.appearance.view', 'iam.appearance.manage', 'adm.student_registrations.view', 'adm.student_registrations.create', 'adm.student_registrations.edit', 'adm.student_registrations.delete', 'adm.admissions.view', 'adm.admissions.create', 'stu.student_promotions.view', 'stu.student_promotions.create', 'stu.student_promotions.edit', 'stu.student_promotions.delete', 'stu.student_identity.view', 'stu.student_transfers.view', 'stu.student_transfers.create', 'stu.student_transfers.edit', 'stu.student_transfers.delete', 'stu.student_pauses.view', 'stu.student_pauses.create', 'stu.student_pauses.edit', 'stu.alumni.view'];
 permissions.push('stu.student_electives.view', 'stu.student_electives.edit', 'stu.student_electives.delete', 'stu.student_elective_approvals.view', 'stu.student_elective_approvals.create', 'stu.student_elective_approvals.edit');
 permissions.push('att.capture_attendance.view', 'att.capture_attendance.create', 'att.capture_attendance.edit');
 permissions.push('ten.year_rollover.view', 'ten.year_rollover.create', 'ten.year_rollover.edit');
+permissions.push('att.student_absences.view', 'att.student_absences.create', 'att.student_absences.edit', 'att.student_absences.delete');
+permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
+permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
+permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
 const students = [
@@ -372,6 +381,10 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/promotions/b1/preview') return json(200, promoOutcome(promoMode === 'problem'));
     if (path === '/promotions/b1/undo') return json(409, { code: 'cannot_undo', detail: 'This promotion can no longer be undone. Nothing was changed.', errors: [{ field: 's2', code: 'enrolment_changed', message: 'edited' }, { field: 's4', code: 'promoted_onward', message: 'again' }] });
     if (path === '/promotions/b1') return json(200, promoMode === 'committed' ? { batch: promoBatch({ status: 'committed', committedAt: '2026-11-21T05:00:00Z', committedByName: 'Asha Verma', undoUntil: '2026-11-28T05:00:00Z', canUndo: true }), rows: promoRows(true) } : { batch: promoBatch({}), rows: promoRows(false) });
+    if (path === '/student-absences') return json(200, { items: [{"id":"studentAbsences1","code":"ABS-000001","registrationCode":"R-1","studentName":"Asha Verma","className":"Class 5","reason":"Fever","firstDayAway":"2026-07-01","lastDayAway":"2026-07-03","stage":"reported","reportedBy":"Mother","studentId":"s1","excuseRequested":true,"note":null},{"id":"studentAbsences2","code":"ABS-000002","registrationCode":"R-2","studentName":"Ravi Kumar","className":"Class 6","reason":"Family function","firstDayAway":"2026-07-08","lastDayAway":"2026-07-08","stage":"excused","reportedBy":null,"studentId":"s2","excuseRequested":false,"note":null}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/attendance-registers') return json(200, { items: [{"id":"attendanceRegisters1","code":"ATR-000001","className":"Class 5","sectionName":"A","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s1"},{"id":"attendanceRegisters2","code":"ATR-000002","className":"Class 5","sectionName":"B","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s2"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
       const e = new URL(route.request().url()).searchParams.get('enquiryId');
       const items = e ? discussions.filter((d) => d.enquiryId === e) : discussions;
@@ -386,6 +399,10 @@ async function mockApi(page, signedIn, mfa) {
     }
     if (path === '/student-pauses' && route.request().method() === 'POST') return pausesMode === 'conflict' ? json(409, { code: 'already_paused', detail: 'x' }) : json(201, pauses[0]);
     if (path.startsWith('/student-pauses/')) return json(200, pauses[0]);
+    if (path === '/onboarding/go-live') {
+      const domains = [{ id: 'academic', title: 'Academic structure', status: 'ready', percent: 100, assessable: true, ready: true }, { id: 'students', title: 'Students and guardians', status: 'in_progress', percent: 62, assessable: true, ready: false }, { id: 'fees', title: 'Fees', status: 'not_started', percent: 0, assessable: false, ready: false }];
+      return json(200, { tenantStatus: 'onboarding', open: false, domains, reasons: ['Students and guardians is not ready (62 %).', 'Fees has no data source yet.'], history: [] });
+    }
     if (path === '/onboarding/control-tower') {
       if (towerMode === 'error') return json(500, { code: 'internal', detail: 'The control tower could not be loaded. Please try again.' });
       if (towerMode === 'denied') return json(403, { code: 'permission_denied', detail: 'You do not have permission to see the control tower.' });
@@ -529,6 +546,7 @@ const screens = [
   { name: 'pauses-cancel-confirm', path: '/student-pauses', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: /^Cancel pause of Kabir Mehta/ }).click().then(() => p.waitForSelector('role=alertdialog')) },
   { name: 'pauses-empty', path: '/student-pauses', signedIn: true, pauses: 'empty', ready: 'text=No pauses yet' },
   { name: 'pauses-error', path: '/student-pauses', signedIn: true, pauses: 'error', ready: 'text=could not be loaded' },
+  { name: 'go-live', path: '/go-live', signedIn: true, ready: 'text=Go-live is blocked' },
   { name: 'control-tower', path: '/control-tower', signedIn: true, ready: 'text=Students and guardians' },
   { name: 'control-tower-detail-blocked', path: '/control-tower', signedIn: true, ready: 'text=Students and guardians', then: (p) => p.getByRole('button', { name: 'Details of Fees' }).click().then(() => p.waitForSelector('[data-testid=domain-detail]')) },
   { name: 'control-tower-detail-progress', path: '/control-tower', signedIn: true, ready: 'text=Students and guardians', then: (p) => p.getByRole('button', { name: 'Details of Students and guardians' }).click().then(() => p.waitForSelector('[data-testid=domain-detail]')) },
@@ -582,6 +600,14 @@ const screens = [
   { name: 'handover-no-rights', path: '/approvals?tab=handovers', signedIn: true, denied: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /Hand over my approvals/ }).click(); await p.getByLabel(/^Colleague \*$/).fill('Ravi'); await p.waitForSelector('option:has-text("Ravi Nair")', { state: 'attached' }); await p.getByLabel('Colleague results').selectOption({ index: 1 }); await p.getByLabel(/^Ends/).fill(new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 16)); await p.getByRole('button', { name: 'Hand over', exact: true }).click(); await p.waitForSelector('text=only when you can decide some yourself'); } },
   { name: 'handover-end-confirm', path: '/approvals?tab=handovers', signedIn: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /End handover to Kavita Rao now/ }).click(); await p.waitForSelector('role=alertdialog'); } },
   { name: 'approvals-empty', path: '/approvals', signedIn: true, empty: true, ready: 'text=Nothing is waiting for you' },
+  { name: 'student-absences', path: '/student-absences', signedIn: true, ready: 'text=ABS-000001' },
+  { name: 'student-absences-add', path: '/student-absences', signedIn: true, ready: 'text=ABS-000001', then: (p) => p.getByRole('button', { name: 'Add absence report' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'attendance-registers', path: '/attendance-registers', signedIn: true, ready: 'text=ATR-000001' },
+  { name: 'attendance-registers-add', path: '/attendance-registers', signedIn: true, ready: 'text=ATR-000001', then: (p) => p.getByRole('button', { name: 'Add register' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'attendance-statuses', path: '/attendance-statuses', signedIn: true, ready: 'text=Present' },
+  { name: 'attendance-statuses-add', path: '/attendance-statuses', signedIn: true, ready: 'text=Present', then: (p) => p.getByRole('button', { name: 'Add status' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'entity-configs', path: '/entity-configs', signedIn: true, ready: 'text=Red House' },
+  { name: 'entity-configs-add', path: '/entity-configs', signedIn: true, ready: 'text=Red House', then: (p) => p.getByRole('button', { name: 'Add entry' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
