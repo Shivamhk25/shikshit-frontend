@@ -51,6 +51,7 @@ import { FeeCollectionPage } from '../features/fee/FeeCollectionPage';
 import { FeeStructuresPage } from '../features/fee/FeeStructuresPage';
 import { studentAbsencesDescriptor } from '../features/att/studentAbsences';
 import { assignmentsDescriptor } from '../features/asg/assignments';
+import { AssignmentInsightsPage } from '../features/asg/AssignmentInsightsPage';
 import { submissionsDescriptor } from '../features/asg/submissions';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
@@ -602,6 +603,14 @@ function Gate() {
             element={
               <RequirePermission path="/assignments">
                 <ResourcePage descriptor={assignmentsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="assignment-insights"
+            element={
+              <RequirePermission path="/assignment-insights">
+                <AssignmentInsightsPage />
               </RequirePermission>
             }
           />

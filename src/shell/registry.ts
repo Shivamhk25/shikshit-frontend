@@ -73,6 +73,7 @@ export const registry = defineRegistry([
   { screenId: 'entity_configs', title: 'Entity configs', permission: 'ten.entity_configs.view', module: 'ten', parity: 'Web-only', web: { path: '/entity-configs' } },
   { screenId: 'assignments', title: 'Assignments', permission: 'asg.assignments.view', module: 'asg', parity: 'Both', web: { path: '/assignments' }, mobile: { route: '/assignments' } },
   { screenId: 'assignment_submissions', title: 'Assignment submissions', permission: 'asg.assignment_submissions.view', module: 'asg', parity: 'Both', web: { path: '/assignment-submissions' }, mobile: { route: '/assignment-submissions' } },
+  { screenId: 'assignment_insights', title: 'Assignment insights', permission: 'asg.assignment_insights.view', module: 'asg', parity: 'Companion', web: { path: '/assignment-insights' }, mobile: { route: '/assignment-insights' } },
   { screenId: 'approvals', title: 'Approvals', module: 'wfl', parity: 'Both', web: { path: '/approvals' }, mobile: { route: '/approvals' } },
   { screenId: 'profile', title: 'Profile', parity: 'Both', web: { path: '/profile' }, mobile: { route: '/profile' } },
 ]);

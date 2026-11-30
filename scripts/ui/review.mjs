@@ -64,6 +64,7 @@ const nav = [
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
   { screenId: 'assignments', label: 'Assignments', order: 53 },
   { screenId: 'assignment_submissions', label: 'Assignment submissions', order: 53 },
+  { screenId: 'assignment_insights', label: 'Assignment insights', order: 53 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -305,7 +306,7 @@ const approvalDetail = {
 
 // Assignments and submissions (ASG-02, ASG-03). asgMode: off (other screens), ready, empty, error, teacher, denied.
 let asgMode = 'off';
-const asgPerms = ['asg.assignments', 'asg.assignment_submissions'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `${r}.${a}`));
+const asgPerms = [...['asg.assignments', 'asg.assignment_submissions'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `${r}.${a}`)), 'asg.assignment_insights.view'];
 const asgSections = [
   { id: 'cs1', yearId: 'y1', yearName: '2026-27', classId: 'c5', className: 'Class 5', sectionId: 'sa', sectionName: 'A' },
   { id: 'cs2', yearId: 'y1', yearName: '2026-27', classId: 'c5', className: 'Class 5', sectionId: 'sb', sectionName: 'B' },
@@ -319,10 +320,32 @@ const asgItems = [
 ];
 const asgSub = (n, o) => ({ id: `sub${n}`, assignmentId: 'as5', assignmentCode: 'ASG-000045', assignmentTitle: 'Fractions worksheet', dueOn: '2026-07-08', classSectionId: 'cs1', yearId: 'y1', yearCode: '2026-27', studentId: `st${n}`, registrationCode: `R-10${n}`, studentName: 'Diya Singh', submittedOn: '2026-07-07', late: false, reference: 'Notebook page 12', obtainedScore: 8.5, stage: 'reviewed', remarks: null, createdAt: '2026-07-07T05:00:00Z', updatedAt: '2026-07-07T05:00:00Z', ...o });
 const asgSubs = [asgSub(1, {}), asgSub(2, { studentName: 'Kabir Iyer', submittedOn: '2026-07-10', late: true, obtainedScore: 6.25, stage: 'submitted', reference: null }), asgSub(3, { studentName: 'Aarav Sharma', obtainedScore: null, stage: 'returned', remarks: 'Show the working.' })];
+// Assignment insights (ASG-01): rates in basis points, null when there is nothing to divide.
+const asgFig = (assignments, recipients, submitted, late, pendingReview, scored, averageScoreBp) => ({ assignments, recipients, submitted, late, pendingReview, scored, submissionBp: recipients ? Math.floor((submitted * 10000) / recipients) : null, averageScoreBp });
+const asgDash = () => {
+  const teacher = asgMode === 'teacher';
+  const sections = [
+    { id: 'cs1', name: 'Class 5 A', figures: asgFig(6, 192, 171, 12, 9, 120, 7425) },
+    ...(teacher ? [] : [{ id: 'cs2', name: 'Class 5 B', figures: asgFig(5, 150, 118, 20, 14, 64, 6610) }]),
+    { id: 'cs3', name: 'Class 6 A', figures: asgFig(4, 124, 96, 4, 0, 0, null) },
+  ];
+  const total = (k) => sections.reduce((n, x) => n + x.figures[k], 0);
+  const figures = asgMode === 'empty' ? asgFig(0, 0, 0, 0, 0, 0, null) : asgFig(total('assignments'), total('recipients'), total('submitted'), total('late'), total('pendingReview'), total('scored'), teacher ? 7425 : 7083);
+  const progress = (n, title, cls, sec, subject, due, f, lifecycle = 'published') => ({ id: `as${n}`, code: `ASG-00004${n}`, title, dueOn: due, lifecycle, className: cls, sectionName: sec, subjectName: subject, teacherName: 'Ravi Nair', figures: f });
+  return {
+    yearId: 'y1', yearName: '2026-27', from: null, to: null, figures,
+    byClassSection: asgMode === 'empty' ? [] : sections,
+    bySubject: asgMode === 'empty' ? [] : [{ id: 'sub1', name: 'Mathematics', figures: asgFig(8, 250, 214, 18, 11, 150, 7310) }, { id: 'sub2', name: 'Hindi', figures: asgFig(4, 124, 96, 4, 0, 0, null) }],
+    // A-39 (d): drafts per teacher for school-wide viewers only; a teacher limited to sections gets null
+    byTeacher: asgMode === 'empty' ? [] : teacher ? [{ id: 'u2', name: 'Ravi Nair', figures: asgFig(10, 316, 267, 16, 9, 120, 7425), drafts: null }] : [{ id: 'u5', name: 'Meera Iyer', figures: asgFig(0, 0, 0, 0, 0, 0, null), drafts: 3 }, { id: 'u2', name: 'Ravi Nair', figures: asgFig(10, 316, 267, 16, 9, 120, 7425), drafts: 2 }],
+    recent: asgMode === 'empty' ? [] : [progress(5, 'Fractions worksheet', 'Class 5', 'A', 'Mathematics', '2026-07-08', asgFig(1, 32, 28, 3, 2, 26, 8120)), progress(4, 'Hindi dictation', 'Class 6', 'A', 'Hindi', '2026-06-28', asgFig(1, 31, 31, 0, 0, 0, null), 'closed')],
+  };
+};
+const asgTrend = () => ({ yearId: 'y1', yearName: '2026-27', months: asgMode === 'empty' ? [] : [['2026-04', 2, 64, 60], ['2026-05', 3, 96, 81], ['2026-06', 4, 128, 97], ['2026-07', 6, 182, 147], ['2026-08', 0, 0, 0]].filter((m) => m[1] > 0).map(([id, a, r, sub]) => ({ id, name: id, figures: asgFig(a, r, sub, 3, 2, sub - 10, 7100) })) });
 const asgAccess = () => ({
   user: { id: asgMode === 'teacher' ? 'u2' : 'u1', name: asgMode === 'teacher' ? 'Ravi Nair' : 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['aca', 'stu', 'iam', 'wfl', 'asg'] },
   permissions: asgMode === 'denied' ? ['aca.classes.view'] : [...permissions, ...asgPerms],
-  scopes: asgMode === 'teacher' ? { 'asg.assignments': ['class_section:cs1', 'class_section:cs3'], 'asg.assignment_submissions': ['class_section:cs1', 'class_section:cs3'] } : {},
+  scopes: asgMode === 'teacher' ? { 'asg.assignments': ['class_section:cs1', 'class_section:cs3'], 'asg.assignment_submissions': ['class_section:cs1', 'class_section:cs3'], 'asg.assignment_insights': ['class_section:cs1', 'class_section:cs3'] } : {},
   fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1,
 });
 function asgRoute(path, json) {
@@ -332,6 +355,9 @@ function asgRoute(path, json) {
   if (path === '/assignment-submissions') return list(asgSubs);
   if (path === '/class-section-mappings') return json(200, { items: asgSections, page: { number: 1, size: 200, total: 3 } });
   if (path === '/subjects') return json(200, { items: [{ id: 'sub1', name: 'Mathematics' }, { id: 'sub2', name: 'Hindi' }], page: { number: 1, size: 200, total: 2 } });
+  if (path === '/academic-years') return json(200, { items: [{ id: 'y1', name: '2026-27' }], page: { number: 1, size: 200, total: 1 } });
+  if (path === '/assignment-insights/dashboard') return asgMode === 'error' ? json(500, { code: 'internal', detail: 'The figures could not be loaded. Please try again.' }) : json(200, asgDash());
+  if (path === '/assignment-insights/trend') return asgMode === 'error' ? json(500, { code: 'internal' }) : json(200, asgTrend());
   return null;
 }
 
@@ -755,6 +781,15 @@ const screens = [
   { name: 'assignments-denied', path: '/assignments', signedIn: true, asg: 'denied', ready: 'text=Not available' },
   { name: 'assignment-submissions', path: '/assignment-submissions', signedIn: true, asg: 'ready', ready: 'text=Kabir Iyer' },
   { name: 'assignment-submissions-edit', path: '/assignment-submissions', signedIn: true, asg: 'ready', ready: 'text=Kabir Iyer', then: async (p) => { await p.getByRole('button', { name: 'Edit Kabir Iyer, ASG-000045' }).click(); await p.waitForSelector('role=dialog'); } },
+  { name: 'assignment-insights', path: '/assignment-insights', signedIn: true, asg: 'ready', ready: 'text=Month by month' },
+  { name: 'assignment-insights-table', path: '/assignment-insights', signedIn: true, asg: 'ready', ready: 'text=Month by month', then: async (p) => { await p.getByRole('button', { name: 'Show as a table' }).click(); } },
+  { name: 'assignment-insights-teacher', path: '/assignment-insights', signedIn: true, asg: 'teacher', ready: 'text=Month by month' },
+  { name: 'assignment-insights-drafts', path: '/assignment-insights', signedIn: true, asg: 'ready', ready: 'text=Month by month', then: (p) => p.getByRole('region', { name: 'By teacher' }).scrollIntoViewIfNeeded() },
+  { name: 'assignment-insights-teacher-no-drafts', path: '/assignment-insights', signedIn: true, asg: 'teacher', ready: 'text=Month by month', then: (p) => p.getByRole('region', { name: 'By teacher' }).scrollIntoViewIfNeeded() },
+  { name: 'assignment-insights-empty', path: '/assignment-insights', signedIn: true, asg: 'empty', ready: 'text=No assignments to count yet' },
+  { name: 'assignment-insights-error', path: '/assignment-insights', signedIn: true, asg: 'error', ready: 'text=Try again' },
+  { name: 'assignment-insights-denied', path: '/assignment-insights', signedIn: true, asg: 'denied', ready: 'text=Not available' },
+  { name: 'assignments-from-insights', path: '/assignments?counted=true&yearId=y1&teacherId=u2', signedIn: true, asg: 'ready', ready: 'text=ASG-000045' },
   { name: 'assignment-submissions-empty', path: '/assignment-submissions', signedIn: true, asg: 'empty', ready: 'text=No assignment submissions yet' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];

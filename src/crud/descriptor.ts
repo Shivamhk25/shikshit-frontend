@@ -77,11 +77,15 @@ export interface RowLink<T> {
   href: (row: T) => string;
 }
 
-/** A filter above the table. A select sends its value as a query parameter; a toggle sends "true" when ticked. */
+/**
+ * A filter above the table. A select sends its value as a query parameter; a toggle sends "true" when ticked; a date
+ * sends the day chosen (YYYY-MM-DD); a link filter is set only from the address bar by another screen and shows as a
+ * chip that clears it.
+ */
 export interface FilterDef {
   key: string;
   label: string;
-  kind: 'select' | 'toggle';
+  kind: 'select' | 'toggle' | 'date' | 'link';
   options?: { value: string; label: string }[];
   /** Options loaded from another resource's list endpoint. */
   remote?: { endpoint: string; value: string; label: string } & RemoteExtras;

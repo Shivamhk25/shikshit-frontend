@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, FilePlus, Inbox, Pencil, Plus, Search, Trash2, UserCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FilePlus, Inbox, Pencil, Plus, Search, Trash2, UserCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Card, ConfirmDialog, Input, PageHeader, Sheet } from '../design-system';
@@ -156,9 +156,30 @@ function FilterControl({ filter, value, options, onChange }: { filter: FilterDef
       </label>
     );
   }
+  if (filter.kind === 'link') {
+    // Set only by a link from another screen (no list of names to pick from); shown while it narrows the list.
+    if (!value) return null;
+    return (
+      <button type="button" onClick={() => onChange('')} className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-subtle px-3 text-sm text-fg hover:border-line-strong focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle">
+        {`${filter.label}: chosen on the previous screen`}
+        <span className="sr-only">, select to clear</span>
+        <X aria-hidden="true" className="size-4" />
+      </button>
+    );
+  }
+  if (filter.kind === 'date') {
+    return (
+      <label className="flex items-center gap-2 text-sm text-fg-muted">
+        {filter.label}
+        <input type="date" className={FILTER_CONTROL} value={value} onChange={(e) => onChange(e.target.value)} />
+      </label>
+    );
+  }
   return (
     <select aria-label={filter.label} className={FILTER_CONTROL} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{`All ${filter.label.toLowerCase()}`}</option>
+      {/* A link from another screen may choose a value whose name is not loaded (yet); say so instead of showing "All". */}
+      {value && !options.some((o) => o.value === value) ? <option value={value}>Chosen on the previous screen</option> : null}
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
