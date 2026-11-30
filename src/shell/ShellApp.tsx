@@ -24,6 +24,7 @@ import { YearRolloverPage } from '../features/ten/YearRolloverPage';
 import { enquiriesWithRegister, registrationsDescriptor } from '../features/adm/registrations';
 import { TransferCertificatePage } from '../features/stu/TransferCertificatePage';
 import { ControlTowerPage } from '../features/onboarding/ControlTowerPage';
+import { GoLivePage } from '../features/onboarding/GoLivePage';
 import { StudentIdentityPage } from '../features/stu/StudentIdentityPage';
 import { TransfersPage } from '../features/stu/TransfersPage';
 import { ElectivesPage } from '../features/stu/ElectivesPage';
@@ -35,6 +36,7 @@ import { chaptersDescriptor, classSectionsDescriptor, subjectClassesDescriptor, 
 import { campusesDescriptor, divisionsDescriptor, electivesDescriptor, eventsDescriptor, holidaysDescriptor } from '../features/aca/masters';
 import { classesDescriptor, sectionsDescriptor, subjectsDescriptor, termsDescriptor, yearsDescriptor } from '../features/aca/structure';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
+import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 
 function Gate() {
   const { status } = useAuth();
@@ -281,6 +283,14 @@ function Gate() {
             }
           />
           <Route
+            path="go-live"
+            element={
+              <RequirePermission path="/go-live">
+                <GoLivePage />
+              </RequirePermission>
+            }
+          />
+          <Route
             path="control-tower"
             element={
               <RequirePermission path="/control-tower">
@@ -390,6 +400,14 @@ function Gate() {
             element={
               <RequirePermission path="/attendance-statuses">
                 <ResourcePage descriptor={attendanceStatusesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="entity-configs"
+            element={
+              <RequirePermission path="/entity-configs">
+                <ResourcePage descriptor={entityConfigsDescriptor} />
               </RequirePermission>
             }
           />
