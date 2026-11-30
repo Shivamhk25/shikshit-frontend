@@ -53,6 +53,8 @@ import { studentAbsencesDescriptor } from '../features/att/studentAbsences';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
+import { certificateTemplatesDescriptor } from '../features/crt/certificateTemplates';
+import { printTemplatesDescriptor } from '../features/crt/printTemplates';
 
 function Gate() {
   const { status } = useAuth();
@@ -592,6 +594,22 @@ function Gate() {
             element={
               <RequirePermission path="/entity-configs">
                 <ResourcePage descriptor={entityConfigsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="certificate-templates"
+            element={
+              <RequirePermission path="/certificate-templates">
+                <ResourcePage descriptor={certificateTemplatesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="print-templates"
+            element={
+              <RequirePermission path="/print-templates">
+                <ResourcePage descriptor={printTemplatesDescriptor} />
               </RequirePermission>
             }
           />

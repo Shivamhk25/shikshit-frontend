@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Button, Card, ConfirmDialog, Input, PageHeader, Sheet } from '../design-system';
 import { useAccessState } from '../shell/AccessProvider';
 import { ApiError, type CrudClient } from './client';
+import { PlaceholderField } from './PlaceholderField';
 import { SearchPicker, type PickerOption } from './SearchPicker';
 import { blankValues, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type RowAction } from './descriptor';
 
@@ -65,11 +66,24 @@ function describeRemote(client: OptionsClient, f: FieldDef, id: string, row?: Re
 export function FieldControl({ field, value, error, onChange, options }: { field: FieldDef; value: string | number | boolean; error?: string; onChange: (v: string | number | boolean) => void; options?: { value: string; label: string }[] }) {
   const id = useId();
   if (field.kind === 'checkbox') {
+    // a refusal about a tick box (another default already exists) is shown under it, like any other field's
+    const note = error ? `${id}-e` : field.hint ? `${id}-h` : undefined;
     return (
-      <label className="flex items-center gap-2 text-sm text-fg">
-        <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-        {field.label}
-      </label>
+      <div className="flex flex-col gap-1">
+        <label className="flex items-center gap-2 text-sm text-fg">
+          <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} aria-invalid={error ? true : undefined} aria-describedby={note} />
+          {field.label}
+        </label>
+        {error ? (
+          <p id={`${id}-e`} className="text-sm text-danger">
+            {error}
+          </p>
+        ) : field.hint ? (
+          <p id={`${id}-h`} className="text-sm text-fg-muted">
+            {field.hint}
+          </p>
+        ) : null}
+      </div>
     );
   }
   if (field.kind === 'text' || field.kind === 'number' || field.kind === 'date' || field.kind === 'datetime') {
@@ -528,6 +542,8 @@ export function CrudPage<T extends { id: string }>({
                   search={(q) => searchRemote(optionsClient, f, q)}
                   describe={(id) => describeRemote(optionsClient, f, id, editing.mode === 'edit' ? (editing.row as Record<string, unknown>) : undefined)}
                 />
+              ) : f.placeholders && optionsClient ? (
+                <PlaceholderField key={f.key} field={f} source={f.placeholders} values={values} error={fieldErrors[f.key]} client={optionsClient} onChange={(v) => setValues((prev) => ({ ...prev, [f.key]: v }))} />
               ) : (
                 <FieldControl key={f.key} field={f} value={values[f.key] ?? ''} error={fieldErrors[f.key]} options={remote[f.key]} onChange={(v) => setValues({ ...values, [f.key]: v })} />
               ),
