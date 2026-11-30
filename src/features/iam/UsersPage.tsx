@@ -7,7 +7,7 @@ import { useAuth } from '../../shell/AuthProvider';
 import { API_BASE } from '../../shell/web-session';
 import { ApiError } from '../../crud/client';
 import { createRolesApi, type Role, type RolesApi } from './rolesApi';
-import { ACTIONS_BY_STATUS, STAFF_TYPE_OPTIONS, absoluteLink, canHaveStaffType, createUsersApi, isTemporarilyLocked, staffTypeLabel, type User, type UserAction, type UserStatus, type UsersApi } from './usersApi';
+import { ACTIONS_BY_STATUS, CLEAR_STAFF_TYPE, STAFF_TYPE_OPTIONS, absoluteLink, canHaveStaffType, createUsersApi, isTemporarilyLocked, staffTypeLabel, type User, type UserAction, type UserStatus, type UsersApi, type UserUpdateInput } from './usersApi';
 
 const PAGE_SIZE = 25;
 
@@ -87,8 +87,8 @@ function LinkDialog({ link, onClose }: { link: OneTimeLink; onClose: () => void 
   );
 }
 
-/** The staff type choice. Once a type is set the server cannot clear it, so the empty "Not set" choice is not offered. */
-function StaffTypeSelect({ value, error, locked, onChange }: { value: string; error?: string; locked: boolean; onChange: (e: ChangeEvent<HTMLSelectElement>) => void }): ReactNode {
+/** The staff type choice. "Not set" is the empty default; on an account that already has a type it becomes the choice that clears it (sent as `not_set`, edit only). */
+function StaffTypeSelect({ value, error, clearable, onChange }: { value: string; error?: string; clearable: boolean; onChange: (e: ChangeEvent<HTMLSelectElement>) => void }): ReactNode {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
@@ -96,7 +96,7 @@ function StaffTypeSelect({ value, error, locked, onChange }: { value: string; er
         Staff type
       </label>
       <select id={id} value={value} onChange={onChange} aria-invalid={error ? true : undefined} aria-describedby={`${id}-h`} className={'h-10 w-full rounded-md border bg-surface px-3 text-base text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring ' + (error ? 'border-danger' : 'border-line')}>
-        {locked ? null : <option value="">Not set</option>}
+        <option value={clearable ? CLEAR_STAFF_TYPE : ''}>Not set</option>
         {STAFF_TYPE_OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -109,7 +109,7 @@ function StaffTypeSelect({ value, error, locked, onChange }: { value: string; er
         </p>
       ) : (
         <p id={`${id}-h`} className="text-sm text-fg-muted">
-          Duty rosters use it to pick the right people. Once set it can be changed but not cleared.
+          Duty rosters use it to pick the right people. Choose Not set to clear it again.
         </p>
       )}
     </div>
@@ -127,8 +127,10 @@ function UserForm({ editing, api, onSaved, onClose }: { editing: Editing; api: U
   const orNull = (s: string) => (s.trim() ? s.trim() : null);
   const showStaffType = canHaveStaffType(start);
   const staffType = STAFF_TYPE_OPTIONS.find((o) => o.value === v.staffType)?.value;
-  // A staff type that is already set can be switched but never cleared, so the form offers no empty choice then.
-  const staffTypeLocked = start?.staffType != null;
+  // Only an edit of an account that already has a type offers the clearing choice; create never sends `not_set`.
+  const staffTypeClearable = start?.staffType != null;
+  // Sent only when it differs from what the account has: an unchanged form leaves staffType out.
+  const staffTypeUpdate: UserUpdateInput['staffType'] = !showStaffType || v.staffType === (start?.staffType ?? '') ? undefined : v.staffType === CLEAR_STAFF_TYPE && staffTypeClearable ? CLEAR_STAFF_TYPE : staffType;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -144,7 +146,7 @@ function UserForm({ editing, api, onSaved, onClose }: { editing: Editing; api: U
         const u = await api.create({ username: v.username.trim(), displayName: v.displayName.trim(), email: orNull(v.email), phone: orNull(v.phone), ...(staffType ? { staffType } : {}) });
         onSaved(u, u.inviteLink, u.emailQueued);
       } else {
-        onSaved(await api.update(editing.user.id, { displayName: v.displayName.trim(), email: orNull(v.email), phone: orNull(v.phone), ...(showStaffType && staffType ? { staffType } : {}) }));
+        onSaved(await api.update(editing.user.id, { displayName: v.displayName.trim(), email: orNull(v.email), phone: orNull(v.phone), ...(staffTypeUpdate ? { staffType: staffTypeUpdate } : {}) }));
       }
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) setErrors(err.fields);
@@ -168,7 +170,7 @@ function UserForm({ editing, api, onSaved, onClose }: { editing: Editing; api: U
         <Input label="Email" type="email" value={v.email} error={errors.email} onChange={(e) => setV({ ...v, email: e.target.value })} />
         <Input label="Phone" type="tel" value={v.phone} error={errors.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} />
         {showStaffType ? (
-          <StaffTypeSelect value={v.staffType} error={errors.staffType} locked={staffTypeLocked} onChange={(e) => setV({ ...v, staffType: e.target.value })} />
+          <StaffTypeSelect value={v.staffType} error={errors.staffType} clearable={staffTypeClearable} onChange={(e) => setV({ ...v, staffType: e.target.value })} />
         ) : null}
         {formError ? (
           <p role="alert" className="text-sm text-danger">

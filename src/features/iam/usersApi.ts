@@ -25,7 +25,7 @@ export interface User {
   status: UserStatus;
   personType: 'student' | 'guardian' | 'staff' | null;
   personId: string | null;
-  /** Empty until the school says; once set it can be switched but not cleared. */
+  /** Empty until the school says; it can be switched or cleared again. */
   staffType: StaffType | null;
   mustChangePassword: boolean;
   mfaEnabled: boolean;
@@ -40,9 +40,12 @@ export interface UserInput {
   displayName?: string;
   email?: string | null;
   phone?: string | null;
-  /** Leave out to keep the current value: the server cannot clear a set staff type. */
+  /** Leave out to keep the current value. */
   staffType?: StaffType;
 }
+/** On update only: `not_set` clears a set staff type back to none. The server refuses it on create. */
+export const CLEAR_STAFF_TYPE = 'not_set';
+export type UserUpdateInput = Omit<UserInput, 'staffType'> & { staffType?: StaffType | typeof CLEAR_STAFF_TYPE };
 
 /** Each action is offered only for the statuses where the server accepts it (users.go transitions). */
 export const ACTIONS_BY_STATUS: Record<UserStatus, UserAction[]> = {
@@ -87,7 +90,7 @@ export function createUsersApi(session: Pick<Session, 'fetch'>, base: string) {
   return {
     list: (p: ListParams): Promise<PageResult<User>> => crud.list(p),
     create: (input: UserInput) => send<User & { inviteLink: string; emailQueued?: boolean }>(doFetch, `${base}/users`, 'POST', input),
-    update: (id: string, input: UserInput) => send<User>(doFetch, `${base}/users/${id}`, 'PATCH', input),
+    update: (id: string, input: UserUpdateInput) => send<User>(doFetch, `${base}/users/${id}`, 'PATCH', input),
     act: (id: string, action: UserAction) => send<User & { resetLink?: string; emailQueued?: boolean }>(doFetch, `${base}/users/${id}/${action}`, 'POST'),
   };
 }
