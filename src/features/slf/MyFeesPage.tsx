@@ -10,24 +10,12 @@ import { useAudience } from './ChildProvider';
 import type { MyChild } from './myChild';
 import {
   DECLARE_METHODS, MyFeesError, browser, checkoutTarget, createMyFeesApi, declareProblem, historyFor, isOverdue, keyAfter, newKey, payProblem, sortDues, toPaise, todayInIndia, totals,
-  type DeclareMethod, type HistoryRow, type MyFeeDue, type MyFeesApi, type Tone,
+  type DeclareMethod, type HistoryRow, type MyFeeDue, type MyFeesApi,
 } from './myFees';
-import { ErrorBox, Loading, Notice, TurnedOff, WithChild, useRemote } from './parts';
-
-const TONE: Record<Tone, string> = {
-  success: 'border-success-line bg-success-bg text-success',
-  warning: 'border-warning-line bg-warning-bg text-warning',
-  danger: 'border-danger-line bg-danger-bg text-danger',
-  info: 'border-info-line bg-info-bg text-info',
-  neutral: 'border-line bg-subtle text-fg-muted',
-};
+import { ErrorBox, Loading, Notice, Pill, TurnedOff, WithChild, useRemote } from './parts';
 
 const CONTROL =
   'h-10 w-full rounded-md border border-line bg-surface px-3 text-md text-fg shadow-soft hover:border-line-strong focus-visible:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle';
-
-function Pill({ tone, children }: { tone: Tone; children: string }) {
-  return <span className={cx('inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-sm font-medium', TONE[tone])}>{children}</span>;
-}
 
 type Action = { mode: 'pay' | 'declare'; due: MyFeeDue };
 

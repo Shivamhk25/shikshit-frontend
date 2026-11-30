@@ -1,8 +1,10 @@
-import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { CalendarOff, CalendarX, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { CalendarCheck2, CalendarOff, CalendarX, ChevronLeft, ChevronRight, Hourglass, LogOut } from 'lucide-react';
 import { Button, Card, PageHeader, cx } from '../../design-system';
-import { STAGE_LABELS, currentMonth, dayLabel, dayNote, formatDate, formatMonth, formatRange, legend, monthGrid, monthNotes, moveFocus, shiftMonth, summaryItems, textTone, todayIso } from './calendar';
+import { LEAVE_LABELS, STAGE_LABELS, currentMonth, dayLabel, dayNote, formatDate, formatMonth, formatRange, legend, monthGrid, monthNotes, moveFocus, shiftMonth, summaryItems, textTone, todayIso } from './calendar';
+import { useAuth } from '../../shell/AuthProvider';
 import { useAudience, useMyChildApi } from './ChildProvider';
+import { createLeaveApi, leaveDays, mergeLeave, type LeaveMark } from './leave';
 import type { AbsenceStage, MyAttendanceCalendar, MyAttendanceDay, MyChild } from './myChild';
 import { ErrorBox, Loading, Notice, TurnedOff, WithChild, useRemote } from './parts';
 
@@ -40,7 +42,13 @@ function StatusChip({ color, label, className }: { color: string; label: string;
   );
 }
 
-function MonthGrid({ month, days, titleId }: { month: string; days: MyAttendanceDay[]; titleId: string }) {
+/** Leave on a day: a tick-calendar when approved, an hourglass while the school decides (shapes, not colour alone). */
+function LeaveIcon({ mark, className }: { mark: LeaveMark; className?: string }) {
+  const Icon = mark === 'approved' ? CalendarCheck2 : Hourglass;
+  return <Icon aria-hidden="true" data-slot={`leave-${mark}`} className={cx('size-3.5 shrink-0', mark === 'approved' ? 'text-success' : 'text-info', className)} />;
+}
+
+function MonthGrid({ month, days, leave, titleId }: { month: string; days: MyAttendanceDay[]; leave: ReadonlyMap<string, LeaveMark>; titleId: string }) {
   const weeks = useMemo(() => monthGrid(month), [month]);
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
   const today = todayIso();
@@ -77,25 +85,29 @@ function MonthGrid({ month, days, titleId }: { month: string; days: MyAttendance
               const entry = byDate.get(cell.iso);
               const index = cell.day - 1;
               const isToday = cell.iso === today;
+              const away = leave.get(cell.iso) ?? null;
               return (
                 <td
                   key={cell.iso}
                   role="gridcell"
                   ref={(el) => (cells.current[index] = el)}
                   tabIndex={index === focus ? 0 : -1}
-                  aria-label={dayLabel(cell.iso, entry, isToday)}
+                  aria-label={dayLabel(cell.iso, entry, isToday, away)}
                   onFocus={() => setFocus(index)}
                   className={cx(
                     'h-14 rounded-md border p-1 align-top sm:h-20 sm:p-2',
                     'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
-                    entry ? 'border-line-subtle bg-surface' : 'border-transparent bg-canvas',
+                    entry ? 'border-line-subtle bg-surface' : away ? 'border-dashed border-line bg-canvas' : 'border-transparent bg-canvas',
                     isToday && 'border-accent',
                   )}
                 >
                   <span aria-hidden="true" className="flex h-full flex-col justify-between gap-1">
                     <span className="flex items-center justify-between gap-1">
                       <span className={cx('text-sm tabular-nums', isToday ? 'font-semibold text-accent-fg' : 'text-fg')}>{cell.day}</span>
-                      {dayNote(entry) ? <NoteDot /> : null}
+                      <span className="flex items-center gap-0.5">
+                        {away ? <LeaveIcon mark={away} /> : null}
+                        {dayNote(entry) ? <NoteDot /> : null}
+                      </span>
                     </span>
                     {entry ? (
                       <span className="flex min-w-0 items-center gap-1">
@@ -114,7 +126,8 @@ function MonthGrid({ month, days, titleId }: { month: string; days: MyAttendance
   );
 }
 
-function Summary({ cal }: { cal: MyAttendanceCalendar }) {
+function Summary({ cal, leave }: { cal: MyAttendanceCalendar; leave: ReadonlyMap<string, LeaveMark> }) {
+  const marks = new Set(leave.values());
   const items = legend(cal.days);
   return (
     <div className="space-y-6">
@@ -146,6 +159,14 @@ function Summary({ cal }: { cal: MyAttendanceCalendar }) {
               Note from school
             </li>
           ) : null}
+          {(['approved', 'pending'] as const).filter((m) => marks.has(m)).map((m) => (
+            <li key={m} className="flex items-center gap-2">
+              <span className="flex w-8 justify-center">
+                <LeaveIcon mark={m} className="size-4" />
+              </span>
+              {LEAVE_LABELS[m]}
+            </li>
+          ))}
           {cal.days.some((d) => d.earlyCheckout) ? (
             <li className="flex items-center gap-2">
               <span className="flex w-8 justify-center">
@@ -214,6 +235,23 @@ function Calendar({ child, self }: { child: MyChild; self: boolean }) {
   const [state, retry] = useRemote(fetcher);
   const titleId = useId();
   const cal = state.phase === 'ready' ? state.data : null;
+  // SLF-08: leave asked for or approved; the calendar marks only days with a mark, the requests also give future days.
+  // A failed or turned-off leave list only means no leave marks.
+  const { session } = useAuth();
+  const leaveApi = useMemo(() => createLeaveApi(session), [session]);
+  const [requests, setRequests] = useState<Awaited<ReturnType<typeof leaveApi.list>>>([]);
+  useEffect(() => {
+    let live = true;
+    leaveApi.list(child.studentId).then(
+      (r) => live && setRequests(r),
+      () => live && setRequests([]),
+    );
+    return () => {
+      live = false;
+    };
+  }, [leaveApi, child.studentId]);
+  const leave = useMemo(() => mergeLeave(cal?.days ?? [], leaveDays(requests, child.studentId, month)), [cal, requests, child.studentId, month]);
+  const showGrid = cal !== null && (cal.days.length > 0 || leave.size > 0);
 
   return (
     <div className="space-y-6">
@@ -240,16 +278,16 @@ function Calendar({ child, self }: { child: MyChild; self: boolean }) {
             Your school has not made attendance available here. Ask the school office if you need it.
           </Notice>
         ) : null}
-        {cal && cal.days.length === 0 ? (
+        {cal && !showGrid ? (
           <Notice icon={CalendarX} title="No attendance recorded this month." action={<Button variant="secondary" onClick={() => setMonth(shiftMonth(month, -1))}>See the previous month</Button>} />
         ) : null}
-        {cal && cal.days.length > 0 ? (
+        {cal && showGrid ? (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="min-w-0">
-              <MonthGrid key={month} month={month} days={cal.days} titleId={titleId} />
+              <MonthGrid key={month} month={month} days={cal.days} leave={leave} titleId={titleId} />
               <Notes days={cal.days} />
             </div>
-            <Summary cal={cal} />
+            <Summary cal={cal} leave={leave} />
           </div>
         ) : null}
       </Card>
