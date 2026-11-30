@@ -50,6 +50,8 @@ import { FeeInsightsPage } from '../features/fee/FeeInsightsPage';
 import { FeeCollectionPage } from '../features/fee/FeeCollectionPage';
 import { FeeStructuresPage } from '../features/fee/FeeStructuresPage';
 import { studentAbsencesDescriptor } from '../features/att/studentAbsences';
+import { assignmentsDescriptor } from '../features/asg/assignments';
+import { submissionsDescriptor } from '../features/asg/submissions';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
@@ -592,6 +594,22 @@ function Gate() {
             element={
               <RequirePermission path="/entity-configs">
                 <ResourcePage descriptor={entityConfigsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="assignments"
+            element={
+              <RequirePermission path="/assignments">
+                <ResourcePage descriptor={assignmentsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="assignment-submissions"
+            element={
+              <RequirePermission path="/assignment-submissions">
+                <ResourcePage descriptor={submissionsDescriptor} />
               </RequirePermission>
             }
           />
