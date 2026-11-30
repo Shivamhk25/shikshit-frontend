@@ -1,0 +1,39 @@
+{
+  "name": "transportRoutes", "Type": "TransportRoute", "module": "trn", "screenId": "transport_routes", "title": "Transport routes", "singular": "route",
+  "doc": "TRN-14 Transport Routes", "endpoint": "/transport-routes", "permission": "trn.transport_routes", "icon": "Route", "parity": "Companion", "mobileRoute": "/transport-routes",
+  "blurb": "The roads each bus or van takes, how far and how long.",
+  "defaultSort": "code", "searchPlaceholder": "Search by code, name, start or end", "label": "name",
+  "consts": {
+    "RUNS": [ { "value": "pickup", "label": "Morning pickup" }, { "value": "drop", "label": "Drop after school" }, { "value": "both", "label": "Pickup and drop" } ]
+  },
+  "columns": [
+    { "key": "code", "label": "Code", "sort": "code" },
+    { "key": "name", "label": "Name", "sort": "name" },
+    { "key": "runs", "label": "Runs", "sort": "runs", "render": "options:RUNS" },
+    { "key": "origin", "label": "From" },
+    { "key": "destination", "label": "To" },
+    { "key": "distanceMeters", "label": "Distance", "sort": "distanceMeters" },
+    { "key": "estimatedMinutes", "label": "Time", "sort": "estimatedMinutes" },
+    { "key": "status", "label": "Status", "render": "active" }
+  ],
+  "fields": [
+    { "key": "code", "label": "Code", "kind": "text", "required": true, "maxLength": 20, "hint": "Short and unique, for example R-04." },
+    { "key": "name", "label": "Name", "kind": "text", "required": true, "maxLength": 100 },
+    { "key": "runs", "label": "Runs", "kind": "select", "required": true, "default": "both", "optionsConst": "RUNS", "enum": [{ "value": "pickup" }, { "value": "drop" }, { "value": "both" }] },
+    { "key": "origin", "label": "Starts at", "kind": "text", "required": true, "maxLength": 200 },
+    { "key": "destination", "label": "Ends at", "kind": "text", "required": true, "maxLength": 200 },
+    { "key": "distanceMeters", "label": "Distance in km", "kind": "number", "required": true, "min": 0.1, "max": 500, "step": 0.1 },
+    { "key": "estimatedMinutes", "label": "Time for one trip, in minutes", "kind": "number", "required": true, "min": 1, "max": 600 },
+    { "key": "description", "label": "Description", "kind": "textarea", "nullable": true, "maxLength": 500 },
+    { "key": "status", "label": "Status", "kind": "select", "required": true, "default": "active", "enum": [{ "value": "active" }, { "value": "inactive" }],
+      "options": [{ "value": "active", "label": "Active" }, { "value": "inactive", "label": "Inactive" }] }
+  ],
+  "filters": [
+    { "key": "runs", "label": "Runs", "kind": "select", "options": [{ "value": "pickup", "label": "Morning pickup" }, { "value": "drop", "label": "Drop after school" }, { "value": "both", "label": "Pickup and drop" }] },
+    { "key": "status", "label": "Status", "kind": "select", "options": [{ "value": "active", "label": "Active" }, { "value": "inactive", "label": "Inactive" }] }
+  ],
+  "review": { "order": 67, "rows": [
+    { "code": "R-01", "name": "East Delhi loop", "runs": "both", "origin": "Laxmi Nagar Chowk", "destination": "School main gate", "distanceMeters": 12500, "estimatedMinutes": 45, "description": null, "status": "active" },
+    { "code": "R-02", "name": "Mayur Vihar express", "runs": "pickup", "origin": "Mayur Vihar Phase 1", "destination": "School main gate", "distanceMeters": 8000, "estimatedMinutes": 30, "description": null, "status": "active" }
+  ] }
+}
