@@ -16,6 +16,7 @@ const STATUS_TONE: Record<string, string> = {
   enrolled: 'border-success-line bg-success-bg text-success',
   completed: 'border-info-line bg-info-bg text-info',
   paused: 'border-warning-line bg-warning-bg text-warning',
+  under_maintenance: 'border-warning-line bg-warning-bg text-warning',
   withdrawn: 'border-warning-line bg-warning-bg text-warning',
   new: 'border-info-line bg-info-bg text-info',
   contacted: 'border-warning-line bg-warning-bg text-warning',
@@ -79,7 +80,17 @@ export function FieldControl({ field, value, error, onChange, options }: { field
         type={field.kind === 'number' ? 'number' : field.kind === 'date' ? 'date' : field.kind === 'datetime' ? 'datetime-local' : 'text'}
         step={field.step}
         value={String(value)}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          const el = e.target;
+          if (field.upperCase && el.value !== el.value.toUpperCase()) {
+            // Change the field itself and put the caret back, so typing in the middle does not jump to the end.
+            const at = el.selectionStart;
+            el.value = el.value.toUpperCase();
+            if (at !== null) el.setSelectionRange(at, at);
+          }
+          onChange(el.value);
+        }}
+        autoCapitalize={field.upperCase ? 'characters' : undefined}
         error={error}
         hint={field.hint}
         maxLength={field.maxLength}

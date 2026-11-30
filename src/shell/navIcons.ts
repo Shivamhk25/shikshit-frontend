@@ -75,6 +75,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   entity_configs: ListChecks,
   transport_stops: MapPin,
   transport_routes: Route,
+  transport_vehicles: Bus,
   profile: UserRound,
   school: School,
 };
@@ -148,4 +149,5 @@ export const NAV_BLURBS: Record<string, string> = {
   entity_configs: 'Houses, leave reasons and other lists your institute keeps.',
   transport_stops: 'Places where school buses and vans pick up and drop students.',
   transport_routes: 'The roads each bus or van takes, how far and how long.',
+  transport_vehicles: 'The school\'s buses and vans, owned or hired.',
 };

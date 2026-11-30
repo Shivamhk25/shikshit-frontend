@@ -16,6 +16,8 @@ export interface FieldDef {
   /** For `select`: allowed values and their labels. An optional select offers an empty choice. */
   options?: { value: string; label: string }[];
   maxLength?: number;
+  /** For `text`: upper-case what is typed (registration numbers, codes stored in capitals). */
+  upperCase?: boolean;
   min?: number;
   max?: number;
   /** For `number`: the step (0.5 for half credits). */

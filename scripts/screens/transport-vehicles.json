@@ -1,0 +1,40 @@
+{
+  "name": "transportVehicles", "Type": "TransportVehicle", "module": "trn", "screenId": "transport_vehicles", "title": "Transport vehicles", "singular": "vehicle",
+  "doc": "TRN-15 Transport Vehicles", "endpoint": "/transport-vehicles", "permission": "trn.transport_vehicles", "icon": "Bus", "parity": "Companion", "mobileRoute": "/transport-vehicles",
+  "blurb": "The school's buses and vans, owned or hired.",
+  "defaultSort": "code", "searchPlaceholder": "Search by code, registration, make or model", "label": "code",
+  "consts": {
+    "VEHICLE_TYPES": [ { "value": "bus", "label": "Bus" }, { "value": "mini_bus", "label": "Mini bus" }, { "value": "van", "label": "Van" }, { "value": "auto", "label": "Auto rickshaw" }, { "value": "car", "label": "Car" }, { "value": "other", "label": "Other" } ],
+    "FUEL_TYPES": [ { "value": "diesel", "label": "Diesel" }, { "value": "petrol", "label": "Petrol" }, { "value": "cng", "label": "CNG" }, { "value": "lpg", "label": "LPG" }, { "value": "electric", "label": "Electric" }, { "value": "hybrid", "label": "Hybrid" } ],
+    "VEHICLE_STATUSES": [ { "value": "active", "label": "Active" }, { "value": "under_maintenance", "label": "Under maintenance" }, { "value": "inactive", "label": "Inactive" } ]
+  },
+  "columns": [
+    { "key": "code", "label": "Code", "sort": "code" },
+    { "key": "registrationNumber", "label": "Registration", "sort": "registrationNumber" },
+    { "key": "vehicleType", "label": "Type", "sort": "vehicleType", "render": "options:VEHICLE_TYPES" },
+    { "key": "seatingCapacity", "label": "Seats", "sort": "seatingCapacity" },
+    { "key": "isOwned", "label": "Ownership" },
+    { "key": "status", "label": "Status", "render": "options:VEHICLE_STATUSES" }
+  ],
+  "fields": [
+    { "key": "code", "label": "Fleet number", "kind": "text", "required": true, "maxLength": 20, "hint": "The school's own number, for example BUS-07." },
+    { "key": "registrationNumber", "label": "Registration number", "kind": "text", "required": true, "maxLength": 15, "hint": "As on the number plate, for example MH 12 AB 1234." },
+    { "key": "vehicleType", "label": "Type", "kind": "select", "required": true, "default": "bus", "optionsConst": "VEHICLE_TYPES", "enum": [{ "value": "bus" }, { "value": "mini_bus" }, { "value": "van" }, { "value": "auto" }, { "value": "car" }, { "value": "other" }] },
+    { "key": "make", "label": "Make", "kind": "text", "nullable": true, "maxLength": 50 },
+    { "key": "model", "label": "Model", "kind": "text", "nullable": true, "maxLength": 50 },
+    { "key": "color", "label": "Colour", "kind": "text", "nullable": true, "maxLength": 30 },
+    { "key": "seatingCapacity", "label": "Seats for passengers", "kind": "number", "required": true, "min": 1, "max": 100, "hint": "Not counting the driver." },
+    { "key": "fuelType", "label": "Fuel", "kind": "select", "nullable": true, "optionsConst": "FUEL_TYPES" },
+    { "key": "isOwned", "label": "Owned by the school (untick when hired or contracted)", "kind": "checkbox", "default": true },
+    { "key": "description", "label": "Description", "kind": "textarea", "nullable": true, "maxLength": 500 },
+    { "key": "status", "label": "Status", "kind": "select", "required": true, "default": "active", "optionsConst": "VEHICLE_STATUSES", "enum": [{ "value": "active" }, { "value": "under_maintenance" }, { "value": "inactive" }] }
+  ],
+  "filters": [
+    { "key": "vehicleType", "label": "Type", "kind": "select", "options": [ { "value": "bus", "label": "Bus" }, { "value": "mini_bus", "label": "Mini bus" }, { "value": "van", "label": "Van" }, { "value": "auto", "label": "Auto rickshaw" }, { "value": "car", "label": "Car" }, { "value": "other", "label": "Other" } ] },
+    { "key": "status", "label": "Status", "kind": "select", "options": [ { "value": "active", "label": "Active" }, { "value": "under_maintenance", "label": "Under maintenance" }, { "value": "inactive", "label": "Inactive" } ] }
+  ],
+  "review": { "order": 68, "rows": [
+    { "code": "BUS-07", "registrationNumber": "DL 1P C 4521", "vehicleType": "bus", "make": "Tata", "model": "Starbus", "color": "Yellow", "seatingCapacity": 40, "fuelType": "cng", "isOwned": true, "description": null, "status": "active" },
+    { "code": "VAN-02", "registrationNumber": "DL 3C AB 1234", "vehicleType": "van", "make": "Force", "model": "Traveller", "color": null, "seatingCapacity": 12, "fuelType": "diesel", "isOwned": false, "description": null, "status": "under_maintenance" }
+  ] }
+}
