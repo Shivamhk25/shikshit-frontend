@@ -62,6 +62,7 @@ const nav = [
   { screenId: 'attendance_registers', label: 'Attendance registers', order: 51 },
   { screenId: 'attendance_statuses', label: 'Attendance statuses', order: 50 },
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
+  { screenId: 'transport_stops', label: 'Transport stops', order: 66 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -79,6 +80,7 @@ permissions.push('att.student_absences.view', 'att.student_absences.create', 'at
 permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
 permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
+permissions.push('trn.transport_stops.view', 'trn.transport_stops.create', 'trn.transport_stops.edit', 'trn.transport_stops.delete');
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
 const students = [
@@ -261,6 +263,7 @@ const alumni = [
 ];
 let pausesMode = 'ready';
 let alumniMode = 'ready';
+let transportMode = 'ready';
 
 
 let approvalsEmpty = false;
@@ -357,7 +360,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/access' && route.request().headers()['authorization'] === 'Bearer visit1')
       return json(200, { user: { id: 'p1', name: 'Rohan Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'stu', 'iam'] }, visit: { by: 'Rohan Mehta', reason: 'Fees report shows the wrong total for class 5', expiresAt: new Date(Date.now() + 18e5).toISOString() }, permissions: permissions.filter((p) => p.endsWith('.view')), scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 0 });
     if (path === '/me/access')
-      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'trn'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
     if (rolloverMode !== 'off' && path === '/year-rollover/checklist') return json(200, rollChecklist());
     if (rolloverMode !== 'off' && path === '/year-rollover/history') return json(200, { items: rolloverMode === 'empty' ? [] : rollHistory, page: { number: 1, size: 25, total: rolloverMode === 'empty' ? 0 : rollHistory.length } });
@@ -461,6 +464,9 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/attendance-registers') return json(200, { items: [{"id":"attendanceRegisters1","code":"ATR-000001","className":"Class 5","sectionName":"A","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s1"},{"id":"attendanceRegisters2","code":"ATR-000002","className":"Class 5","sectionName":"B","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s2"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (transportMode === 'error' && path.startsWith('/transport-')) return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
+    if (transportMode === 'empty' && path.startsWith('/transport-')) return json(200, { items: [], page: { number: 1, size: 25, total: 0 } });
+    if (path === '/transport-stops') return json(200, { items: [{"id":"transportStops1","code":"ST-01","name":"Laxmi Nagar Chowk","zone":"East","landmark":"Opposite the metro station","latitude":28.630567,"longitude":77.277376,"description":null,"status":"active"},{"id":"transportStops2","code":"ST-02","name":"Preet Vihar Market","zone":"East","landmark":null,"latitude":null,"longitude":null,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
       const e = new URL(route.request().url()).searchParams.get('enquiryId');
       const items = e ? discussions.filter((d) => d.enquiryId === e) : discussions;
@@ -709,6 +715,9 @@ const screens = [
   { name: 'attendance-statuses-add', path: '/attendance-statuses', signedIn: true, ready: 'text=Present', then: (p) => p.getByRole('button', { name: 'Add status' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entity-configs', path: '/entity-configs', signedIn: true, ready: 'text=Red House' },
   { name: 'entity-configs-add', path: '/entity-configs', signedIn: true, ready: 'text=Red House', then: (p) => p.getByRole('button', { name: 'Add entry' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'transport-stops', path: '/transport-stops', signedIn: true, ready: 'text=Laxmi Nagar Chowk' },
+  { name: 'transport-stops-add', path: '/transport-stops', signedIn: true, ready: 'text=Laxmi Nagar Chowk', then: (p) => p.getByRole('button', { name: 'Add stop' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'transport-stops-empty', path: '/transport-stops', signedIn: true, transport: 'empty', ready: 'text=No transport stops yet' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
@@ -734,6 +743,7 @@ for (const s of screens) {
     electivesMode = s.electives ?? 'ready';
     pausesMode = s.pauses ?? 'ready';
     alumniMode = s.alumni ?? 'ready';
+    transportMode = s.transport ?? 'ready';
     towerMode = s.tower ?? 'ready';
     handoverDenied = Boolean(s.denied);
     await mockApi(page, s.signedIn, s.mfa);

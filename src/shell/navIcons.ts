@@ -73,6 +73,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   attendance_registers: ClipboardList,
   attendance_statuses: ListChecks,
   entity_configs: ListChecks,
+  transport_stops: MapPin,
   profile: UserRound,
   school: School,
 };
@@ -144,4 +145,5 @@ export const NAV_BLURBS: Record<string, string> = {
   attendance_registers: 'The attendance sheet of each class section for each day.',
   attendance_statuses: 'The marks teachers use on attendance registers, such as Present and Late.',
   entity_configs: 'Houses, leave reasons and other lists your institute keeps.',
+  transport_stops: 'Places where school buses and vans pick up and drop students.',
 };
