@@ -37,6 +37,18 @@ import { addressesDescriptor, enrollmentsDescriptor, guardiansDescriptor, studen
 import { chaptersDescriptor, classSectionsDescriptor, subjectClassesDescriptor, textbooksDescriptor } from '../features/aca/mappings';
 import { campusesDescriptor, divisionsDescriptor, electivesDescriptor, eventsDescriptor, holidaysDescriptor } from '../features/aca/masters';
 import { classesDescriptor, sectionsDescriptor, subjectsDescriptor, termsDescriptor, yearsDescriptor } from '../features/aca/structure';
+import { feeCategoriesDescriptor } from '../features/fee/feeCategories';
+import { feeTypesDescriptor } from '../features/fee/feeTypes';
+import { concessionTypesDescriptor } from '../features/fee/concessionTypes';
+import { transportFeesDescriptor } from '../features/fee/transportFees';
+import { DeclarationsPage, GatewayPage, RegistrationPaymentsPage } from '../features/fee/OnlinePages';
+import { FeeSchedulesPage, LateFeeRulesPage, StudentConcessionsPage, StudentFeeElectionsPage } from '../features/fee/FeeLinkedPages';
+import { PaymentsPage } from '../features/fee/PaymentsPage';
+import { RefundsPage } from '../features/fee/RefundsPage';
+import { RegisterPage } from '../features/fee/RegisterPage';
+import { FeeInsightsPage } from '../features/fee/FeeInsightsPage';
+import { FeeCollectionPage } from '../features/fee/FeeCollectionPage';
+import { FeeStructuresPage } from '../features/fee/FeeStructuresPage';
 import { studentAbsencesDescriptor } from '../features/att/studentAbsences';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
@@ -415,6 +427,142 @@ function Gate() {
             }
           />
           <Route path="approvals" element={<ApprovalsPage />} />
+          <Route
+            path="fee-categories"
+            element={
+              <RequirePermission path="/fee-categories">
+                <ResourcePage descriptor={feeCategoriesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="fee-types"
+            element={
+              <RequirePermission path="/fee-types">
+                <ResourcePage descriptor={feeTypesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="fee-collection"
+            element={
+              <RequirePermission path="/fee-collection">
+                <FeeCollectionPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="student-concessions"
+            element={
+              <RequirePermission path="/student-concessions">
+                <StudentConcessionsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="student-fee-elections"
+            element={
+              <RequirePermission path="/student-fee-elections">
+                <StudentFeeElectionsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="payments"
+            element={
+              <RequirePermission path="/payments">
+                <PaymentsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="payment-refunds"
+            element={
+              <RequirePermission path="/payment-refunds">
+                <RefundsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="student-fee-collection-registers"
+            element={
+              <RequirePermission path="/student-fee-collection-registers">
+                <RegisterPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="fee-insights"
+            element={
+              <RequirePermission path="/fee-insights">
+                <FeeInsightsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="fee-structures"
+            element={
+              <RequirePermission path="/fee-structures">
+                <FeeStructuresPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="fee-schedules"
+            element={
+              <RequirePermission path="/fee-schedules">
+                <FeeSchedulesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="late-fee-rules"
+            element={
+              <RequirePermission path="/late-fee-rules">
+                <LateFeeRulesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="concession-types"
+            element={
+              <RequirePermission path="/concession-types">
+                <ResourcePage descriptor={concessionTypesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-fees"
+            element={
+              <RequirePermission path="/transport-fees">
+                <ResourcePage descriptor={transportFeesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="registration-payments"
+            element={
+              <RequirePermission path="/registration-payments">
+                <RegistrationPaymentsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="payment-declarations"
+            element={
+              <RequirePermission path="/payment-declarations">
+                <DeclarationsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="payment-gateway-status"
+            element={
+              <RequirePermission path="/payment-gateway-status">
+                <GatewayPage />
+              </RequirePermission>
+            }
+          />
           <Route
             path="student-absences"
             element={
