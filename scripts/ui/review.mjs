@@ -65,6 +65,8 @@ const nav = [
   { screenId: 'examination_types', label: 'Examination types', order: 53 },
   { screenId: 'grade_scales', label: 'Grade scales', order: 53 },
   { screenId: 'examinations', label: 'Examinations', order: 53 },
+  { screenId: 'entrance_exams', label: 'Entrance exams', order: 53 },
+  { screenId: 'entrance_exam_mapping', label: 'Entrance exam mapping', order: 53 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -82,7 +84,7 @@ permissions.push('att.student_absences.view', 'att.student_absences.create', 'at
 permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
 permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
-permissions.push(...['examination_types', 'grade_scales', 'examinations'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `exm.${r}.${a}`)));
+permissions.push(...['examination_types', 'grade_scales', 'examinations', 'entrance_exams', 'entrance_exam_mapping'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `exm.${r}.${a}`)));
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
 const students = [
@@ -468,6 +470,13 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/examination-types') return json(200, { items: [{ id: 'et1', code: 'UT', name: 'Unit test', weightage: 1000, description: null, status: 'active' }, { id: 'et2', code: 'HY', name: 'Half-yearly', weightage: 3000, description: null, status: 'active' }, { id: 'et3', code: 'AN', name: 'Annual', weightage: 6000, description: 'Board pattern', status: 'active' }], page: { number: 1, size: 25, total: 3 } });
     if (path === '/grade-scales') return json(200, { items: [{ id: 'gs1', code: 'CBSE9', name: 'Nine-point scale', description: null, bandCount: 3, status: 'active' }, { id: 'gs2', code: 'PRI', name: 'Primary descriptive', description: null, bandCount: 0, status: 'inactive' }], page: { number: 1, size: 25, total: 2 } });
     if (path === '/grade-scale-bands') return json(200, { items: [{ id: 'b1', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'A1', minPercent: 9100, maxPercent: 10000, gradePoint: 10, color: '#2E7D32', remarks: 'Outstanding' }, { id: 'b2', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'A2', minPercent: 8100, maxPercent: 9050, gradePoint: 9, color: null, remarks: null }, { id: 'b3', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'B1', minPercent: 7100, maxPercent: 8050, gradePoint: 8, color: null, remarks: null }], page: { number: 1, size: 25, total: 3 } });
+    if (path === '/entrance-exams') return json(200, { items: [{ id: 'ee1', code: 'EEX-000001', yearId: 'y2', yearName: '2027-28', title: 'Class 6 admission test', examDate: '2027-02-14', examCentre: 'Main block, Hall 2', startTime: '10:00', endTime: '11:30', maxMarks: 100, passingMarks: 40, instructions: 'Bring a pencil and the admit card.', classCount: 2, createdAt: '', updatedAt: '' }, { id: 'ee2', code: 'EEX-000002', yearId: 'y2', yearName: '2027-28', title: 'Class 9 scholarship test', examDate: '2027-02-21', examCentre: null, startTime: '09:00', endTime: '10:00', maxMarks: 50, passingMarks: 20, instructions: null, classCount: 0, createdAt: '', updatedAt: '' }], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/entrance-exam-mappings') {
+      const e = new URL(route.request().url()).searchParams.get('entranceExamId');
+      const all = [{ id: 'em1', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c6', classCode: 'VI', className: 'Class 6', createdAt: '', updatedAt: '' }, { id: 'em2', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c7', classCode: 'VII', className: 'Class 7', createdAt: '', updatedAt: '' }];
+      const items = e ? all.filter((m) => m.entranceExamId === e) : all;
+      return json(200, { items, page: { number: 1, size: 25, total: items.length } });
+    }
     if (path === '/examinations') return json(200, { items: [{ id: 'ex1', title: 'Unit test 1: Mathematics', examinationTypeId: 'et1', examinationTypeCode: 'UT', examinationTypeName: 'Unit test', termId: 't1', termTitle: 'Term 1', yearId: 'y1', yearName: '2026-27', classId: 'c5', classCode: 'V', className: 'Class 5', sectionId: 'sa', sectionCode: 'A', sectionName: 'A', subjectId: 'sub1', subjectCode: 'MAT', subjectName: 'Mathematics', teacherId: 'u2', teacherName: 'Ravi Nair', examDate: '2026-12-04', startTime: '09:30', endTime: '10:30', maxMarks: 25, passingMarks: 9, createdAt: '', updatedAt: '' }, { id: 'ex2', title: 'Half-yearly: English', examinationTypeId: 'et2', examinationTypeCode: 'HY', examinationTypeName: 'Half-yearly', termId: 't1', termTitle: 'Term 1', yearId: 'y1', yearName: '2026-27', classId: 'c5', classCode: 'V', className: 'Class 5', sectionId: 'sb', sectionCode: 'B', sectionName: 'B', subjectId: 'sub2', subjectCode: 'ENG', subjectName: 'English', teacherId: null, teacherName: null, examDate: '2026-12-15', startTime: null, endTime: null, maxMarks: 80, passingMarks: 27, createdAt: '', updatedAt: '' }], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
       const e = new URL(route.request().url()).searchParams.get('enquiryId');
@@ -533,6 +542,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path.startsWith('/admissions/') && path.endsWith('/admit')) return json(201, { registrationId: 'r43', applicationNumber: 'REG-00043', alreadyAdmitted: false, student: { id: 's9', registrationCode: 'STU-000045', fullName: 'Diya Singh', className: 'Nursery', sectionName: 'A', rollNumber: '1' }, enrollmentId: 'e1', yearName: '2027-28', guardians: [], notes: [] });
     if (path === '/class-section-mappings') return json(200, { items: [{ id: 'm1', classId: 'c1', yearId: 'y1', sectionId: 's1', sectionName: 'A' }, { id: 'm2', classId: 'c1', yearId: 'y1', sectionId: 's2', sectionName: 'B' }, { id: 'm3', classId: 'c2', yearId: 'y1', sectionId: 's1', sectionName: 'A' }], page: { number: 1, size: 200, total: 3 } });
     if (path === '/student-registrations') return json(200, { items: registrations, page: { number: 1, size: 25, total: registrations.length } });
+    if (path === '/academic-years') return json(200, { items: [{ id: 'y1', name: '2026-27' }, { id: 'y2', name: '2027-28' }], page: { number: 1, size: 200, total: 2 } });
     if (path === '/classes') return json(200, { items: [{ id: 'c1', name: 'Nursery' }, { id: 'c2', name: 'Class 1' }], page: { number: 1, size: 200, total: 2 } });
     if (path === '/students') return json(200, { items: students, page: { number: 1, size: 25, total: students.length } });
     return json(200, { items: [], page: { number: 1, size: 25, total: 0 } });
@@ -725,6 +735,10 @@ const screens = [
   { name: 'grade-bands-add', path: '/grade-scales/bands?scaleId=gs1', signedIn: true, ready: 'text=Outstanding', then: (p) => p.getByRole('button', { name: 'Add band' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'examinations', path: '/examinations', signedIn: true, ready: 'text=Unit test 1: Mathematics' },
   { name: 'examinations-add', path: '/examinations', signedIn: true, ready: 'text=Unit test 1: Mathematics', then: (p) => p.getByRole('button', { name: 'Add examination' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'entrance-exams', path: '/entrance-exams', signedIn: true, ready: 'text=Class 6 admission test' },
+  { name: 'entrance-exams-add', path: '/entrance-exams', signedIn: true, ready: 'text=Class 6 admission test', then: (p) => p.getByRole('button', { name: 'Add entrance exam' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'entrance-exam-mapping', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7' },
+  { name: 'entrance-exam-mapping-add', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7', then: (p) => p.getByRole('button', { name: 'Add class mapping' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [

@@ -78,6 +78,8 @@ export interface CrudDescriptor<T> {
   /** Singular name for buttons and dialogs: "room". */
   singular: string;
   title: string;
+  /** Plural for counts and empty states, when the title is not one ("Entrance exam mapping" counts "class mappings"). Defaults to the title in lower case. */
+  plural?: string;
   endpoint: string;
   /** Permission codes; the server enforces them, the page only hides what the user cannot use. */
   permissions: { view: string; create: string; edit: string; delete: string };

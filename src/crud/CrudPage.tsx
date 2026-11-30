@@ -344,12 +344,13 @@ export function CrudPage<T extends { id: string }>({
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, total);
   const cols = useMemo(() => d.columns, [d.columns]);
+  const plural = d.plural ?? d.title.toLowerCase();
 
   return (
     <section className="space-y-4">
       <PageHeader
         title={d.title}
-        description={total > 0 ? `${total} ${total === 1 ? d.singular : d.title.toLowerCase()}` : undefined}
+        description={total > 0 ? `${total} ${total === 1 ? d.singular : plural}` : undefined}
         actions={
           canCreate ? (
             <Button onClick={openCreate}>
@@ -420,7 +421,7 @@ export function CrudPage<T extends { id: string }>({
                 <tr>
                   <td colSpan={cols.length + (showActions ? 1 : 0)} className="px-5 py-16 text-center text-fg-muted">
                     <Inbox aria-hidden="true" className="mx-auto mb-3 size-6 text-fg-subtle" />
-                    {query || filtered ? (query ? `No ${d.title.toLowerCase()} match “${query}”.` : `No ${d.title.toLowerCase()} match these filters.`) : `No ${d.title.toLowerCase()} yet.`}
+                    {query || filtered ? (query ? `No ${plural} match “${query}”.` : `No ${plural} match these filters.`) : `No ${plural} yet.`}
                     {!query && !filtered && canCreate ? ` Use “Add ${d.singular}” to create the first one.` : ''}
                   </td>
                 </tr>

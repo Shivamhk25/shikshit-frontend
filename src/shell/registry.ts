@@ -74,6 +74,8 @@ export const registry = defineRegistry([
   { screenId: 'examination_types', title: 'Examination types', permission: 'exm.examination_types.view', module: 'exm', parity: 'Companion', web: { path: '/examination-types' }, mobile: { route: '/examination-types' } },
   { screenId: 'grade_scales', title: 'Grade scales', permission: 'exm.grade_scales.view', module: 'exm', parity: 'Companion', web: { path: '/grade-scales' }, mobile: { route: '/grade-scales' } },
   { screenId: 'examinations', title: 'Examinations', permission: 'exm.examinations.view', module: 'exm', parity: 'Companion', web: { path: '/examinations' }, mobile: { route: '/examinations' } },
+  { screenId: 'entrance_exams', title: 'Entrance exams', permission: 'exm.entrance_exams.view', module: 'exm', parity: 'Companion', web: { path: '/entrance-exams' }, mobile: { route: '/entrance-exams' } },
+  { screenId: 'entrance_exam_mapping', title: 'Entrance exam mapping', permission: 'exm.entrance_exam_mapping.view', module: 'exm', parity: 'Web-only', web: { path: '/entrance-exam-mapping' } },
   { screenId: 'approvals', title: 'Approvals', module: 'wfl', parity: 'Both', web: { path: '/approvals' }, mobile: { route: '/approvals' } },
   { screenId: 'profile', title: 'Profile', parity: 'Both', web: { path: '/profile' }, mobile: { route: '/profile' } },
 ]);
