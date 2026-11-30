@@ -62,6 +62,8 @@ const nav = [
   { screenId: 'attendance_registers', label: 'Attendance registers', order: 51 },
   { screenId: 'attendance_statuses', label: 'Attendance statuses', order: 50 },
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
+  { screenId: 'certificate_templates', label: 'Certificate templates', order: 66 },
+  { screenId: 'print_templates', label: 'Print templates', order: 67 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -78,6 +80,7 @@ permissions.push('fee.concession_types.view', 'fee.concession_types.create', 'fe
 permissions.push('att.student_absences.view', 'att.student_absences.create', 'att.student_absences.edit', 'att.student_absences.delete');
 permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
 permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
+permissions.push('crt.certificate_templates.view', 'crt.certificate_templates.create', 'crt.certificate_templates.edit', 'crt.certificate_templates.delete', 'crt.print_templates.view', 'crt.print_templates.create', 'crt.print_templates.edit', 'crt.print_templates.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
@@ -303,6 +306,22 @@ const approvalDetail = {
 
 // Year rollover (TEN-01)
 let rolloverMode = 'off';
+
+// Certificate and print templates (CRT-03, CRT-05). Template text is plain text; the mock row carries markup on purpose
+// so the screenshot shows it printed as text.
+let crtMode = 'ready';
+const crtPh = (name, label, example) => ({ name, label, example });
+const certPlaceholders = [crtPh('student.name', "Student's full name", 'Aarav Sharma'), crtPh('student.registrationCode', 'Registration code', 'REG-2024-0117'), crtPh('student.dateOfBirth', 'Date of birth', '14 Mar 2014'), crtPh('student.className', 'Class', 'Class 6'), crtPh('student.sectionName', 'Section', 'A'), crtPh('guardian.names', 'Parents or guardians', 'Ramesh Sharma (Father)'), crtPh('year.name', 'Academic year', '2026-27'), crtPh('school.name', 'School name', 'Demo Public School'), crtPh('certificate.issuedOn', 'Date of issue', '02 Dec 2026')];
+const receiptTokens = [crtPh('school.name', 'School name', 'Demo Public School'), crtPh('receipt.number', 'Receipt number', 'RCT-000245'), crtPh('receipt.paidOn', 'Date paid', '02 Dec 2026'), crtPh('receipt.total', 'Total paid', '₹12,500.00'), crtPh('student.name', "Student's full name", 'Aarav Sharma')];
+const certTemplates = [
+  { id: 'ct1', code: 'BON', title: 'Bonafide certificate', signedBy: 'Principal', printQr: true, salutation: 'To whom it may concern', description: 'For bank, passport and scholarship forms.', body: 'This is to certify that {{student.name}} is a bonafide student of {{school.name}} in {{student.className}} for {{year.name}}.', status: 'active' },
+  { id: 'ct2', code: 'CHR', title: 'Character certificate', signedBy: 'Principal', printQr: false, salutation: null, description: '<b>Not bold</b>: shown as typed', body: '{{student.name}} bore a good moral character.', status: 'inactive' },
+];
+const printTemplates = [
+  { id: 'pt1', code: 'RCPT', documentKind: 'fee_receipt', title: 'Fee receipt', note: 'Fees once paid are not refunded.', noteOnlyWhenApplies: false, signedBy: 'Cashier', perPage: 2, footerNote: 'Thank you, {{student.name}}.', description: null, isDefault: true, printQr: true, status: 'active' },
+  { id: 'pt2', code: 'TC', documentKind: 'transfer_certificate', title: 'Transfer certificate', note: null, noteOnlyWhenApplies: false, signedBy: 'Principal', perPage: 1, footerNote: null, description: 'School copy kept in the register.', isDefault: true, printQr: false, status: 'active' },
+];
+const crtPage = (items) => ({ items: crtMode === 'empty' ? [] : items, page: { number: 1, size: 25, total: crtMode === 'empty' ? 0 : items.length } });
 const rollYear = (id, code, name, start, end, cur) => ({ id, code, name, startDate: start, endDate: end, isCurrent: cur, status: 'active' });
 const rollY1 = rollYear('y1', '2026-27', '2026-27', '2026-04-01', '2027-03-31', true);
 const rollY2 = rollYear('y2', '2027-28', '2027-28', '2027-04-01', '2028-03-31', false);
@@ -357,7 +376,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/access' && route.request().headers()['authorization'] === 'Bearer visit1')
       return json(200, { user: { id: 'p1', name: 'Rohan Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'stu', 'iam'] }, visit: { by: 'Rohan Mehta', reason: 'Fees report shows the wrong total for class 5', expiresAt: new Date(Date.now() + 18e5).toISOString() }, permissions: permissions.filter((p) => p.endsWith('.view')), scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 0 });
     if (path === '/me/access')
-      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', ...(crtMode === 'nomodule' ? [] : ['crt'])] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
     if (rolloverMode !== 'off' && path === '/year-rollover/checklist') return json(200, rollChecklist());
     if (rolloverMode !== 'off' && path === '/year-rollover/history') return json(200, { items: rolloverMode === 'empty' ? [] : rollHistory, page: { number: 1, size: 25, total: rolloverMode === 'empty' ? 0 : rollHistory.length } });
@@ -459,6 +478,12 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/concession-types') return json(200, { items: [{"id":"concessionTypes1","code":"SIB","name":"Sibling","valueType":"fixed","defaultValue":50000,"currency":"INR","rteOnly":false,"description":null,"status":"active"},{"id":"concessionTypes2","code":"STF","name":"Staff ward","valueType":"percentage","defaultValue":2500,"currency":"INR","rteOnly":false,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/student-absences') return json(200, { items: [{"id":"studentAbsences1","code":"ABS-000001","registrationCode":"R-1","studentName":"Asha Verma","className":"Class 5","reason":"Fever","firstDayAway":"2026-07-01","lastDayAway":"2026-07-03","stage":"reported","reportedBy":"Mother","studentId":"s1","excuseRequested":true,"note":null},{"id":"studentAbsences2","code":"ABS-000002","registrationCode":"R-2","studentName":"Ravi Kumar","className":"Class 6","reason":"Family function","firstDayAway":"2026-07-08","lastDayAway":"2026-07-08","stage":"excused","reportedBy":null,"studentId":"s2","excuseRequested":false,"note":null}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/attendance-registers') return json(200, { items: [{"id":"attendanceRegisters1","code":"ATR-000001","className":"Class 5","sectionName":"A","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s1"},{"id":"attendanceRegisters2","code":"ATR-000002","className":"Class 5","sectionName":"B","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s2"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/certificate-templates/placeholders') return json(200, { items: certPlaceholders });
+    if (path === '/print-templates/tokens/fee_receipt') return json(200, { documentKind: 'fee_receipt', items: receiptTokens });
+    if (path === '/certificate-templates' && route.request().method() === 'POST') return json(400, { code: 'validation_failed', detail: 'Check the highlighted fields.', errors: [{ field: 'body', code: 'unknown_placeholder', message: 'Unknown placeholder: {{student.nme}}. Choose one from the list.' }] });
+    if (path === '/print-templates' && route.request().method() === 'POST') return json(400, { code: 'validation_failed', detail: 'Check the highlighted fields.', errors: [{ field: 'isDefault', code: 'another_default', message: 'Another template is already the default for this document. Unset it first.' }] });
+    if (path === '/certificate-templates') return crtMode === 'error' ? json(500, { code: 'internal', detail: 'The certificate templates could not be loaded. Try again in a moment.' }) : json(200, crtPage(certTemplates));
+    if (path === '/print-templates') return json(200, crtPage(printTemplates));
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
@@ -709,6 +734,15 @@ const screens = [
   { name: 'attendance-statuses-add', path: '/attendance-statuses', signedIn: true, ready: 'text=Present', then: (p) => p.getByRole('button', { name: 'Add status' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entity-configs', path: '/entity-configs', signedIn: true, ready: 'text=Red House' },
   { name: 'entity-configs-add', path: '/entity-configs', signedIn: true, ready: 'text=Red House', then: (p) => p.getByRole('button', { name: 'Add entry' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'certificate-templates', path: '/certificate-templates', signedIn: true, ready: 'text=Bonafide certificate' },
+  { name: 'certificate-templates-empty', path: '/certificate-templates', signedIn: true, crt: 'empty', ready: 'text=No certificate templates yet' },
+  { name: 'certificate-templates-error', path: '/certificate-templates', signedIn: true, crt: 'error', ready: 'text=could not be loaded' },
+  { name: 'certificate-templates-no-module', path: '/certificate-templates', signedIn: true, crt: 'nomodule', ready: 'text=Not available' },
+  { name: 'certificate-templates-add', path: '/certificate-templates', signedIn: true, ready: 'text=Bonafide certificate', then: async (p) => { await p.getByRole('button', { name: 'Add certificate template' }).click(); await p.waitForSelector('text=Choose one to insert it'); await p.getByRole('list', { name: 'Placeholders for certificate text' }).scrollIntoViewIfNeeded(); } },
+  { name: 'certificate-templates-unknown', path: '/certificate-templates', signedIn: true, ready: 'text=Bonafide certificate', then: async (p) => { await p.getByRole('button', { name: 'Add certificate template' }).click(); await p.getByLabel(/^Code/).fill('STD'); await p.getByLabel(/^Title/).fill('Study certificate'); await p.getByLabel(/^Certificate text/).fill('This is to certify that {{student.nme}} studies here.'); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForSelector('text=Unknown placeholder'); await p.getByText('Unknown placeholder').scrollIntoViewIfNeeded(); } },
+  { name: 'print-templates', path: '/print-templates', signedIn: true, ready: 'td:has-text("RCPT")' },
+  { name: 'print-templates-add', path: '/print-templates', signedIn: true, ready: 'td:has-text("RCPT")', then: async (p) => { await p.getByRole('button', { name: 'Add print template' }).click(); await p.getByRole('dialog').getByLabel('Document *').selectOption('fee_receipt'); await p.waitForSelector('text=Receipt number'); await p.getByText('Receipt number').scrollIntoViewIfNeeded(); } },
+  { name: 'print-templates-default', path: '/print-templates', signedIn: true, ready: 'td:has-text("RCPT")', then: async (p) => { await p.getByRole('button', { name: 'Add print template' }).click(); await p.getByLabel(/^Code/).fill('RCPT2'); await p.getByRole('dialog').getByLabel('Document *').selectOption('fee_receipt'); await p.getByLabel(/^Title/).fill('Fee receipt, two copies'); await p.getByLabel(/Use this template by default/).check(); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForSelector('text=already the default'); await p.getByText('already the default').scrollIntoViewIfNeeded(); } },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
@@ -729,6 +763,7 @@ for (const s of screens) {
     insightsMode = s.insights ?? 'ready';
     promoMode = s.promo ?? 'off';
     rolloverMode = s.rollover ?? 'off';
+    crtMode = s.crt ?? 'ready';
     transfersMode = s.transfers ?? 'ready';
     identityMode = s.identity ?? 'ready';
     electivesMode = s.electives ?? 'ready';

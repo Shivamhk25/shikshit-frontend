@@ -24,6 +24,26 @@ export interface FieldDef {
   remote?: { endpoint: string; value: string; label: string; /** Too many to load whole: the person searches instead (students, guardians). */ search?: boolean; /** A second field shown in brackets after the label, to tell two people with the same name apart. */ detail?: string; /** Searches shorter than this (but not empty) are not sent; the server refuses them. */ minChars?: number; /** The key on the edited row that holds the label of the current value, for lookups that have no single-record endpoint. */ currentLabel?: string };
   /** The starting value of a new item. A function is called each time the form opens (for "now"). */
   defaultValue?: string | number | boolean | (() => string);
+  /** For `text` and `textarea`: the text may use {{placeholders}}; the list shows under the field and a click inserts one. */
+  placeholders?: PlaceholderSource;
+}
+
+/** One name a template's text may use, as the server lists it: written in the text as {{name}}. */
+export interface Placeholder {
+  name: string;
+  label: string;
+  example: string;
+}
+
+/**
+ * Where a field's placeholders come from: GET `{endpoint}/{id}` answering `{ items: Placeholder[] }`. `from` may depend on
+ * the form (the document kind of a print template); null means "not yet", and `waiting` says what to do first.
+ */
+export interface PlaceholderSource {
+  from: (values: FormValues) => { endpoint: string; id: string } | null;
+  waiting?: string;
+  /** Show the list open when the form opens (the main text); otherwise it opens on request. */
+  open?: boolean;
 }
 
 export interface ColumnDef<T> {
