@@ -6,7 +6,8 @@ import type { LucideIcon } from 'lucide-react';
  * search, side-sheet form, field errors, permission-aware controls, empty/error states).
  */
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox';
+/** `yearsMonths`: an age typed as years and months and sent as whole months (see `yearsMonths.ts`); `max` is in months. */
+export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox' | 'yearsMonths';
 
 export interface FieldDef {
   key: string;
@@ -78,6 +79,8 @@ export interface CrudDescriptor<T> {
   /** Singular name for buttons and dialogs: "room". */
   singular: string;
   title: string;
+  /** Plural for counts and empty states, when the title is not one ("Entrance exam mapping" counts "class mappings"). Defaults to the title in lower case. */
+  plural?: string;
   endpoint: string;
   /** Permission codes; the server enforces them, the page only hides what the user cannot use. */
   permissions: { view: string; create: string; edit: string; delete: string };

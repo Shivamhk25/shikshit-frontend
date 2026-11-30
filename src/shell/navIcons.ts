@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, Rocket, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, FilePenLine, type LucideIcon,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, FilePenLine, GitMerge, type LucideIcon,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -76,6 +76,8 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   examination_types: ListOrdered,
   grade_scales: Award,
   examinations: FilePenLine,
+  entrance_exams: ClipboardList,
+  entrance_exam_mapping: GitMerge,
   profile: UserRound,
   school: School,
 };
@@ -150,4 +152,6 @@ export const NAV_BLURBS: Record<string, string> = {
   examination_types: 'Kinds of examination, such as unit tests and term exams, and their weightage.',
   grade_scales: 'Grades and the percentage bands that earn them.',
   examinations: 'Each paper: class, subject, date, time and marks.',
+  entrance_exams: 'Exams applicants sit before admission: date, time, centre and marks.',
+  entrance_exam_mapping: 'The classes each entrance exam is for.',
 };
