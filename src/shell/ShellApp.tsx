@@ -56,6 +56,7 @@ import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
 import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
 import { MyProfilePage } from '../features/stf/MyProfilePage';
+import { dailyDiaryDescriptor } from '../features/aca/dailyDiary';
 
 function Gate() {
   const { status } = useAuth();
@@ -600,6 +601,14 @@ function Gate() {
             element={
               <RequirePermission path="/entity-configs">
                 <ResourcePage descriptor={entityConfigsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="daily-diary-entries"
+            element={
+              <RequirePermission path="/daily-diary-entries">
+                <ResourcePage descriptor={dailyDiaryDescriptor} />
               </RequirePermission>
             }
           />

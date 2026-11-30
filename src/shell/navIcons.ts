@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, Rocket, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, type LucideIcon,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, NotebookPen, type LucideIcon,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -73,6 +73,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   attendance_registers: ClipboardList,
   attendance_statuses: ListChecks,
   entity_configs: ListChecks,
+  daily_diary: NotebookPen,
   profile: UserRound,
   school: School,
   my_child: UserRound,
@@ -152,4 +153,5 @@ export const NAV_BLURBS: Record<string, string> = {
   my_child_attendance: 'Each day the school marked, month by month, and any absence reports.',
   my_profile: 'Your class, roll number and school details.',
   my_attendance: 'Each day the school marked you, month by month, and any absence reports.',
+  daily_diary: 'What each class was taught today, its homework and a note for families.',
 };

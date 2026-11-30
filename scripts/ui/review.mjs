@@ -62,6 +62,7 @@ const nav = [
   { screenId: 'attendance_registers', label: 'Attendance registers', order: 51 },
   { screenId: 'attendance_statuses', label: 'Attendance statuses', order: 50 },
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
+  { screenId: 'daily_diary', label: 'Daily diary', order: 34 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -80,6 +81,7 @@ permissions.push('att.student_absences.view', 'att.student_absences.create', 'at
 permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
 permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
+permissions.push('aca.daily_diary.view', 'aca.daily_diary.create', 'aca.daily_diary.edit', 'aca.daily_diary.delete');
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
 const students = [
@@ -243,7 +245,7 @@ const attInsights = { from: '2026-11-01', to: '2026-11-07', threshold: 75, regis
 // Capture attendance (ATT-01)
 const capStatuses = [{ id: 'p', code: 'P', name: 'Present', category: 'present', color: '#2E7D32', isDefault: true }, { id: 'a', code: 'A', name: 'Absent', category: 'absent', color: '#C62828', isDefault: false }, { id: 'l', code: 'L', name: 'Late', category: 'late', color: '#ED6C02', isDefault: false }];
 const capSheet = { year: { id: 'y1', name: '2026-27' }, class: { id: 'c5', name: 'Class 5' }, section: { id: 'sa', name: 'Section A' }, date: '2026-07-01', register: null, statuses: capStatuses, locked: false, locksAt: '2026-07-01T18:29:00Z', editable: true,
-  students: [['s1', 'Asha Rao', 'R-0001', '1'], ['s2', 'Kabir Mehta', 'R-0002', '2'], ['s3', 'Meera Iyer', 'R-0003', '3']].map(([studentId, name, registrationCode, rollNumber]) => ({ studentId, name, registrationCode, rollNumber, statusId: 'p', marked: false, earlyCheckout: false, note: null })) };
+  students: [['s1', 'Asha Rao', 'R-0001', '1'], ['s2', 'Kabir Mehta', 'R-0002', '2'], ['s3', 'Meera Iyer', 'R-0003', '3']].map(([studentId, name, registrationCode, rollNumber]) => ({ studentId, name, registrationCode, rollNumber, statusId: 'p', marked: false, earlyCheckout: false, note: null, onApprovedLeave: studentId === 's3' })) };
 const capOpen = async (p) => { await p.getByLabel('Academic year').selectOption({ index: 1 }); await p.getByLabel('Class', { exact: true }).selectOption({ index: 1 }); await p.getByRole('combobox', { name: 'Section' }).selectOption({ index: 1 }); await p.getByRole('button', { name: 'Show students' }).click(); await p.waitForSelector('text=Kabir Mehta'); };
 // Student pauses (STU-09) and Alumni (STU-10)
 const pause = (n, status, o) => ({ id: `p${n}`, student: { id: `s${n}`, name: 'Asha Rao', registrationCode: `R-000${n}` }, className: 'Class 5', sectionName: 'A', yearName: '2026-27', pausedFrom: '2026-11-03', days: status === 'cancelled' ? null : 20, expectedBack: '2026-12-15', overdue: false, reason: 'illness', reasonNote: null, status, endedOn: status === 'ended' ? '2026-11-23' : null, closeNote: null, figures: { owed: { status: 'not_tracked', note: 'Fee dues are not tracked yet' }, missed: { status: 'not_tracked', note: 'Attendance is not tracked yet' } }, createdAt: '2026-11-03T04:00:00Z', updatedAt: '2026-11-03T04:00:00Z', ...o });
@@ -510,6 +512,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/attendance-registers') return json(200, { items: [{"id":"attendanceRegisters1","code":"ATR-000001","className":"Class 5","sectionName":"A","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s1"},{"id":"attendanceRegisters2","code":"ATR-000002","className":"Class 5","sectionName":"B","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s2"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/daily-diary-entries') return json(200, { items: [{"id":"dailyDiary1","classSectionId":"m1","className":"Class 5 A","date":"2026-11-25","subjectId":"sub1","subjectName":"Mathematics","period":2,"taught":"Fractions: adding unlike denominators","homework":"Exercise 4.2, questions 1 to 10","homeworkDue":"2026-11-26","familyNote":null,"teacherName":"Asha Verma"},{"id":"dailyDiary2","classSectionId":"m1","className":"Class 5 A","date":"2026-11-25","subjectId":null,"subjectName":null,"period":null,"taught":null,"homework":"Bring a leaf for the science project","homeworkDue":null,"familyNote":"Sports day practice on Friday.","teacherName":"Asha Verma"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
       const e = new URL(route.request().url()).searchParams.get('enquiryId');
       const items = e ? discussions.filter((d) => d.enquiryId === e) : discussions;
@@ -572,7 +575,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path.startsWith('/student-transfers/')) return json(200, transfers[0]);
     if (path === '/admissions') return json(200, { items: admissions, page: { number: 1, size: 25, total: admissions.length } });
     if (path.startsWith('/admissions/') && path.endsWith('/admit')) return json(201, { registrationId: 'r43', applicationNumber: 'REG-00043', alreadyAdmitted: false, student: { id: 's9', registrationCode: 'STU-000045', fullName: 'Diya Singh', className: 'Nursery', sectionName: 'A', rollNumber: '1' }, enrollmentId: 'e1', yearName: '2027-28', guardians: [], notes: [] });
-    if (path === '/class-section-mappings') return json(200, { items: [{ id: 'm1', classId: 'c1', yearId: 'y1', sectionId: 's1', sectionName: 'A' }, { id: 'm2', classId: 'c1', yearId: 'y1', sectionId: 's2', sectionName: 'B' }, { id: 'm3', classId: 'c2', yearId: 'y1', sectionId: 's1', sectionName: 'A' }], page: { number: 1, size: 200, total: 3 } });
+    if (path === '/class-section-mappings') return json(200, { items: [{ id: 'm1', classId: 'c1', className: 'Class 5', yearId: 'y1', sectionId: 's1', sectionName: 'A' }, { id: 'm2', classId: 'c1', className: 'Class 5', yearId: 'y1', sectionId: 's2', sectionName: 'B' }, { id: 'm3', classId: 'c2', className: 'Class 6', yearId: 'y1', sectionId: 's1', sectionName: 'A' }], page: { number: 1, size: 200, total: 3 } });
     if (path === '/student-registrations') return json(200, { items: registrations, page: { number: 1, size: 25, total: registrations.length } });
     if (path === '/classes') return json(200, { items: [{ id: 'c1', name: 'Nursery' }, { id: 'c2', name: 'Class 1' }], page: { number: 1, size: 200, total: 2 } });
     if (path === '/students') return json(200, { items: students, page: { number: 1, size: 25, total: students.length } });
@@ -763,6 +766,8 @@ const screens = [
   { name: 'my-profile-student', path: '/my-child', signedIn: true, student: true, sizes: ['phone'], ready: 'img[alt="Photo of Aarav Shah"]' },
   { name: 'staff-home', path: '/', signedIn: true, ready: 'text=Your day' },
   { name: 'my-profile', path: '/my-profile', signedIn: true, full: true, ready: 'text=B.Ed. degree certificate' },
+  { name: 'daily-diary-entries', path: '/daily-diary-entries', signedIn: true, ready: 'text=Class 5 A' },
+  { name: 'daily-diary-entries-add', path: '/daily-diary-entries', signedIn: true, ready: 'text=Class 5 A', then: (p) => p.getByRole('button', { name: 'Add diary entry' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
