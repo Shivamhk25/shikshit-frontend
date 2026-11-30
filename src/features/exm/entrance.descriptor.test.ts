@@ -35,6 +35,9 @@ describe('entrance exam descriptors', () => {
     });
     expect(d.toInput(blankValues(d.fields))).toMatchObject({ examCentre: null, instructions: null, maxMarks: null, passingMarks: null });
     expect(d.fields.some((f) => f.key === 'code')).toBe(false);
+    // half marks (founder answer A-30 d): up to two decimals, sent as a number; maximum marks stay whole
+    expect(d.toInput({ ...d.toForm(exam), passingMarks: '32.5' })).toMatchObject({ passingMarks: 32.5, maxMarks: 100 });
+    expect(d.fields.find((f) => f.key === 'passingMarks')?.step).toBe(0.01);
     expect(d.fields.filter((f) => f.kind === 'time').map((f) => [f.key, f.required])).toEqual([['startTime', true], ['endTime', true]]);
     const col = (k: string) => d.columns.find((c) => c.key === k)?.render?.(exam);
     expect(col('examDate')).toBe('14 Feb 2027, 10:00–11:30');

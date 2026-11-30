@@ -255,3 +255,27 @@ describe('entrance exam mapping', () => {
     expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument();
   });
 });
+
+describe('founder answer A-30 (d): half marks on entrance exams', () => {
+  it('sends half passing marks as a number', async () => {
+    const calls = mount(perms('entrance_exams'), '/entrance-exams');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add entrance exam' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Add entrance exam' });
+    await fillExam(sheet);
+    await userEvent.clear(within(sheet).getByLabelText('Passing marks *'));
+    await userEvent.type(within(sheet).getByLabelText('Passing marks *'), '32.5');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posted(calls)).toBeDefined());
+    expect(posted(calls)?.body).toMatchObject({ maxMarks: 100, passingMarks: 32.5 });
+  });
+
+  it('shows a refusal of more than two decimals under the passing marks', async () => {
+    mount(perms('entrance_exams'), '/entrance-exams', { refuse: { field: 'passingMarks', message: 'Passing marks can have at most two decimals, for example 32.5.' } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Add entrance exam' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Add entrance exam' });
+    await fillExam(sheet);
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    expect(await within(sheet).findByText('Passing marks can have at most two decimals, for example 32.5.')).toBeInTheDocument();
+    expect(within(sheet).getByLabelText('Passing marks *')).toHaveAttribute('aria-invalid', 'true');
+  });
+});

@@ -54,6 +54,16 @@ function searchRemote(client: OptionsClient, f: FieldDef, q: string): Promise<Pi
     .then((r) => r.items.map((row) => toOption(f, row)));
 }
 
+/**
+ * The options of a plain select, plus the value the edited row already has when the (filtered) options leave it out,
+ * labelled from `remote.currentLabel`, so an edit shows that value instead of silently showing another.
+ */
+function withCurrent(f: FieldDef, options: PickerOption[] | undefined, value: string, row?: Record<string, unknown>): PickerOption[] | undefined {
+  const key = f.remote?.currentLabel;
+  if (!options || !key || !row || value === '' || options.some((o) => o.value === value)) return options;
+  return row[key] ? [...options, { value, label: String(row[key]) }] : options;
+}
+
 function describeRemote(client: OptionsClient, f: FieldDef, id: string, row?: Record<string, unknown>): Promise<PickerOption | null> {
   const known = f.remote!.currentLabel && row ? row[f.remote!.currentLabel] : null;
   if (f.remote!.currentLabel) return Promise.resolve(known ? { value: id, label: String(known) } : null);
@@ -235,7 +245,7 @@ export function CrudPage<T extends { id: string }>({
       const src = f.remote;
       if (!src || src.search || remote[f.key]) return;
       optionsClient(src.endpoint)
-        .list({ page: 1, pageSize: 200, sort: undefined })
+        .list({ page: 1, pageSize: 200, sort: undefined, filters: src.filters })
         .then((r) => setRemote((prev) => ({ ...prev, [f.key]: r.items.map((row) => toOption(f, row)) })))
         .catch(() => setRemote((prev) => ({ ...prev, [f.key]: [] })));
     });
@@ -295,6 +305,11 @@ export function CrudPage<T extends { id: string }>({
     setFieldErrors({});
     setFormError('');
     setEditing({ mode: 'edit', row });
+  };
+  // a refusal from an earlier attempt (a grade scale in use) must not show on another row's question
+  const openDelete = (row: T) => {
+    setFormError('');
+    setDeleting(row);
   };
   const close = useCallback(() => setEditing(null), []);
 
@@ -519,7 +534,7 @@ export function CrudPage<T extends { id: string }>({
                         </Button>
                       ) : null}
                       {canDelete ? (
-                        <Button size="sm" variant="ghost" className="hover:text-danger" onClick={() => setDeleting(row)} aria-label={`Delete ${d.label(row)}`}>
+                        <Button size="sm" variant="ghost" className="hover:text-danger" onClick={() => openDelete(row)} aria-label={`Delete ${d.label(row)}`}>
                           <Trash2 aria-hidden="true" className="size-3.5" />
                           Delete
                         </Button>
@@ -570,7 +585,14 @@ export function CrudPage<T extends { id: string }>({
                   describe={(id) => describeRemote(optionsClient, f, id, editing.mode === 'edit' ? (editing.row as Record<string, unknown>) : undefined)}
                 />
               ) : (
-                <FieldControl key={f.key} field={f} value={values[f.key] ?? ''} error={fieldErrors[f.key]} options={remote[f.key]} onChange={(v) => setValues({ ...values, [f.key]: v })} />
+                <FieldControl
+                  key={f.key}
+                  field={f}
+                  value={values[f.key] ?? ''}
+                  error={fieldErrors[f.key]}
+                  options={withCurrent(f, remote[f.key], String(values[f.key] ?? ''), editing.mode === 'edit' ? (editing.row as Record<string, unknown>) : undefined)}
+                  onChange={(v) => setValues({ ...values, [f.key]: v })}
+                />
               ),
             )}
             {formError ? (
