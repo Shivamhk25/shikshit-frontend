@@ -78,11 +78,14 @@ export function dayNote(entry: MyAttendanceDay | undefined): string | null {
   return n ? n : null;
 }
 
-/** What a screen reader hears for one day: "3 March, Absent, left early, note: Fever". */
-export function dayLabel(iso: string, entry: MyAttendanceDay | undefined, isToday = false): string {
+export const LEAVE_LABELS = { approved: 'Leave approved', pending: 'Leave asked for' } as const;
+
+/** What a screen reader hears for one day: "3 March, Absent, left early, leave approved, note: Fever". */
+export function dayLabel(iso: string, entry: MyAttendanceDay | undefined, isToday = false, leave: keyof typeof LEAVE_LABELS | null = null): string {
   const parts = [formatDate(iso, false)];
   if (entry) parts.push(entry.statusName);
   if (entry?.earlyCheckout) parts.push('left early');
+  if (leave) parts.push(LEAVE_LABELS[leave].toLowerCase());
   const note = dayNote(entry);
   if (note) parts.push(`note: ${note}`);
   if (isToday) parts.push('today');
