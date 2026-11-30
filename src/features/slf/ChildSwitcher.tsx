@@ -2,11 +2,11 @@ import { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useMyChildren } from './ChildProvider';
 
-/** Header control for parents: which child the "My child" pages show. Hidden for accounts with no children. */
+/** Header control for parents: which child the "My child" pages show. Hidden for accounts with no children and for students. */
 export function ChildSwitcher() {
   const s = useMyChildren();
   const id = useId();
-  if (s.phase !== 'ready' || !s.selected) return null;
+  if (s.phase !== 'ready' || s.audience !== 'parent' || !s.selected) return null;
   return (
     <div className="flex min-w-0 items-center gap-2">
       <label htmlFor={id} className="sr-only text-sm text-fg-muted sm:not-sr-only">

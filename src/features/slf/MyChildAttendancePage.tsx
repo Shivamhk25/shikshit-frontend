@@ -2,7 +2,7 @@ import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent } fro
 import { CalendarOff, CalendarX, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { Button, Card, PageHeader, cx } from '../../design-system';
 import { STAGE_LABELS, currentMonth, dayLabel, dayNote, formatDate, formatMonth, formatRange, legend, monthGrid, monthNotes, moveFocus, shiftMonth, summaryItems, textTone, todayIso } from './calendar';
-import { useMyChildApi } from './ChildProvider';
+import { useAudience, useMyChildApi } from './ChildProvider';
 import type { AbsenceStage, MyAttendanceCalendar, MyAttendanceDay, MyChild } from './myChild';
 import { ErrorBox, Loading, Notice, TurnedOff, WithChild, useRemote } from './parts';
 
@@ -207,7 +207,7 @@ function Absences({ cal }: { cal: MyAttendanceCalendar }) {
   );
 }
 
-function Calendar({ child }: { child: MyChild }) {
+function Calendar({ child, self }: { child: MyChild; self: boolean }) {
   const api = useMyChildApi();
   const [month, setMonth] = useState(currentMonth);
   const fetcher = useCallback(() => api.calendar(child.studentId, month), [api, child.studentId, month]);
@@ -226,7 +226,7 @@ function Calendar({ child }: { child: MyChild }) {
             <h2 id={titleId} aria-live="polite" className="font-display text-xl font-semibold text-fg">
               {formatMonth(month)}
             </h2>
-            <p className="truncate text-sm text-fg-muted">{child.name}</p>
+            <p className="truncate text-sm text-fg-muted">{self ? 'My attendance' : child.name}</p>
           </div>
           <Button variant="secondary" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))} className="w-10 px-0">
             <ChevronRight aria-hidden="true" className="size-4" />
@@ -258,12 +258,17 @@ function Calendar({ child }: { child: MyChild }) {
   );
 }
 
-/** SLF-03: the selected child's attendance, a month at a time. */
+/** SLF-03: the selected child's attendance (or a student's own), a month at a time. */
 export function MyChildAttendancePage() {
+  const self = useAudience() === 'student';
   return (
     <section className="space-y-6">
-      <PageHeader eyebrow="My child" title="Attendance" description="Each day the school marked, and any absences you or the school reported." />
-      <WithChild>{(child) => <Calendar child={child} />}</WithChild>
+      {self ? (
+        <PageHeader eyebrow="Me" title="My attendance" description="Each day the school marked you, and any absences that were reported." />
+      ) : (
+        <PageHeader eyebrow="My child" title="Attendance" description="Each day the school marked, and any absences you or the school reported." />
+      )}
+      <WithChild>{(child) => <Calendar child={child} self={self} />}</WithChild>
     </section>
   );
 }

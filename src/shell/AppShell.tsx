@@ -15,9 +15,9 @@ import { createNotificationsApi } from '../features/notifications/notificationsA
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { NAV_ICONS } from './navIcons';
 import { registry } from './registry';
-import { ChildProvider, useIsParent } from '../features/slf/ChildProvider';
+import { ChildProvider, useAudience } from '../features/slf/ChildProvider';
 import { ChildSwitcher } from '../features/slf/ChildSwitcher';
-import { MY_CHILD_PATH, withParentScreens } from '../features/slf/myChild';
+import { MY_CHILD_PATH, selfStudent, withParentScreens } from '../features/slf/myChild';
 
 const CLIENT = { name: 'web', version: '0.1.0' } as const;
 
@@ -140,11 +140,14 @@ function VisitBanner({ visit, onEnd }: { visit: { by: string; reason: string; ex
 
 /**
  * Sign-in gate and layout. Navigation comes from the server's access payload, filtered by what this build can render,
- * plus the "My child" screens for accounts linked to a child (SLF-01, SLF-03), which the server menu does not list.
+ * plus the self-service screens (SLF-01, SLF-03), which the server menu does not list: "My child" for accounts linked
+ * to a child, "Me" for a student account (which sees its own record through the same pages).
  */
 export function AppShell() {
+  const access = useAccessState();
+  const self = access.phase === 'ready' ? selfStudent(access.payload.user) : null;
   return (
-    <ChildProvider>
+    <ChildProvider known={access.phase === 'ready'} self={self}>
       <Layout />
     </ChildProvider>
   );
@@ -152,7 +155,8 @@ export function AppShell() {
 
 function Layout() {
   const access = useAccessState();
-  const isParent = useIsParent();
+  const audience = useAudience();
+  const isParent = audience === 'parent';
   const { signOut, session } = useAuth();
   const appearanceApi = useMemo(() => createAppearanceApi(session, API_BASE), [session]);
   const notificationsApi = useMemo(() => createNotificationsApi(session, API_BASE), [session]);
@@ -191,9 +195,9 @@ function Layout() {
   const nav = useMemo(
     () =>
       access.phase === 'ready'
-        ? withParentScreens(withoutVisitScreens(buildNavigation(access.access, access.payload.workspace.navigation, registry, CLIENT), Boolean(access.payload.visit)), isParent)
+        ? withParentScreens(withoutVisitScreens(buildNavigation(access.access, access.payload.workspace.navigation, registry, CLIENT), Boolean(access.payload.visit)), audience)
         : [],
-    [access, isParent],
+    [access, audience],
   );
 
   if (access.phase === 'loading') {

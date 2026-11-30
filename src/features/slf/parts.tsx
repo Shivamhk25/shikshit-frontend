@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { RefreshCw, ShieldOff, ToggleLeft, type LucideIcon } from 'lucide-react';
 import { Button, Card } from '../../design-system';
-import { useMyChildren } from './ChildProvider';
+import { useAudience, useMyChildren } from './ChildProvider';
 import { MyChildError, type MyChild } from './myChild';
 
 export type Remote<T> = { phase: 'loading' } | { phase: 'missing' } | { phase: 'off' } | { phase: 'error'; message: string } | { phase: 'ready'; data: T };
@@ -63,10 +63,11 @@ export function Notice({ icon: Icon, title, children, action }: { icon: LucideIc
   );
 }
 
-/** A 403: the school has turned this self-service feature off for parents. Nothing to retry. */
+/** A 403: the school has turned this self-service feature off for parents (or for students). Nothing to retry. */
 export function TurnedOff({ what }: { what: string }) {
+  const who = useAudience() === 'student' ? 'students' : 'parents';
   return (
-    <Notice icon={ToggleLeft} title="Your school has not turned this on for parents.">
+    <Notice icon={ToggleLeft} title={`Your school has not turned this on for ${who}.`}>
       {what} is switched off by your school. Ask the school office if you need it.
     </Notice>
   );

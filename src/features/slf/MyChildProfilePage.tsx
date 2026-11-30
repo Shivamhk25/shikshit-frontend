@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { CalendarDays, UserRoundSearch } from 'lucide-react';
 import { Card, PageHeader, buttonVariants, cx } from '../../design-system';
 import { formatDate } from './calendar';
-import { useMyChildApi } from './ChildProvider';
+import { ChildPhoto } from './ChildPhoto';
+import { useAudience, useMyChildApi } from './ChildProvider';
 import { MY_CHILD_ATTENDANCE_PATH, type MyChild, type MyChildProfile } from './myChild';
 import { ErrorBox, Loading, Notice, TurnedOff, WithChild, useRemote } from './parts';
 
@@ -32,17 +33,21 @@ function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ProfileCard({ p }: { p: MyChildProfile }) {
+function ProfileCard({ p, self }: { p: MyChildProfile; self: boolean }) {
   const e = p.enrollment;
   const status = STATUS[p.status];
   return (
     <Card className="max-w-3xl overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line-subtle px-6 py-5">
-        <div className="space-y-1">
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">{p.name}</h2>
-          <p className="text-sm text-fg-muted">
-            Registration {p.registrationCode} · you are listed as {RELATION[p.relation].toLowerCase()}
-          </p>
+        <div className="flex min-w-0 items-center gap-4">
+          <ChildPhoto studentId={p.studentId} name={p.name} />
+          <div className="min-w-0 space-y-1">
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">{p.name}</h2>
+            <p className="text-sm text-fg-muted">
+              Registration {p.registrationCode}
+              {self ? null : <> · you are listed as {RELATION[p.relation].toLowerCase()}</>}
+            </p>
+          </div>
         </div>
         <span className={cx('rounded-full border px-2.5 py-0.5 text-sm font-medium', status.tone)}>{status.label}</span>
       </div>
@@ -55,35 +60,40 @@ function ProfileCard({ p }: { p: MyChildProfile }) {
       </dl>
       <div className="border-t border-line-subtle bg-canvas/60 px-6 py-4">
         <Link to={MY_CHILD_ATTENDANCE_PATH} className={buttonVariants({ variant: 'secondary' })}>
-          <CalendarDays aria-hidden="true" className="size-4" /> See attendance
+          <CalendarDays aria-hidden="true" className="size-4" /> {self ? 'See my attendance' : 'See attendance'}
         </Link>
       </div>
     </Card>
   );
 }
 
-function Profile({ child }: { child: MyChild }) {
+function Profile({ child, self }: { child: MyChild; self: boolean }) {
   const api = useMyChildApi();
   const fetcher = useCallback(() => api.profile(child.studentId), [api, child.studentId]);
   const [state, retry] = useRemote(fetcher);
-  if (state.phase === 'loading') return <Loading label={`Loading ${child.name}'s details…`} />;
+  if (state.phase === 'loading') return <Loading label={self ? 'Loading your details…' : `Loading ${child.name}'s details…`} />;
   if (state.phase === 'error') return <ErrorBox message="We could not load these details." onRetry={retry} />;
-  if (state.phase === 'off') return <TurnedOff what="The child profile" />;
+  if (state.phase === 'off') return <TurnedOff what={self ? 'Your profile' : 'The child profile'} />;
   if (state.phase === 'missing')
     return (
       <Notice icon={UserRoundSearch} title="Details not found">
-        We could not find {child.name}&apos;s details. If this keeps happening, ask your school.
+        {self ? 'We could not find your details.' : <>We could not find {child.name}&apos;s details.</>} If this keeps happening, ask your school.
       </Notice>
     );
-  return <ProfileCard p={state.data} />;
+  return <ProfileCard p={state.data} self={self} />;
 }
 
-/** SLF-01: the selected child's school details for a parent. */
+/** SLF-01: the selected child's school details for a parent, or a student's own details. */
 export function MyChildProfilePage() {
+  const self = useAudience() === 'student';
   return (
     <section className="space-y-6">
-      <PageHeader eyebrow="My child" title="Profile" description="Your child's details as the school has them. Ask the school office to correct anything." />
-      <WithChild>{(child) => <Profile key={child.studentId} child={child} />}</WithChild>
+      {self ? (
+        <PageHeader eyebrow="Me" title="My profile" description="Your details as the school has them. Ask the school office to correct anything." />
+      ) : (
+        <PageHeader eyebrow="My child" title="Profile" description="Your child's details as the school has them. Ask the school office to correct anything." />
+      )}
+      <WithChild>{(child) => <Profile key={child.studentId} child={child} self={self} />}</WithChild>
     </section>
   );
 }

@@ -265,6 +265,10 @@ let alumniMode = 'ready';
 
 let approvalsEmpty = false;
 let parentMode = false;
+// SLF follow-ups: a student account (personType student) that sees its own profile and attendance.
+let studentMode = false;
+const myPhoto = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#c9b79c"/><circle cx="32" cy="26" r="12" fill="#8a7458"/><rect x="12" y="42" width="40" height="22" rx="11" fill="#8a7458"/></svg>');
+const studentProfile = { studentId: 'st1', name: 'Aarav Shah', registrationCode: 'STU-000231', relation: 'other', gender: 'male', dateOfBirth: '2011-07-14', admissionDate: '2019-04-02', status: 'active', enrollment: { yearName: '2026-27', className: 'Class 9', sectionName: 'B', rollNumber: '7' } };
 // SLF-01 / SLF-03: a parent account with two children; the calendar answers for whichever month is asked.
 const myChildren = [
   { studentId: 'k1', name: 'Kabir Mehta', registrationCode: 'STU-000101', relation: 'mother' },
@@ -387,8 +391,11 @@ async function mockApi(page, signedIn, mfa) {
       return json(200, { user: { id: 'p1', name: 'Rohan Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'stu', 'iam'] }, visit: { by: 'Rohan Mehta', reason: 'Fees report shows the wrong total for class 5', expiresAt: new Date(Date.now() + 18e5).toISOString() }, permissions: permissions.filter((p) => p.endsWith('.view')), scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 0 });
     if (path === '/me/access' && parentMode)
       return json(200, { user: { id: 'g1', name: 'Priya Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['stu', 'att', 'iam'] }, permissions: [], scopes: {}, fieldMasks: {}, workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'profile', label: 'Profile', order: 99 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+    if (path === '/me/access' && studentMode)
+      return json(200, { user: { id: 'su1', name: 'Aarav Shah', tier: 'tenant', personType: 'student', studentId: 'st1' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['stu', 'att', 'iam', 'slf'] }, permissions: [], scopes: {}, fieldMasks: {}, workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'profile', label: 'Profile', order: 99 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (path === '/me/children' && parentMode) return json(200, { items: myChildren });
-    if (path.startsWith('/me/children/') && path.endsWith('/profile')) return json(200, myProfile);
+    if (path.startsWith('/me/children/') && path.endsWith('/profile')) return json(200, studentMode ? studentProfile : myProfile);
+    if (path.startsWith('/me/children/') && path.endsWith('/photo')) return json(200, { url: myPhoto, expiresAt: new Date(Date.now() + 3e5).toISOString() });
     if (path === '/me/attendance-calendar') return json(200, myCalendar(new URL(route.request().url()).searchParams.get('month')));
     if (path === '/me/access')
       return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
@@ -743,8 +750,9 @@ const screens = [
   { name: 'attendance-statuses-add', path: '/attendance-statuses', signedIn: true, ready: 'text=Present', then: (p) => p.getByRole('button', { name: 'Add status' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entity-configs', path: '/entity-configs', signedIn: true, ready: 'text=Red House' },
   { name: 'entity-configs-add', path: '/entity-configs', signedIn: true, ready: 'text=Red House', then: (p) => p.getByRole('button', { name: 'Add entry' }).click().then(() => p.waitForSelector('role=dialog')) },
-  { name: 'my-child', path: '/my-child', signedIn: true, parent: true, ready: 'text=Roll number' },
+  { name: 'my-child', path: '/my-child', signedIn: true, parent: true, ready: 'img[alt="Photo of Kabir Mehta"]' },
   { name: 'my-child-attendance', path: '/my-child/attendance', signedIn: true, parent: true, full: true, ready: 'role=grid' },
+  { name: 'my-profile-student', path: '/my-child', signedIn: true, student: true, sizes: ['phone'], ready: 'img[alt="Photo of Aarav Shah"]' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
@@ -759,10 +767,12 @@ const only = process.env.UI_ONLY ? new RegExp(process.env.UI_ONLY) : null;
 for (const s of screens) {
   if (only && !only.test(s.name)) continue;
   for (const size of sizes) {
+    if (s.sizes && !s.sizes.includes(size.name)) continue;
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     approvalsEmpty = Boolean(s.empty);
     parentMode = Boolean(s.parent);
+    studentMode = Boolean(s.student);
     insightsMode = s.insights ?? 'ready';
     promoMode = s.promo ?? 'off';
     rolloverMode = s.rollover ?? 'off';

@@ -1,4 +1,4 @@
-import type { NavNode } from '@shikshit/shared/access';
+import type { AccessPayload, NavNode } from '@shikshit/shared/access';
 import type { Session } from '@shikshit/shared/session';
 import { API_BASE } from '../../shell/web-session';
 
@@ -96,6 +96,12 @@ async function getJson<T>(session: Session, path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** A signed link to a student's photo; it lasts 5 minutes and each request for one is audited. */
+export interface PhotoLink {
+  url: string;
+  expiresAt: string;
+}
+
 export function createMyChildApi(session: Session) {
   return {
     /** Children linked to this account. A 404 (module off) counts as none. */
@@ -108,6 +114,15 @@ export function createMyChildApi(session: Session) {
       }
     },
     profile: (studentId: string) => getJson<MyChildProfile>(session, `/me/children/${encodeURIComponent(studentId)}/profile`),
+    /** The photo link, or null when there is none (404). Other failures throw. */
+    photo: async (studentId: string): Promise<PhotoLink | null> => {
+      try {
+        return await getJson<PhotoLink>(session, `/me/children/${encodeURIComponent(studentId)}/photo`);
+      } catch (e) {
+        if (e instanceof MyChildError && e.status === 404) return null;
+        throw e;
+      }
+    },
     calendar: (studentId: string, month: string) =>
       getJson<MyAttendanceCalendar>(session, `/me/attendance-calendar?${new URLSearchParams({ studentId, month }).toString()}`),
   };
@@ -141,21 +156,46 @@ export function pickChild(children: readonly MyChild[], storedId: string | null)
 export const MY_CHILD_PATH = '/my-child';
 export const MY_CHILD_ATTENDANCE_PATH = '/my-child/attendance';
 
+/** Who the self-service pages are for: a parent looking at a linked child, or a student looking at themselves. */
+export type Audience = 'parent' | 'student';
+
+/** The person link on the signed-in account (`/me/access` user, SLF follow-ups). Not in the shared types yet. */
+export interface AccessPersonLink {
+  personType?: 'student' | 'guardian' | 'staff' | null;
+  studentId?: string | null;
+}
+
+/** The student record a student account belongs to, or null for any other account. */
+export function selfStudent(user: AccessPayload['user'] & AccessPersonLink): { studentId: string; name: string } | null {
+  return user.personType === 'student' && user.studentId ? { studentId: user.studentId, name: user.name } : null;
+}
+
 /**
- * The parent screens are not in the server's menu (it lists staff screens by permission), so the shell adds them
- * itself for accounts with at least one linked child: a "My child" group after Home.
+ * The self-service screens are not in the server's menu (it lists staff screens by permission), so the shell adds them
+ * itself after Home: "My child" for accounts with at least one linked child, "Me" for a student account.
  */
-export function withParentScreens(nav: NavNode[], hasChildren: boolean): NavNode[] {
-  if (!hasChildren) return nav;
-  const group: NavNode = {
-    screenId: 'my_child_group',
-    label: 'My child',
-    target: '',
-    children: [
-      { screenId: 'my_child', label: 'Child profile', target: MY_CHILD_PATH, children: [] },
-      { screenId: 'my_child_attendance', label: 'Attendance', target: MY_CHILD_ATTENDANCE_PATH, children: [] },
-    ],
-  };
+export function withParentScreens(nav: NavNode[], audience: Audience | null): NavNode[] {
+  if (!audience) return nav;
+  const group: NavNode =
+    audience === 'student'
+      ? {
+          screenId: 'my_group',
+          label: 'Me',
+          target: '',
+          children: [
+            { screenId: 'my_profile', label: 'My profile', target: MY_CHILD_PATH, children: [] },
+            { screenId: 'my_attendance', label: 'My attendance', target: MY_CHILD_ATTENDANCE_PATH, children: [] },
+          ],
+        }
+      : {
+          screenId: 'my_child_group',
+          label: 'My child',
+          target: '',
+          children: [
+            { screenId: 'my_child', label: 'Child profile', target: MY_CHILD_PATH, children: [] },
+            { screenId: 'my_child_attendance', label: 'Attendance', target: MY_CHILD_ATTENDANCE_PATH, children: [] },
+          ],
+        };
   const home = nav.findIndex((n) => n.screenId === 'home');
   return [...nav.slice(0, home + 1), group, ...nav.slice(home + 1)];
 }
