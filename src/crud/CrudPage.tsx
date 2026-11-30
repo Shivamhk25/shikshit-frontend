@@ -124,8 +124,9 @@ export function FieldControl({ field, value, error, onChange, options }: { field
 
 const FILTER_CONTROL = 'h-10 rounded-md border border-line bg-surface px-3 text-sm text-fg shadow-soft hover:border-line-strong focus-visible:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle';
 
-/** One filter above the table: a labelled select, or a tick box that narrows the list when ticked. */
+/** One filter above the table: a labelled select or date, or a tick box that narrows the list when ticked. */
 function FilterControl({ filter, value, options, onChange }: { filter: FilterDef; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  if (filter.kind === 'date') return <input type="date" aria-label={filter.label} className={FILTER_CONTROL} value={value} onChange={(e) => onChange(e.target.value)} />;
   if (filter.kind === 'toggle') {
     return (
       <label className="flex h-10 items-center gap-2 text-sm text-fg">
@@ -208,7 +209,7 @@ export function CrudPage<T extends { id: string }>({
       if (!src || src.search || remote[f.key]) return;
       optionsClient(src.endpoint)
         .list({ page: 1, pageSize: 200, sort: undefined })
-        .then((r) => setRemote((prev) => ({ ...prev, [f.key]: r.items.map((row) => ({ value: String(row[src.value]), label: String(row[src.label]) })) })))
+        .then((r) => setRemote((prev) => ({ ...prev, [f.key]: r.items.map((row) => toOption(f, row)) })))
         .catch(() => setRemote((prev) => ({ ...prev, [f.key]: [] })));
     });
   }, [editing, optionsClient, d.fields, remote]);
@@ -221,7 +222,7 @@ export function CrudPage<T extends { id: string }>({
       if (!src) return;
       optionsClient(src.endpoint)
         .list({ page: 1, pageSize: 200, sort: undefined })
-        .then((r) => setFilterOptions((prev) => ({ ...prev, [f.key]: r.items.map((row) => ({ value: String(row[src.value]), label: String(row[src.label]) })) })))
+        .then((r) => setFilterOptions((prev) => ({ ...prev, [f.key]: r.items.map((row) => ({ value: String(row[src.value]), label: `${String(row[src.label])}${src.detail && row[src.detail] ? ` (${String(row[src.detail])})` : ''}` })) })))
         .catch(() => setFilterOptions((prev) => ({ ...prev, [f.key]: [] })));
     });
   }, [optionsClient, d.filters]);
@@ -284,7 +285,9 @@ export function CrudPage<T extends { id: string }>({
       setEditing(null);
       await load();
     } catch (err) {
-      if (err instanceof ApiError && Object.keys(err.fields).length > 0) setFieldErrors(err.fields);
+      const known = err instanceof ApiError ? d.errorMessages?.[err.code] : undefined;
+      if (known) setFormError(known);
+      else if (err instanceof ApiError && Object.keys(err.fields).length > 0) setFieldErrors(err.fields);
       else setFormError(err instanceof ApiError ? err.message : 'Something went wrong.');
     } finally {
       setSaving(false);
@@ -302,7 +305,7 @@ export function CrudPage<T extends { id: string }>({
       if (rows.length === 1 && page > 1) setPage(page - 1);
       else await load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'Something went wrong.');
+      setFormError(err instanceof ApiError ? (d.errorMessages?.[err.code] ?? err.message) : 'Something went wrong.');
     } finally {
       setSaving(false);
     }
