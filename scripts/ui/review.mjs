@@ -62,6 +62,8 @@ const nav = [
   { screenId: 'attendance_registers', label: 'Attendance registers', order: 51 },
   { screenId: 'attendance_statuses', label: 'Attendance statuses', order: 50 },
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
+  { screenId: 'assignments', label: 'Assignments', order: 53 },
+  { screenId: 'assignment_submissions', label: 'Assignment submissions', order: 53 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -301,6 +303,38 @@ const approvalDetail = {
   ],
 };
 
+// Assignments and submissions (ASG-02, ASG-03). asgMode: off (other screens), ready, empty, error, teacher, denied.
+let asgMode = 'off';
+const asgPerms = ['asg.assignments', 'asg.assignment_submissions'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `${r}.${a}`));
+const asgSections = [
+  { id: 'cs1', yearId: 'y1', yearName: '2026-27', classId: 'c5', className: 'Class 5', sectionId: 'sa', sectionName: 'A' },
+  { id: 'cs2', yearId: 'y1', yearName: '2026-27', classId: 'c5', className: 'Class 5', sectionId: 'sb', sectionName: 'B' },
+  { id: 'cs3', yearId: 'y1', yearName: '2026-27', classId: 'c6', className: 'Class 6', sectionId: 'sa', sectionName: 'A' },
+];
+const asgItem = (n, o) => ({ id: `as${n}`, code: `ASG-00004${n}`, classSectionId: 'cs1', yearId: 'y1', yearName: '2026-27', className: 'Class 5', sectionName: 'A', subjectId: 'sub1', subjectName: 'Mathematics', teacherId: 'u2', teacherName: 'Ravi Nair', title: 'Fractions worksheet', assignmentType: 'homework', instructions: 'Pages 42 and 43.', assignedOn: '2026-07-01', dueOn: '2026-07-08', maxScore: 10, allowLate: true, allowChanges: false, lifecycle: 'published', submissionCount: 28, status: 'active', createdAt: '2026-07-01T05:00:00Z', updatedAt: '2026-07-01T05:00:00Z', ...o });
+const asgItems = [
+  asgItem(5, {}),
+  asgItem(6, { title: 'Water cycle model', subjectName: 'Environmental studies', assignmentType: 'project', dueOn: '2026-07-20', maxScore: 25.5, lifecycle: 'draft', submissionCount: 0, classSectionId: 'cs2', sectionName: 'B' }),
+  asgItem(4, { title: 'Hindi dictation', subjectName: 'Hindi', assignmentType: 'classwork', dueOn: '2026-06-28', maxScore: null, lifecycle: 'closed', submissionCount: 31, className: 'Class 6', classSectionId: 'cs3' }),
+];
+const asgSub = (n, o) => ({ id: `sub${n}`, assignmentId: 'as5', assignmentCode: 'ASG-000045', assignmentTitle: 'Fractions worksheet', dueOn: '2026-07-08', classSectionId: 'cs1', yearId: 'y1', yearCode: '2026-27', studentId: `st${n}`, registrationCode: `R-10${n}`, studentName: 'Diya Singh', submittedOn: '2026-07-07', late: false, reference: 'Notebook page 12', obtainedScore: 8.5, stage: 'reviewed', remarks: null, createdAt: '2026-07-07T05:00:00Z', updatedAt: '2026-07-07T05:00:00Z', ...o });
+const asgSubs = [asgSub(1, {}), asgSub(2, { studentName: 'Kabir Iyer', submittedOn: '2026-07-10', late: true, obtainedScore: 6.25, stage: 'submitted', reference: null }), asgSub(3, { studentName: 'Aarav Sharma', obtainedScore: null, stage: 'returned', remarks: 'Show the working.' })];
+const asgAccess = () => ({
+  user: { id: asgMode === 'teacher' ? 'u2' : 'u1', name: asgMode === 'teacher' ? 'Ravi Nair' : 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['aca', 'stu', 'iam', 'wfl', 'asg'] },
+  permissions: asgMode === 'denied' ? ['aca.classes.view'] : [...permissions, ...asgPerms],
+  scopes: asgMode === 'teacher' ? { 'asg.assignments': ['class_section:cs1', 'class_section:cs3'], 'asg.assignment_submissions': ['class_section:cs1', 'class_section:cs3'] } : {},
+  fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1,
+});
+function asgRoute(path, json) {
+  const list = (items) => (asgMode === 'error' ? json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' }) : json(200, { items: asgMode === 'empty' ? [] : items, page: { number: 1, size: 25, total: asgMode === 'empty' ? 0 : items.length } }));
+  if (path === '/me/access') return json(200, asgAccess());
+  if (path === '/assignments') return list(asgMode === 'teacher' ? asgItems.filter((a) => a.classSectionId !== 'cs2') : asgItems);
+  if (path === '/assignment-submissions') return list(asgSubs);
+  if (path === '/class-section-mappings') return json(200, { items: asgSections, page: { number: 1, size: 200, total: 3 } });
+  if (path === '/subjects') return json(200, { items: [{ id: 'sub1', name: 'Mathematics' }, { id: 'sub2', name: 'Hindi' }], page: { number: 1, size: 200, total: 2 } });
+  return null;
+}
+
 // Year rollover (TEN-01)
 let rolloverMode = 'off';
 const rollYear = (id, code, name, start, end, cur) => ({ id, code, name, startDate: start, endDate: end, isCurrent: cur, status: 'active' });
@@ -356,6 +390,10 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/auth/support-visit') return json(200, { accessToken: 'visit1', accessTokenExpiresAt: new Date(Date.now() + 18e5).toISOString(), refreshTokenExpiresAt: new Date(Date.now() + 18e5).toISOString(), mustChangePassword: false });
     if (path === '/me/access' && route.request().headers()['authorization'] === 'Bearer visit1')
       return json(200, { user: { id: 'p1', name: 'Rohan Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'stu', 'iam'] }, visit: { by: 'Rohan Mehta', reason: 'Fees report shows the wrong total for class 5', expiresAt: new Date(Date.now() + 18e5).toISOString() }, permissions: permissions.filter((p) => p.endsWith('.view')), scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 0 });
+    if (asgMode !== 'off') {
+      const r = asgRoute(path, json);
+      if (r) return r;
+    }
     if (path === '/me/access')
       return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
@@ -709,6 +747,15 @@ const screens = [
   { name: 'attendance-statuses-add', path: '/attendance-statuses', signedIn: true, ready: 'text=Present', then: (p) => p.getByRole('button', { name: 'Add status' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entity-configs', path: '/entity-configs', signedIn: true, ready: 'text=Red House' },
   { name: 'entity-configs-add', path: '/entity-configs', signedIn: true, ready: 'text=Red House', then: (p) => p.getByRole('button', { name: 'Add entry' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'assignments', path: '/assignments', signedIn: true, asg: 'ready', ready: 'text=ASG-000045' },
+  { name: 'assignments-add', path: '/assignments', signedIn: true, asg: 'ready', ready: 'text=ASG-000045', then: async (p) => { await p.getByRole('button', { name: 'Add assignment' }).click(); await p.waitForSelector('role=dialog'); await p.getByLabel('Maximum score').fill('7.555'); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForSelector('text=Use at most 2 decimal places.'); } },
+  { name: 'assignments-teacher', path: '/assignments', signedIn: true, asg: 'teacher', ready: 'text=ASG-000045', then: async (p) => { await p.getByRole('button', { name: 'Add assignment' }).click(); await p.waitForSelector('role=dialog'); } },
+  { name: 'assignments-empty', path: '/assignments', signedIn: true, asg: 'empty', ready: 'text=No assignments yet' },
+  { name: 'assignments-error', path: '/assignments', signedIn: true, asg: 'error', ready: 'text=Try again' },
+  { name: 'assignments-denied', path: '/assignments', signedIn: true, asg: 'denied', ready: 'text=Not available' },
+  { name: 'assignment-submissions', path: '/assignment-submissions', signedIn: true, asg: 'ready', ready: 'text=Kabir Iyer' },
+  { name: 'assignment-submissions-edit', path: '/assignment-submissions', signedIn: true, asg: 'ready', ready: 'text=Kabir Iyer', then: async (p) => { await p.getByRole('button', { name: 'Edit Kabir Iyer, ASG-000045' }).click(); await p.waitForSelector('role=dialog'); } },
+  { name: 'assignment-submissions-empty', path: '/assignment-submissions', signedIn: true, asg: 'empty', ready: 'text=No assignment submissions yet' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
@@ -734,6 +781,7 @@ for (const s of screens) {
     electivesMode = s.electives ?? 'ready';
     pausesMode = s.pauses ?? 'ready';
     alumniMode = s.alumni ?? 'ready';
+    asgMode = s.asg ?? 'off';
     towerMode = s.tower ?? 'ready';
     handoverDenied = Boolean(s.denied);
     await mockApi(page, s.signedIn, s.mfa);
