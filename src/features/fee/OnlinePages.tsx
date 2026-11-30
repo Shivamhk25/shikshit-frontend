@@ -380,7 +380,7 @@ export function DeclarationsPage() {
   const decide = can('fee.payment_declarations.edit') && detail?.status === 'awaiting_review';
   return (
     <section className="space-y-4">
-      <PageHeader title="Payment declarations" description="Parents who say they paid by bank transfer, UPI or cheque. Accepting sends it to another accountant; their approval posts a receipt for the declared amount and day." />
+      <PageHeader title="Payment declarations" description="Parents who say they paid by bank transfer, UPI or cheque. Accepting or rejecting one sends it to another accountant; their approval posts the receipt or tells the parent why not." />
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox label="Search declarations" placeholder="ACK number, reference or student" value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
         <select aria-label="Status" className={CONTROL} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
@@ -407,11 +407,12 @@ export function DeclarationsPage() {
         <Sheet open onClose={() => setDetail(null)} title={`Declaration ${detail.ackNo}`} description={`${detail.studentName} (${detail.registrationCode}) · ${detail.scheduleName}`}>
           <Rows rows={[['Amount', formatPaise(detail.amount)], ['Paid on', detail.paidOn], ['Paid by', `${METHOD_LABEL[detail.method] ?? detail.method} (${detail.reference})`],
             ['Declared by', detail.declaredBy ?? '—'], ['Note', detail.note ?? '—'], ['Status', DECLARATION_STATUS[detail.status]],
-            ...(detail.sentBy ? [['Sent for approval by', detail.sentBy] as [string, ReactNode]] : []), ...(detail.decidedBy ? [[detail.status === 'rejected' ? 'Rejected by' : 'Approved by', detail.decidedBy] as [string, ReactNode]] : []),
+            ...(detail.sentBy ? [['Sent for approval by', detail.sentBy] as [string, ReactNode]] : []),
+            ...(detail.proposed ? [['Proposed', detail.proposed === 'reject' ? `Reject: ${detail.proposedReason ?? ''}` : 'Accept and post the receipt'] as [string, ReactNode]] : []), ...(detail.decidedBy ? [[detail.status === 'rejected' ? 'Rejected by' : 'Approved by', detail.decidedBy] as [string, ReactNode]] : []),
             ...(detail.receiptNumber ? [['Receipt', detail.receiptNumber] as [string, ReactNode]] : []), ...(detail.decisionNote ? [['Reason', detail.decisionNote] as [string, ReactNode]] : [])]} />
           {decide ? (
             <>
-              <p className="text-sm text-fg-muted">Check the money reached the school's account. Another accountant then approves it in Approvals, which posts the receipt.</p>
+              <p className="text-sm text-fg-muted">Check the money reached the school's account. Another accountant then approves your decision in Approvals.</p>
               <Button
                 disabled={busy}
                 onClick={() => {
@@ -424,7 +425,7 @@ export function DeclarationsPage() {
               >
                 Accept and send for approval
               </Button>
-              <ReasonForm action="Reject" onSubmit={async (reason) => { await api.reject(detail.id, reason); toast.success('Rejected. The parent is told why.'); setDetail(null); void reload(); }} />
+              <ReasonForm action="Reject" onSubmit={async (reason) => { await api.reject(detail.id, reason); toast.success('Sent for approval. The parent is told why once another accountant approves.'); setDetail(null); void reload(); }} />
             </>
           ) : null}
         </Sheet>

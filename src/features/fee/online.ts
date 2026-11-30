@@ -41,6 +41,9 @@ export interface Declaration {
   status: 'awaiting_review' | 'awaiting_approval' | 'accepted' | 'rejected';
   declaredBy: string | null;
   sentBy?: string | null;
+  /** While awaiting_approval: what the approver is asked to do. */
+  proposed?: 'accept' | 'reject' | null;
+  proposedReason?: string | null;
   decidedBy: string | null;
   decisionNote: string | null;
   receiptNumber: string | null;

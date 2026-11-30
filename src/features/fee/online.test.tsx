@@ -60,7 +60,7 @@ function mount(path: string, permissions: string[], plan: ('offline' | 'ok')[] =
       if (steps.shift() === 'offline') throw new TypeError('Failed to fetch');
       if (p === '/registration-payments') return json(201, { id: 'rp1', number: 'REG-2026-000001' });
       if (p === '/payment-declarations/d1/accept') return json(200, { ...DECL, status: 'awaiting_approval', sentBy: 'Asha' });
-      if (p === '/payment-declarations/d1/reject') return json(200, { ...DECL, status: 'rejected' });
+      if (p === '/payment-declarations/d1/reject') return json(200, { ...DECL, status: 'awaiting_approval', proposed: 'reject', proposedReason: 'No such transfer' });
       if (p.endsWith('/sandbox-settle')) return json(200, { ...GW, status: 'paid', receiptNumber: 'RCT-2026-000002' });
       if (p.endsWith('/check')) return json(200, GW);
     }
@@ -111,11 +111,12 @@ describe('DeclarationsPage', () => {
     expect(await screen.findByText(/Sent for approval/)).toBeInTheDocument();
   });
   it('offers no decision on one waiting for approval', async () => {
-    mount('/payment-declarations', ['fee.payment_declarations.view', 'fee.payment_declarations.edit'], ['ok'], { status: 'awaiting_approval', sentBy: 'Ravi Verma' });
+    mount('/payment-declarations', ['fee.payment_declarations.view', 'fee.payment_declarations.edit'], ['ok'], { status: 'awaiting_approval', sentBy: 'Ravi Verma', proposed: 'reject', proposedReason: 'No such transfer' });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Open ACK-000001' }));
     expect(screen.getByText('Sent for approval by')).toBeInTheDocument();
     expect(screen.getByText('Ravi Verma')).toBeInTheDocument();
+    expect(screen.getByText('Reject: No such transfer')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Accept and send for approval' })).not.toBeInTheDocument();
   });
   it('asks for a reason before rejecting', async () => {
@@ -128,6 +129,7 @@ describe('DeclarationsPage', () => {
     await user.type(screen.getByLabelText('Reason'), 'No such transfer');
     await user.click(screen.getByRole('button', { name: 'Reject' }));
     await waitFor(() => expect(posts[0]).toMatchObject({ path: '/payment-declarations/d1/reject', body: { reason: 'No such transfer' } }));
+    expect(await screen.findByText(/told why once another accountant approves/)).toBeInTheDocument();
   });
   it('offers no decision to a view-only role', async () => {
     mount('/payment-declarations', ['fee.payment_declarations.view']);
