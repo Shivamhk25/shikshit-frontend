@@ -56,6 +56,8 @@ import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
 import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
 import { MyFeesPage } from '../features/slf/MyFeesPage';
+import { MyDiaryPage } from '../features/slf/MyDiaryPage';
+import { MyHomeworkPage } from '../features/slf/MyHomeworkPage';
 
 function Gate() {
   const { status } = useAuth();
@@ -434,6 +436,8 @@ function Gate() {
           <Route path="my-child" element={<MyChildProfilePage />} />
           <Route path="my-child/attendance" element={<MyChildAttendancePage />} />
           <Route path="my-fees" element={<MyFeesPage />} />
+          <Route path="my-child/diary" element={<MyDiaryPage />} />
+          <Route path="my-child/homework" element={<MyHomeworkPage />} />
           <Route
             path="fee-categories"
             element={
