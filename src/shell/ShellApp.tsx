@@ -54,6 +54,7 @@ import { attendanceRegistersDescriptor } from '../features/att/attendanceRegiste
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { transportStopsDescriptor } from '../features/trn/transportStops';
+import { transportRoutesDescriptor } from '../features/trn/transportRoutes';
 
 function Gate() {
   const { status } = useAuth();
@@ -601,6 +602,14 @@ function Gate() {
             element={
               <RequirePermission path="/transport-stops">
                 <ResourcePage descriptor={transportStopsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-routes"
+            element={
+              <RequirePermission path="/transport-routes">
+                <ResourcePage descriptor={transportRoutesDescriptor} />
               </RequirePermission>
             }
           />
