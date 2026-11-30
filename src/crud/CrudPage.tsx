@@ -8,7 +8,7 @@ import { useAccessState } from '../shell/AccessProvider';
 import { ApiError, type CrudClient } from './client';
 import { PlaceholderField } from './PlaceholderField';
 import { SearchPicker, type PickerOption } from './SearchPicker';
-import { blankValues, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type RowAction } from './descriptor';
+import { blankValues, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type OptionsClient, type RowAction } from './descriptor';
 
 const PAGE_SIZE = 25;
 
@@ -38,8 +38,6 @@ function StatusBadge({ value, label }: { value: string; label?: string }) {
     </span>
   );
 }
-
-type OptionsClient = (endpoint: string) => CrudClient<Record<string, unknown> & { id: string }, never>;
 
 const toOption = (f: FieldDef, row: Record<string, unknown>): PickerOption => {
   const r = f.remote!;
@@ -110,7 +108,7 @@ export function FieldControl({ field, value, error, onChange, options }: { field
       </label>
       {field.kind === 'select' ? (
         <select id={id} className={`${common} h-10`} value={String(value)} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-e` : undefined}>
-          {!field.required ? <option value="">—</option> : null}
+          {!field.required ? <option value="">{field.emptyLabel ?? '—'}</option> : null}
           {field.required && value === '' ? (
             <option value="" disabled>
               Choose…
@@ -179,7 +177,7 @@ export function CrudPage<T extends { id: string }>({
   descriptor: CrudDescriptor<T>;
   client: CrudClient<T, Record<string, unknown>>;
   /** Builds a client for another resource; needed only by fields with `remote` options. */
-  optionsClient?: (endpoint: string) => CrudClient<Record<string, unknown> & { id: string }, never>;
+  optionsClient?: OptionsClient;
 }) {
   const access = useAccessState();
   const [urlParams] = useSearchParams();
@@ -207,6 +205,8 @@ export function CrudPage<T extends { id: string }>({
   const [deleting, setDeleting] = useState<T | null>(null);
   const [notice, setNotice] = useState('');
   const [acting, setActing] = useState<{ action: RowAction<T>; row: T } | null>(null);
+  const [actionValues, setActionValues] = useState<FormValues>({});
+  const [actionErrors, setActionErrors] = useState<Record<string, string>>({});
   // A link from another screen (for example the admissions dashboard) can open the list already filtered: ?status=new.
   const [filterValues, setFilterValues] = useState<Record<string, string>>(() => {
     return Object.fromEntries((d.filters ?? []).flatMap((f) => (urlParams.get(f.key) ? [[f.key, urlParams.get(f.key) as string]] : [])));
@@ -326,14 +326,22 @@ export function CrudPage<T extends { id: string }>({
     if (!acting || !optionsClient) return;
     setSaving(true);
     setFormError('');
+    setActionErrors({});
+    const form = acting.action.form;
     try {
-      const result = await optionsClient(acting.action.endpoint(acting.row)).create({} as never);
+      const result = await optionsClient(acting.action.endpoint(acting.row)).create((form ? form.toInput(actionValues) : {}) as never);
       const msg = acting.action.success(result as Record<string, unknown>);
       setNotice(msg);
       toast.success(msg);
       setActing(null);
       await load();
     } catch (err) {
+      // a refusal about one of the dialog's own fields (a code already in use) shows under that field
+      const own = form && err instanceof ApiError ? Object.fromEntries(Object.entries(err.fields).filter(([k]) => form.fields.some((f) => f.key === k))) : {};
+      if (Object.keys(own).length > 0) {
+        setActionErrors(own);
+        return;
+      }
       const fields = err instanceof ApiError ? Object.values(err.fields) : [];
       setFormError(fields.length > 0 ? fields.join(' ') : err instanceof ApiError ? err.message : 'Something went wrong.');
     } finally {
@@ -477,11 +485,13 @@ export function CrudPage<T extends { id: string }>({
                             variant="ghost"
                             onClick={() => {
                               setFormError('');
+                              setActionErrors({});
+                              setActionValues(blankValues(a.form?.fields ?? []));
                               setActing({ action: a, row });
                             }}
                             aria-label={`${a.label} ${d.label(row)}`}
                           >
-                            <FilePlus aria-hidden="true" className="size-3.5" />
+                            {a.icon ? <a.icon aria-hidden="true" className="size-3.5" /> : <FilePlus aria-hidden="true" className="size-3.5" />}
                             {a.label}
                           </Button>
                         ))}
@@ -542,6 +552,8 @@ export function CrudPage<T extends { id: string }>({
                   search={(q) => searchRemote(optionsClient, f, q)}
                   describe={(id) => describeRemote(optionsClient, f, id, editing.mode === 'edit' ? (editing.row as Record<string, unknown>) : undefined)}
                 />
+              ) : f.kind === 'custom' && f.editor && optionsClient ? (
+                <f.editor key={f.key} field={f} value={values[f.key] ?? ''} error={fieldErrors[f.key]} values={values} client={optionsClient} onChange={(v) => setValues((prev) => ({ ...prev, [f.key]: v }))} />
               ) : f.placeholders && optionsClient ? (
                 <PlaceholderField key={f.key} field={f} source={f.placeholders} values={values} error={fieldErrors[f.key]} client={optionsClient} onChange={(v) => setValues((prev) => ({ ...prev, [f.key]: v }))} />
               ) : (
@@ -567,20 +579,35 @@ export function CrudPage<T extends { id: string }>({
 
       {acting ? (
         <ConfirmDialog open title={acting.action.confirm(acting.row).title} onClose={() => setActing(null)}>
-          <p className="text-sm text-fg-muted">{acting.action.confirm(acting.row).body}</p>
-          {formError ? (
-            <p role="alert" className="mt-3 text-sm text-danger">
-              {formError}
-            </p>
-          ) : null}
-          <div className="mt-5 flex gap-2">
-            <Button loading={saving} onClick={() => void runAction()}>
-              {acting.action.label}
-            </Button>
-            <Button variant="secondary" onClick={() => setActing(null)}>
-              Cancel
-            </Button>
-          </div>
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runAction();
+            }}
+          >
+            <p className="text-sm text-fg-muted">{acting.action.confirm(acting.row).body}</p>
+            {acting.action.form ? (
+              <div className="mt-4 flex flex-col gap-4">
+                {acting.action.form.fields.map((f) => (
+                  <FieldControl key={f.key} field={f} value={actionValues[f.key] ?? ''} error={actionErrors[f.key]} onChange={(v) => setActionValues((prev) => ({ ...prev, [f.key]: v }))} />
+                ))}
+              </div>
+            ) : null}
+            {formError ? (
+              <p role="alert" className="mt-3 text-sm text-danger">
+                {formError}
+              </p>
+            ) : null}
+            <div className="mt-5 flex gap-2">
+              <Button type="submit" loading={saving}>
+                {acting.action.label}
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setActing(null)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
         </ConfirmDialog>
       ) : null}
 
