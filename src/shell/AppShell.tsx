@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { Circle, Eye, LogOut, Menu, Search, X } from 'lucide-react';
 import { toast, Toaster } from 'sonner';
@@ -18,6 +18,7 @@ import { registry } from './registry';
 import { ChildProvider, useAudience } from '../features/slf/ChildProvider';
 import { ChildSwitcher } from '../features/slf/ChildSwitcher';
 import { MY_CHILD_PATH, selfStudent, withParentScreens } from '../features/slf/myChild';
+import { MY_PROFILE_PATH } from '../features/stf/profile';
 
 const CLIENT = { name: 'web', version: '0.1.0' } as const;
 
@@ -84,7 +85,7 @@ function Hint({ label, children }: { label: string; children: ReactElement }) {
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-function Sidebar({ nav, tenantName, userName, onSignOut, onSearch }: { nav: NavNode[]; tenantName: string; userName: string; onSignOut: () => void; onSearch: () => void }) {
+function Sidebar({ nav, tenantName, userName, profilePath, onSignOut, onSearch }: { nav: NavNode[]; tenantName: string; userName: string; /** STF-02: staff open "My profile" from their name. */ profilePath: string | null; onSignOut: () => void; onSearch: () => void }) {
   return (
     <div className="flex h-full flex-col bg-brand-ink text-white" style={{ backgroundImage: 'radial-gradient(140% 50% at 0% 0%, rgba(184,147,90,0.10), transparent 60%)' }}>
       <div className="px-5 pb-6 pt-6">
@@ -102,13 +103,13 @@ function Sidebar({ nav, tenantName, userName, onSignOut, onSearch }: { nav: NavN
         <NavItems nodes={nav} />
       </nav>
       <div className="flex items-center gap-3 border-t border-white/10 px-4 py-4">
-        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-gold-soft text-xs font-semibold text-brand-ink-deep">
-          {initials(userName)}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{userName}</span>
-          <span className="block truncate text-xs text-white/50">Signed in</span>
-        </span>
+        {profilePath ? (
+          <Link to={profilePath} className="-m-1.5 flex min-w-0 flex-1 items-center gap-3 rounded-md p-1.5 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+            <UserBadge userName={userName} detail="My profile" />
+          </Link>
+        ) : (
+          <UserBadge userName={userName} detail="Signed in" />
+        )}
         <Hint label="Sign out">
           <button type="button" onClick={onSignOut} className="flex size-9 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white" aria-label="Sign out">
             <LogOut aria-hidden="true" className="size-4" />
@@ -116,6 +117,20 @@ function Sidebar({ nav, tenantName, userName, onSignOut, onSearch }: { nav: NavN
         </Hint>
       </div>
     </div>
+  );
+}
+
+function UserBadge({ userName, detail }: { userName: string; detail: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-gold-soft text-xs font-semibold text-brand-ink-deep">
+        {initials(userName)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{userName}</span>
+        <span className="block truncate text-xs text-white/50">{detail}</span>
+      </span>
+    </>
   );
 }
 
@@ -220,7 +235,7 @@ function Layout() {
 
   const { payload } = access;
   const tenantName = payload.tenant?.name ?? 'Shikshit';
-  const sidebar = <Sidebar nav={nav} tenantName={tenantName} userName={payload.user.name} onSignOut={() => void signOut()} onSearch={() => setPaletteOpen(true)} />;
+  const sidebar = <Sidebar nav={nav} tenantName={tenantName} userName={payload.user.name} profilePath={access.access.can('stf.my_profile.view') ? MY_PROFILE_PATH : null} onSignOut={() => void signOut()} onSearch={() => setPaletteOpen(true)} />;
   return (
     <ThemeProvider {...appearanceFromBrand(payload.tenant?.brand)} initialChoice={themeChoice} onChoiceChange={saveThemeChoice}>
       <Tooltip.Provider delayDuration={300}>
