@@ -15,7 +15,7 @@ const STATUS: Record<MyChildProfile['status'], { label: string; tone: string }> 
   alumni: { label: 'Alumni', tone: 'border-info-line bg-info-bg text-info' },
 };
 
-const RELATION: Record<MyChildProfile['relation'], string> = {
+const RELATION: Record<NonNullable<MyChildProfile['relation']>, string> = {
   father: 'Father',
   mother: 'Mother',
   guardian: 'Guardian',
@@ -45,7 +45,7 @@ function ProfileCard({ p, self }: { p: MyChildProfile; self: boolean }) {
             <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">{p.name}</h2>
             <p className="text-sm text-fg-muted">
               Registration {p.registrationCode}
-              {self ? null : <> · you are listed as {RELATION[p.relation].toLowerCase()}</>}
+              {self || !p.relation ? null : <> · you are listed as {RELATION[p.relation].toLowerCase()}</>}
             </p>
           </div>
         </div>

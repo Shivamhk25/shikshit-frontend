@@ -20,7 +20,9 @@ export interface MyChildEnrollment {
   rollNumber: string | null;
 }
 
-export interface MyChildProfile extends MyChild {
+export interface MyChildProfile extends Omit<MyChild, 'relation'> {
+  /** The parent's relation to the child; null when a student reads their own profile. */
+  relation: Relation | null;
   gender: 'male' | 'female' | 'other';
   dateOfBirth: string;
   admissionDate: string | null;
