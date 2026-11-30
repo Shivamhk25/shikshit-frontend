@@ -24,9 +24,12 @@ import { YearRolloverPage } from '../features/ten/YearRolloverPage';
 import { enquiriesWithRegister, registrationsDescriptor } from '../features/adm/registrations';
 import { TransferCertificatePage } from '../features/stu/TransferCertificatePage';
 import { ControlTowerPage } from '../features/onboarding/ControlTowerPage';
+import { GoLivePage } from '../features/onboarding/GoLivePage';
 import { StudentIdentityPage } from '../features/stu/StudentIdentityPage';
 import { TransfersPage } from '../features/stu/TransfersPage';
 import { ElectivesPage } from '../features/stu/ElectivesPage';
+import { AttendanceInsightsPage } from '../features/att/AttendanceInsightsPage';
+import { CaptureAttendancePage } from '../features/att/CaptureAttendancePage';
 import { ElectiveChangesPage } from '../features/stu/ElectiveChangesPage';
 import { PausesPage } from '../features/stu/PausesPage';
 import { AlumniPage } from '../features/stu/AlumniPage';
@@ -46,6 +49,10 @@ import { RegisterPage } from '../features/fee/RegisterPage';
 import { FeeInsightsPage } from '../features/fee/FeeInsightsPage';
 import { FeeCollectionPage } from '../features/fee/FeeCollectionPage';
 import { FeeStructuresPage } from '../features/fee/FeeStructuresPage';
+import { studentAbsencesDescriptor } from '../features/att/studentAbsences';
+import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
+import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
+import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 
 function Gate() {
   const { status } = useAuth();
@@ -292,6 +299,14 @@ function Gate() {
             }
           />
           <Route
+            path="go-live"
+            element={
+              <RequirePermission path="/go-live">
+                <GoLivePage />
+              </RequirePermission>
+            }
+          />
+          <Route
             path="control-tower"
             element={
               <RequirePermission path="/control-tower">
@@ -304,6 +319,22 @@ function Gate() {
             element={
               <RequirePermission path="/student-identity">
                 <StudentIdentityPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="attendance-insights"
+            element={
+              <RequirePermission path="/attendance-insights">
+                <AttendanceInsightsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="capture-attendance"
+            element={
+              <RequirePermission path="/capture-attendance">
+                <CaptureAttendancePage />
               </RequirePermission>
             }
           />
@@ -529,6 +560,38 @@ function Gate() {
             element={
               <RequirePermission path="/payment-gateway-status">
                 <GatewayPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="student-absences"
+            element={
+              <RequirePermission path="/student-absences">
+                <ResourcePage descriptor={studentAbsencesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="attendance-registers"
+            element={
+              <RequirePermission path="/attendance-registers">
+                <ResourcePage descriptor={attendanceRegistersDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="attendance-statuses"
+            element={
+              <RequirePermission path="/attendance-statuses">
+                <ResourcePage descriptor={attendanceStatusesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="entity-configs"
+            element={
+              <RequirePermission path="/entity-configs">
+                <ResourcePage descriptor={entityConfigsDescriptor} />
               </RequirePermission>
             }
           />

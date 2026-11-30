@@ -8,6 +8,7 @@ import { defineRegistry } from '@shikshit/shared/access';
 export const registry = defineRegistry([
   { screenId: 'home', title: 'Home', parity: 'Both', web: { path: '/' }, mobile: { route: '/home' } },
   { screenId: 'onboarding', title: 'Onboarding', permission: 'onb.workspace.view', module: 'onb', parity: 'Companion', web: { path: '/onboarding' }, mobile: { route: '/imports' } },
+  { screenId: 'go_live', title: 'Go-live', permission: 'onb.golive.view', module: 'onb', parity: 'Both', web: { path: '/go-live' }, mobile: { route: '/go-live' } },
   { screenId: 'control_tower', title: 'Control tower', permission: 'onb.control_tower.view', module: 'onb', parity: 'Both', web: { path: '/control-tower' }, mobile: { route: '/control-tower' } },
   { screenId: 'rooms', title: 'Rooms', permission: 'aca.rooms.view', module: 'aca', parity: 'Companion', web: { path: '/rooms' }, mobile: { route: '/rooms' } },
   { screenId: 'academic_years', title: 'Academic years', permission: 'aca.academic_years.view', module: 'aca', parity: 'Companion', web: { path: '/academic-years' }, mobile: { route: '/academic-years' } },
@@ -38,6 +39,8 @@ export const registry = defineRegistry([
   { screenId: 'student_identity', title: 'Student identity', permission: 'stu.student_identity.view', module: 'stu', parity: 'Companion', web: { path: '/student-identity' }, mobile: { route: '/student-identity' } },
   { screenId: 'promotions', title: 'Promotions', permission: 'stu.student_promotions.view', module: 'stu', parity: 'Web-only', web: { path: '/promotions' } },
   { screenId: 'transfers', title: 'Student transfers', permission: 'stu.student_transfers.view', module: 'stu', parity: 'Companion', web: { path: '/transfers' }, mobile: { route: '/transfers' } },
+  { screenId: 'attendance_insights', title: 'Attendance insights', permission: 'att.attendance_insights.view', module: 'att', parity: 'Both', web: { path: '/attendance-insights' }, mobile: { route: '/attendance-insights' } },
+  { screenId: 'capture_attendance', title: 'Capture attendance', permission: 'att.capture_attendance.view', module: 'att', parity: 'Both', web: { path: '/capture-attendance' }, mobile: { route: '/capture-attendance' } },
   { screenId: 'student_electives', title: 'Student electives', permission: 'stu.student_electives.view', module: 'stu', parity: 'Companion', web: { path: '/student-electives' }, mobile: { route: '/student-electives' } },
   { screenId: 'student_elective_changes', title: 'Elective change requests', permission: 'stu.student_elective_approvals.view', module: 'stu', parity: 'Companion', web: { path: '/student-elective-changes' }, mobile: { route: '/student-elective-changes' } },
   { screenId: 'student_pauses', title: 'Student pauses', permission: 'stu.student_pauses.view', module: 'stu', parity: 'Companion', web: { path: '/student-pauses' }, mobile: { route: '/student-pauses' } },
@@ -64,6 +67,10 @@ export const registry = defineRegistry([
   { screenId: 'fee_schedules', title: 'Fee schedules', permission: 'fee.fee_schedules.view', module: 'fee', parity: 'Companion', web: { path: '/fee-schedules' }, mobile: { route: '/fee-schedules' } },
   { screenId: 'late_fee_rules', title: 'Late fee rules', permission: 'fee.late_fee_rules.view', module: 'fee', parity: 'Companion', web: { path: '/late-fee-rules' }, mobile: { route: '/late-fee-rules' } },
   { screenId: 'concession_types', title: 'Concession types', permission: 'fee.concession_types.view', module: 'fee', parity: 'Companion', web: { path: '/concession-types' }, mobile: { route: '/concession-types' } },
+  { screenId: 'student_absences', title: 'Student absences', permission: 'att.student_absences.view', module: 'att', parity: 'Both', web: { path: '/student-absences' }, mobile: { route: '/student-absences' } },
+  { screenId: 'attendance_registers', title: 'Attendance registers', permission: 'att.attendance_registers.view', module: 'att', parity: 'Companion', web: { path: '/attendance-registers' }, mobile: { route: '/attendance-registers' } },
+  { screenId: 'attendance_statuses', title: 'Attendance statuses', permission: 'att.attendance_statuses.view', module: 'att', parity: 'Companion', web: { path: '/attendance-statuses' }, mobile: { route: '/attendance-statuses' } },
+  { screenId: 'entity_configs', title: 'Entity configs', permission: 'ten.entity_configs.view', module: 'ten', parity: 'Web-only', web: { path: '/entity-configs' } },
   { screenId: 'approvals', title: 'Approvals', module: 'wfl', parity: 'Both', web: { path: '/approvals' }, mobile: { route: '/approvals' } },
   { screenId: 'profile', title: 'Profile', parity: 'Both', web: { path: '/profile' }, mobile: { route: '/profile' } },
 ]);

@@ -1,8 +1,8 @@
 import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
-  Palette, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, type LucideIcon,
+  Palette, Rocket, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, type LucideIcon,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -10,6 +10,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   home: Home,
   onboarding: Upload,
   control_tower: Gauge,
+  go_live: Rocket,
   rooms: DoorOpen,
   academic_years: CalendarRange,
   academic_terms: CalendarDays,
@@ -40,6 +41,8 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   student_identity: IdCard,
   transfers: ArrowRightLeft,
   student_electives: ListChecks,
+  attendance_insights: BarChart3,
+  capture_attendance: UserCheck,
   student_elective_changes: ClipboardCheck,
   student_pauses: CirclePause,
   alumni: Award,
@@ -66,6 +69,10 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   payment_declarations: MailCheck,
   payment_gateway_status: Globe,
   late_fee_rules: AlarmClock,
+  student_absences: UserX,
+  attendance_registers: ClipboardList,
+  attendance_statuses: ListChecks,
+  entity_configs: ListChecks,
   profile: UserRound,
   school: School,
 };
@@ -73,6 +80,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
 /** A line under each shortcut on the home page. */
 export const NAV_BLURBS: Record<string, string> = {
   onboarding: 'Bring your existing records in from spreadsheets.',
+  go_live: 'Check every part is ready, then sign off and go live.',
   control_tower: 'How ready each part of your data is for go-live, and who owns it.',
   rooms: 'Classrooms, labs and halls, with their capacity.',
   academic_years: 'The years your school runs, and which one is current.',
@@ -105,6 +113,8 @@ export const NAV_BLURBS: Record<string, string> = {
   student_identity: 'Find a student and see their codes, guardians and ID card.',
   transfers: 'Students leaving the school, from request to transfer certificate.',
   student_electives: 'Which subjects each student chose from the elective groups.',
+  attendance_insights: 'Attendance rate, day by day, and who is below the threshold.',
+  capture_attendance: 'Mark the attendance of a class section for a day.',
   student_elective_changes: 'Requests to swap one elective subject for another.',
   student_pauses: 'Students who are away for a while and expected back.',
   alumni: 'Former students: graduates and those who moved to another school.',
@@ -130,4 +140,8 @@ export const NAV_BLURBS: Record<string, string> = {
   payment_declarations: 'Parents who say they paid outside the counter.',
   payment_gateway_status: 'Online payments and what the gateway says.',
   late_fee_rules: 'Late fees added when a due stays unpaid.',
+  student_absences: 'Reports that a student is or was away, and whether the absence is excused.',
+  attendance_registers: 'The attendance sheet of each class section for each day.',
+  attendance_statuses: 'The marks teachers use on attendance registers, such as Present and Late.',
+  entity_configs: 'Houses, leave reasons and other lists your institute keeps.',
 };
