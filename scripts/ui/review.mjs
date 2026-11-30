@@ -64,6 +64,7 @@ const nav = [
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
   { screenId: 'transport_stops', label: 'Transport stops', order: 66 },
   { screenId: 'transport_routes', label: 'Transport routes', order: 67 },
+  { screenId: 'transport_vehicles', label: 'Transport vehicles', order: 68 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -83,6 +84,7 @@ permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
 permissions.push('trn.transport_stops.view', 'trn.transport_stops.create', 'trn.transport_stops.edit', 'trn.transport_stops.delete');
 permissions.push('trn.transport_routes.view', 'trn.transport_routes.create', 'trn.transport_routes.edit', 'trn.transport_routes.delete');
+permissions.push('trn.transport_vehicles.view', 'trn.transport_vehicles.create', 'trn.transport_vehicles.edit', 'trn.transport_vehicles.delete');
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
 const students = [
@@ -470,6 +472,7 @@ async function mockApi(page, signedIn, mfa) {
     if (transportMode === 'empty' && path.startsWith('/transport-')) return json(200, { items: [], page: { number: 1, size: 25, total: 0 } });
     if (path === '/transport-stops') return json(200, { items: [{"id":"transportStops1","code":"ST-01","name":"Laxmi Nagar Chowk","zone":"East","landmark":"Opposite the metro station","latitude":28.630567,"longitude":77.277376,"description":null,"status":"active"},{"id":"transportStops2","code":"ST-02","name":"Preet Vihar Market","zone":"East","landmark":null,"latitude":null,"longitude":null,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/transport-routes') return json(200, { items: [{"id":"transportRoutes1","code":"R-01","name":"East Delhi loop","runs":"both","origin":"Laxmi Nagar Chowk","destination":"School main gate","distanceMeters":12500,"estimatedMinutes":45,"description":null,"status":"active"},{"id":"transportRoutes2","code":"R-02","name":"Mayur Vihar express","runs":"pickup","origin":"Mayur Vihar Phase 1","destination":"School main gate","distanceMeters":8000,"estimatedMinutes":30,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/transport-vehicles') return json(200, { items: [{"id":"transportVehicles1","code":"BUS-07","registrationNumber":"DL 1P C 4521","vehicleType":"bus","make":"Tata","model":"Starbus","color":"Yellow","seatingCapacity":40,"fuelType":"cng","isOwned":true,"description":null,"status":"active"},{"id":"transportVehicles2","code":"VAN-02","registrationNumber":"DL 3C AB 1234","vehicleType":"van","make":"Force","model":"Traveller","color":null,"seatingCapacity":12,"fuelType":"diesel","isOwned":false,"description":null,"status":"under_maintenance"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
       const e = new URL(route.request().url()).searchParams.get('enquiryId');
       const items = e ? discussions.filter((d) => d.enquiryId === e) : discussions;
@@ -722,8 +725,11 @@ const screens = [
   { name: 'transport-stops-add', path: '/transport-stops', signedIn: true, ready: 'text=Laxmi Nagar Chowk', then: (p) => p.getByRole('button', { name: 'Add stop' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'transport-routes', path: '/transport-routes', signedIn: true, ready: 'text=East Delhi loop' },
   { name: 'transport-routes-add', path: '/transport-routes', signedIn: true, ready: 'text=East Delhi loop', then: (p) => p.getByRole('button', { name: 'Add route' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'transport-vehicles', path: '/transport-vehicles', signedIn: true, ready: 'text=BUS-07' },
+  { name: 'transport-vehicles-add', path: '/transport-vehicles', signedIn: true, ready: 'text=BUS-07', then: (p) => p.getByRole('button', { name: 'Add vehicle' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'transport-routes-edit', path: '/transport-routes', signedIn: true, ready: 'text=East Delhi loop', then: (p) => p.getByRole('button', { name: 'Edit East Delhi loop' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'transport-stops-empty', path: '/transport-stops', signedIn: true, transport: 'empty', ready: 'text=No transport stops yet' },
+  { name: 'transport-vehicles-error', path: '/transport-vehicles', signedIn: true, transport: 'error', ready: 'text=Try again' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
