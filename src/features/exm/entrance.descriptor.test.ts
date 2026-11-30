@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blankValues, type CrudDescriptor } from '../../crud/descriptor';
 import { registry } from '../../shell/registry';
 import { NAV_ICONS } from '../../shell/navIcons';
-import { entranceExamMappingDescriptor, entranceExamsDescriptor, mappingHref, type EntranceExam, type EntranceExamMapping } from './entrance';
+import { ageRange, entranceExamMappingDescriptor, entranceExamsDescriptor, mappingHref, type EntranceExam, type EntranceExamMapping } from './entrance';
 
 const exam: EntranceExam = {
   id: 'ee1', code: 'EEX-000001', yearId: 'y2', yearName: '2027-28', title: 'Class 6 admission test', examDate: '2027-02-14', examCentre: 'Hall 2',
@@ -10,6 +10,7 @@ const exam: EntranceExam = {
 };
 const mapping: EntranceExamMapping = {
   id: 'm1', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c6', classCode: 'VI', className: 'Class 6',
+  minAgeMonths: 42, maxAgeMonths: 53, ageOnDate: '2027-03-31',
 };
 
 const sameKeys = <T,>(d: CrudDescriptor<T>, row: T) => {
@@ -47,9 +48,23 @@ describe('entrance exam descriptors', () => {
   it('mappings send the exam and class, and a new mapping starts with the filtered exam', () => {
     const d = entranceExamMappingDescriptor;
     sameKeys(d, mapping);
-    expect(d.toInput(d.toForm(mapping))).toEqual({ entranceExamId: 'ee1', classId: 'c6' });
+    expect(d.toInput(d.toForm(mapping))).toEqual({ entranceExamId: 'ee1', classId: 'c6', minAgeMonths: 42, maxAgeMonths: 53, ageOnDate: '2027-03-31' });
+    expect(d.toForm(mapping)).toMatchObject({ minAgeMonths: '3|6', maxAgeMonths: '4|5' });
+    // Update replaces every field: an empty age is sent as null, never left out.
+    expect(d.toInput(blankValues(d.fields))).toEqual({ entranceExamId: '', classId: '', minAgeMonths: null, maxAgeMonths: null, ageOnDate: null });
+    expect(d.toInput({ ...d.toForm(mapping), minAgeMonths: '3|', maxAgeMonths: '|' })).toMatchObject({ minAgeMonths: 36, maxAgeMonths: null });
     expect(d.filters?.find((f) => f.key === 'entranceExamId')?.prefill).toBe(true);
     expect(d.label(mapping)).toBe('Class 6 for Class 6 admission test');
+  });
+
+  it('the Age column reads as years and months on the date, or Any age', () => {
+    const age = (m: Partial<EntranceExamMapping>) => entranceExamMappingDescriptor.columns.find((c) => c.key === 'age')?.render?.({ ...mapping, ...m });
+    expect(age({})).toBe('3 y 6 m – 4 y 5 m on 31 Mar 2027');
+    expect(age({ minAgeMonths: null, maxAgeMonths: null, ageOnDate: null })).toBe('Any age');
+    expect(age({ maxAgeMonths: null })).toBe('At least 3 y 6 m on 31 Mar 2027');
+    expect(age({ minAgeMonths: null, maxAgeMonths: 48 })).toBe('At most 4 y on 31 Mar 2027');
+    expect(age({ minAgeMonths: 0, maxAgeMonths: 11 })).toBe('0 m – 11 m on 31 Mar 2027');
+    expect(ageRange({ minAgeMonths: 36, maxAgeMonths: 36, ageOnDate: null })).toBe('3 y – 3 y');
   });
 
   it('are registered with the server ids; the mapping is web only', () => {

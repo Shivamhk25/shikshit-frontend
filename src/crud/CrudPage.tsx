@@ -8,6 +8,7 @@ import { useAccessState } from '../shell/AccessProvider';
 import { ApiError, type CrudClient } from './client';
 import { SearchPicker, type PickerOption } from './SearchPicker';
 import { blankValues, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type RowAction } from './descriptor';
+import { joinYearsMonths, yearsMonthsErrors, yearsMonthsParts } from './yearsMonths';
 
 const PAGE_SIZE = 25;
 
@@ -62,8 +63,35 @@ function describeRemote(client: OptionsClient, f: FieldDef, id: string, row?: Re
     .catch(() => null);
 }
 
+/** An age as two small number fields, Years and Months, under one legend; the value is "years|months". */
+function YearsMonthsControl({ field, value, error, onChange }: { field: FieldDef; value: string | number | boolean; error?: string; onChange: (v: string) => void }) {
+  const id = useId();
+  const [years, months] = yearsMonthsParts(value);
+  const note = error ? `${id}-e` : field.hint ? `${id}-h` : undefined;
+  const part = { type: 'number', inputMode: 'numeric', step: 1, min: 0, 'aria-invalid': error ? true : undefined, 'aria-describedby': note } as const;
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1.5 text-sm font-medium text-fg">{field.required ? `${field.label} *` : field.label}</legend>
+      <div className="grid grid-cols-2 gap-3">
+        <Input label="Years" {...part} max={field.max === undefined ? undefined : Math.floor(field.max / 12)} value={years} onChange={(e) => onChange(joinYearsMonths(e.target.value, months))} />
+        <Input label="Months" {...part} max={11} value={months} onChange={(e) => onChange(joinYearsMonths(years, e.target.value))} />
+      </div>
+      {error ? (
+        <p id={`${id}-e`} className="text-sm text-danger">
+          {error}
+        </p>
+      ) : field.hint ? (
+        <p id={`${id}-h`} className="text-sm text-fg-muted">
+          {field.hint}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
+
 export function FieldControl({ field, value, error, onChange, options }: { field: FieldDef; value: string | number | boolean; error?: string; onChange: (v: string | number | boolean) => void; options?: { value: string; label: string }[] }) {
   const id = useId();
+  if (field.kind === 'yearsMonths') return <YearsMonthsControl field={field} value={value} error={error} onChange={onChange} />;
   if (field.kind === 'checkbox') {
     return (
       <label className="flex items-center gap-2 text-sm text-fg">
@@ -273,6 +301,13 @@ export function CrudPage<T extends { id: string }>({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    // An age that cannot be turned into whole months is never sent (the server would only see a wrong number).
+    const local = yearsMonthsErrors(d.fields, values);
+    if (Object.keys(local).length > 0) {
+      setFieldErrors(local);
+      setFormError('');
+      return;
+    }
     setSaving(true);
     setFieldErrors({});
     setFormError('');
