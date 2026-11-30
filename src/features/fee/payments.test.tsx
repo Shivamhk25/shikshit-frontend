@@ -71,6 +71,7 @@ function mount(permissions: string[]) {
       const items = upi ? PAYMENTS.slice(0, 1) : PAYMENTS;
       return json(200, { items, page: { number: 1, size: 25, total: items.length }, totalAmount: upi ? 50000 : 1234500, currency: 'INR' });
     }
+    if (p === '/payments/p2/receipt.pdf') return new Response(new Blob(['%PDF-1.4']), { status: 200, headers: { 'Content-Type': 'application/pdf' } });
     if (p === '/payments/p2')
       return json(200, { id: 'p2', number: 'RCT-2026-000002', studentName: 'Ravi Kumar', registrationCode: 'R-2', className: 'Class 5', sectionName: 'A', scheduleName: 'Term 1', yearName: '2026-27', method: 'upi', paidOn: '2026-04-04', reference: 'UPI-9', note: null, collectedBy: 'Asha', amount: 50000, lines: [{ kind: 'fee', label: 'Tuition fee', amount: 50000 }] });
     return json(404, {});
@@ -98,9 +99,11 @@ describe('PaymentsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Open receipt RCT-2026-000002' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Tuition fee');
-    // no fee.fee_collection.view: no PDF button, and no counter-only next-student button
-    expect(screen.queryByRole('button', { name: /PDF/ })).not.toBeInTheDocument();
+    // no fee.fee_collection.view: no counter-only next-student button, but the PDF comes from the payment
     expect(screen.queryByRole('button', { name: 'Next student' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /PDF/ }));
+    await waitFor(() => expect(calls).toContain('/payments/p2/receipt.pdf'));
+    expect(calls.some((c) => c.startsWith('/fee-collection/receipts/'))).toBe(false);
   });
   it('does not ask the server for an impossible date range', async () => {
     const calls = mount(['fee.payments.view', 'fee.fee_collection.view']);

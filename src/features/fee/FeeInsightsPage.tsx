@@ -120,7 +120,7 @@ export function FeeInsightsPage() {
 
   return (
     <section className="space-y-6">
-      <PageHeader title="Fee insights" description={dash ? `${dash.yearName}${classId ? ` · ${classes.find((c) => c.id === classId)?.name ?? ''}` : ''}. Late fees are counted as penalty, not as billed.` : 'Billed, collected and outstanding fees.'} />
+      <PageHeader title="Fee insights" description={dash ? `${dash.yearName}${classId ? ` · ${classes.find((c) => c.id === classId)?.name ?? ''}` : ''}. Late fees paid are counted as penalty, not as billed; outstanding includes late fees accrued today.` : 'Billed, collected and outstanding fees.'} />
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <select aria-label="Academic year" className={CONTROL} value={yearId} onChange={(e) => setYearId(e.target.value)}>
           <option value="">Current year</option>
@@ -159,7 +159,7 @@ export function FeeInsightsPage() {
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key figures">
             <Kpi label="Net billed" value={formatPaise(f.net)} hint={`${formatPaise(f.billed)} billed less ${formatPaise(f.concession)} concessions`} />
             <Kpi label="Collected" value={formatPaise(f.collected)} hint={`${formatBp(dash.efficiencyBp)} of net billed`} />
-            <Kpi label="Outstanding" value={formatPaise(f.outstanding)} />
+            <Kpi label="Outstanding" value={formatPaise(f.outstanding)} hint={f.lateFeeDue ? `Includes ${formatPaise(f.lateFeeDue)} of late fees accrued` : undefined} />
             <Kpi label="Late fees paid" value={formatPaise(dash.penalty)} hint={dash.refunded ? `${formatPaise(dash.refunded)} refunded this year` : 'No refunds this year'} />
           </ul>
           <SliceTable title="By fee schedule" rows={dash.bySchedule} link={canRegister ? (s) => `/student-fee-collection-registers?scheduleId=${s.id}${classId ? `&classId=${classId}` : ''}` : undefined} />

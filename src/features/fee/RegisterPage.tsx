@@ -19,6 +19,7 @@ const COLUMNS: { label: string; sort?: string; money?: boolean }[] = [
   { label: 'Billed', sort: 'billed', money: true },
   { label: 'Concession', money: true },
   { label: 'Paid', sort: 'paid', money: true },
+  { label: 'Late fee', money: true },
   { label: 'Due', sort: 'due', money: true },
   { label: 'Status' },
 ];
@@ -89,7 +90,7 @@ export function RegisterPage() {
     <section className="space-y-4">
       <PageHeader
         title="Fee collection register"
-        description={data ? `${data.scheduleName}, ${data.yearName} · due ${data.dueDate} · ${data.totals.students} ${data.totals.students === 1 ? 'student' : 'students'}` : 'What every student was billed, paid and still owes for a fee schedule. Late fees are not included.'}
+        description={data ? `${data.scheduleName}, ${data.yearName} · due ${data.dueDate} · ${data.totals.students} ${data.totals.students === 1 ? 'student' : 'students'}` : 'What every student was billed, paid and still owes for a fee schedule, with late fees accrued today.'}
       />
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <select aria-label="Fee schedule" className={CONTROL} value={scheduleId} onChange={pick(setScheduleId)}>
@@ -180,6 +181,7 @@ export function RegisterPage() {
                   <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{formatPaise(r.billed)}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums text-fg-muted">{r.concession ? formatPaise(r.concession) : '—'}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{formatPaise(r.paid)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums text-fg-muted">{r.lateFee ? formatPaise(r.lateFee) : '—'}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-right font-medium tabular-nums text-fg">{formatPaise(r.due)}</td>
                   <td className={cx('whitespace-nowrap px-5 py-3 font-medium', TONE[r.status])}>{STATUS_LABEL[r.status]}</td>
                 </tr>
@@ -194,6 +196,7 @@ export function RegisterPage() {
                   <td className="px-5 py-3 text-right tabular-nums">{formatPaise(data.totals.billed)}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{formatPaise(data.totals.concession)}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{formatPaise(data.totals.paid)}</td>
+                  <td className="px-5 py-3 text-right tabular-nums">{formatPaise(data.totals.lateFee)}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{formatPaise(data.totals.due)}</td>
                   <td />
                 </tr>

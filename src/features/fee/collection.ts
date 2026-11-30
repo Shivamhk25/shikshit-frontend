@@ -105,16 +105,19 @@ export function createCollectionApi(session: Session) {
     return (await res.json()) as T;
   };
   const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
+  const pdfAt = async (path: string): Promise<Blob> => {
+    const res = await session.fetch(`${API_BASE}${path}`);
+    if (!res.ok) throw new CollectionError('refused', {}, res.status === 422 ? 'The PDF cannot show some of the text. Print the receipt from this page instead.' : 'The PDF could not be made.');
+    return res.blob();
+  };
   return {
     roster: (scheduleId: string, classId: string, sectionId: string) => call<{ items: RosterStudent[] }>('GET', `/fee-collection/roster?${q({ scheduleId, classId, sectionId })}`).then((r) => r.items),
     dues: (scheduleId: string, studentId: string, paidOn: string) => call<FeeDues>('GET', `/fee-collection/dues?${q({ scheduleId, studentId, paidOn })}`),
     /** The same key must be sent again when retrying the same payment, so it is never taken twice. */
     pay: (key: string, p: PaymentInput) => call<FeeReceipt>('POST', '/fee-collection/payments', p, { 'Idempotency-Key': key }),
-    receiptPdf: async (id: string): Promise<Blob> => {
-      const res = await session.fetch(`${API_BASE}/fee-collection/receipts/${encodeURIComponent(id)}/receipt.pdf`);
-      if (!res.ok) throw new CollectionError('refused', {}, res.status === 422 ? 'The PDF cannot show some of the text. Print the receipt from this page instead.' : 'The PDF could not be made.');
-      return res.blob();
-    },
+    receiptPdf: (id: string): Promise<Blob> => pdfAt(`/fee-collection/receipts/${encodeURIComponent(id)}/receipt.pdf`),
+    /** The same PDF for people who see payments but not the counter. */
+    paymentPdf: (id: string): Promise<Blob> => pdfAt(`/payments/${encodeURIComponent(id)}/receipt.pdf`),
     options: async (endpoint: string) => (await call<{ items: Record<string, string>[] }>('GET', `${endpoint}?page=1&pageSize=200`)).items,
   };
 }

@@ -30,7 +30,6 @@ export function PaymentsPage() {
   const collection = useMemo(() => createCollectionApi(session), [session]);
   const access = useAccessState();
   const canView = access.phase === 'ready' && access.access.can('fee.payments.view');
-  const canPdf = access.phase === 'ready' && access.access.can('fee.fee_collection.view');
   const canRefund = access.phase === 'ready' && access.access.can('fee.payment_refunds.create');
 
   const [rows, setRows] = useState<Payment[]>([]);
@@ -90,7 +89,7 @@ export function PaymentsPage() {
   const pdf = async () => {
     if (!detail) return;
     try {
-      const url = URL.createObjectURL(await collection.receiptPdf(detail.id));
+      const url = URL.createObjectURL(await collection.paymentPdf(detail.id));
       const a = document.createElement('a');
       a.href = url;
       a.download = `receipt-${detail.number}.pdf`;
@@ -249,7 +248,7 @@ export function PaymentsPage() {
 
       {detail ? (
         <Sheet open onClose={() => setDetail(null)} title="Payment" description={`${formatPaise(detail.amount)} on ${detail.paidOn}`}>
-          <Receipt r={detail} onPdf={canPdf ? () => void pdf() : undefined} />
+          <Receipt r={detail} onPdf={() => void pdf()} />
           {canRefund ? (
             <RefundForm
               paymentId={detailId}

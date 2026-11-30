@@ -28,6 +28,8 @@ export interface RegisterRow {
   concession: number;
   net: number;
   paid: number;
+  /** Late fees accrued today and not yet paid; part of due. */
+  lateFee: number;
   due: number;
   status: RegisterStatus;
 }
@@ -35,7 +37,7 @@ export interface RegisterRow {
 export interface RegisterPage {
   items: RegisterRow[];
   page: { total: number };
-  totals: { students: number; billed: number; concession: number; net: number; paid: number; due: number };
+  totals: { students: number; billed: number; concession: number; net: number; paid: number; lateFee: number; due: number };
   scheduleName: string;
   dueDate: string;
   yearName: string;
@@ -66,6 +68,8 @@ export interface Figures {
   concession: number;
   net: number;
   collected: number;
+  /** Late fees accrued today and not yet paid; part of outstanding. */
+  lateFeeDue: number;
   outstanding: number;
 }
 

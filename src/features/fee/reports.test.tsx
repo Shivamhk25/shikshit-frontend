@@ -19,12 +19,12 @@ describe('fee report helpers', () => {
     expect(buildRegisterQuery({ scheduleId: 's1', classId: '', status: 'unpaid', search: ' Ra ', sort: '-due', page: 2 })).toBe('scheduleId=s1&page=2&pageSize=50&status=unpaid&sort=-due&q=Ra');
     expect(formatBp(4636)).toBe('46.4%');
     expect(monthName('2026-04')).toMatch(/Apr.*2026/);
-    expect(sliceBp({ billed: 0, concession: 0, net: 0, collected: 0, outstanding: 0 })).toBe(0);
-    expect(sliceBp({ billed: 3, concession: 0, net: 3, collected: 1, outstanding: 2 })).toBe(3333);
+    expect(sliceBp({ billed: 0, concession: 0, net: 0, collected: 0, lateFeeDue: 0, outstanding: 0 })).toBe(0);
+    expect(sliceBp({ billed: 3, concession: 0, net: 3, collected: 1, lateFeeDue: 0, outstanding: 2 })).toBe(3333);
   });
 });
 
-const FIG = { billed: 1330000, concession: 25000, net: 1305000, collected: 605000, outstanding: 700000 };
+const FIG = { billed: 1330000, concession: 25000, net: 1305000, collected: 605000, lateFeeDue: 7500, outstanding: 707500 };
 
 function mount(path: string, permissions: string[]) {
   const calls: string[] = [];
@@ -45,11 +45,11 @@ function mount(path: string, permissions: string[]) {
     if (p === '/fee-collection-register') {
       const unpaid = url.searchParams.get('status') === 'unpaid';
       const rows = [
-        { studentId: 's1', studentName: 'Asha Rao', registrationCode: 'R-1', className: 'Class 5', sectionName: 'A', rollNumber: '1', billed: 750000, concession: 0, net: 750000, paid: 300000, due: 450000, status: 'partial' },
-        { studentId: 's3', studentName: 'Kabir', registrationCode: 'R-3', className: 'Class 5', sectionName: 'B', rollNumber: '3', billed: 250000, concession: 0, net: 250000, paid: 0, due: 250000, status: 'unpaid' },
+        { studentId: 's1', studentName: 'Asha Rao', registrationCode: 'R-1', className: 'Class 5', sectionName: 'A', rollNumber: '1', billed: 750000, concession: 0, net: 750000, paid: 300000, lateFee: 0, due: 450000, status: 'partial' },
+        { studentId: 's3', studentName: 'Kabir', registrationCode: 'R-3', className: 'Class 5', sectionName: 'B', rollNumber: '3', billed: 250000, concession: 0, net: 250000, paid: 0, lateFee: 5000, due: 255000, status: 'unpaid' },
       ];
       const items = unpaid ? rows.slice(1) : rows;
-      return json(200, { items, page: { total: items.length }, totals: unpaid ? { students: 1, billed: 250000, concession: 0, net: 250000, paid: 0, due: 250000 } : { students: 3, ...FIG, paid: 605000, due: 900000 }, scheduleName: 'Term 1', dueDate: '2026-04-10', yearName: '2026-27', currency: 'INR' });
+      return json(200, { items, page: { total: items.length }, totals: unpaid ? { students: 1, billed: 250000, concession: 0, net: 250000, paid: 0, lateFee: 5000, due: 255000 } : { students: 3, ...FIG, paid: 605000, lateFee: 7500, due: 907500 }, scheduleName: 'Term 1', dueDate: '2026-04-10', yearName: '2026-27', currency: 'INR' });
     }
     if (p === '/fee-insights/dashboard')
       return json(200, { yearId: 'y1', yearName: '2026-27', figures: FIG, penalty: 5000, refunded: 20000, efficiencyBp: 4636, currency: 'INR', byClass: [{ id: 'c5', name: 'Class 5', dueDate: null, figures: FIG }], bySchedule: [{ id: 'sc1', name: 'Term 1', dueDate: '2026-04-10', figures: FIG }] });
@@ -70,7 +70,12 @@ describe('RegisterPage', () => {
     const user = userEvent.setup();
     await screen.findByText('Kabir');
     const foot = screen.getByRole('rowheader', { name: 'Total (3)' }).closest('tr')!;
-    expect(within(foot).getByText('₹9,000')).toBeInTheDocument();
+    expect(within(foot).getByText('₹9,075')).toBeInTheDocument();
+    expect(within(foot).getByText('₹75')).toBeInTheDocument();
+    const kabir = screen.getByText('Kabir').closest('tr')!;
+    expect(within(kabir).getByText('₹50')).toBeInTheDocument();
+    expect(within(kabir).getByText('₹2,550')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Late fee' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Part paid' })).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Status'), 'unpaid');
     await waitFor(() => expect(screen.queryByText('Asha Rao')).not.toBeInTheDocument());
@@ -91,6 +96,8 @@ describe('FeeInsightsPage', () => {
     const figures = await screen.findByRole('list', { name: 'Key figures' });
     expect(within(figures).getByText('₹13,050')).toBeInTheDocument();
     expect(within(figures).getByText('46.4% of net billed')).toBeInTheDocument();
+    expect(within(figures).getByText('₹7,075')).toBeInTheDocument();
+    expect(within(figures).getByText('Includes ₹75 of late fees accrued')).toBeInTheDocument();
     expect(within(figures).getByText('₹50')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Term 1' })).toHaveAttribute('href', '/student-fee-collection-registers?scheduleId=sc1');
     expect(screen.getByText('₹6,100')).toBeInTheDocument();
