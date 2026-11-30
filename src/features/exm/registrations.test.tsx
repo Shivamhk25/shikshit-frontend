@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createWebSession } from '../../shell/web-session';
 import { ShellApp } from '../../shell/ShellApp';
 import { entranceRegistrationsDescriptor as d } from './registrations';
-import { batchMessage, refusals } from './registerBatch';
+import { batchMessage, closedReason, refusals, refusedById } from './registerBatch';
 
 const perms = (actions: string[], extra: string[] = []) => [...actions.map((a) => `exm.entrance_exam_registrations.${a}`), ...extra];
 const MANAGER = perms(['view', 'create', 'edit', 'delete']);
@@ -19,11 +19,16 @@ const cand = (n: number, o: Record<string, unknown> = {}) => ({
 const candidates = [cand(1, { applicantName: 'Diya Singh' }), cand(2, { applicantName: 'Kabir Iyer', status: 'withdrawn', withdrawnAt: '2026-12-03T10:00:00Z' })];
 const exams = [{ id: 'ee1', code: 'EEX-000001', yearId: 'y2', title: 'Class 6 admission test', examDate: '2027-02-14' }];
 const applicants = [
-  { id: 'r5', applicationNumber: 'REG-000045', fullName: 'Asha Rao', className: 'Class 6' },
-  { id: 'r6', applicationNumber: 'REG-000046', fullName: 'Ravi Kumar', className: 'Class 6' },
+  { id: 'r5', applicationNumber: 'REG-000045', fullName: 'Asha Rao', className: 'Class 6', status: 'submitted' },
+  { id: 'r6', applicationNumber: 'REG-000046', fullName: 'Ravi Kumar', className: 'Class 6', status: 'accepted' },
+  // Withdrawn from the exam (candidate c2) while the application stays open: may be registered again (A-35 c).
+  { id: 'r2', applicationNumber: 'REG-000042', fullName: 'Kabir Iyer', className: 'Class 6', status: 'under_review' },
+  // Closed applications: listed, never selectable (A-35 b).
+  { id: 'r7', applicationNumber: 'REG-000047', fullName: 'Meera Das', className: 'Class 6', status: 'rejected' },
+  { id: 'r8', applicationNumber: 'REG-000048', fullName: 'Tara Bose', className: 'Class 6', status: 'withdrawn' },
 ];
 
-type Opts = { listStatus?: number; empty?: boolean; refuse?: { field: string; message: string }[]; batch?: { created: number; alreadyRegistered: number } };
+type Opts = { listStatus?: number; empty?: boolean; refuse?: { field: string; message: string }[]; batch?: { created: number; reRegistered: number; alreadyRegistered: number } };
 
 /** A fake of the contract: session, /me/access with the given permissions, the candidates, exams and applicants. Records every call. */
 function mount(permissions: string[], opts: Opts = {}) {
@@ -46,7 +51,7 @@ function mount(permissions: string[], opts: Opts = {}) {
     if (method === 'POST' && path.endsWith('/withdraw')) return json(200, { ...candidates[0], status: 'withdrawn', withdrawnAt: '2026-12-05T10:00:00Z' });
     if (method === 'POST' && path === '/entrance-exam-registrations') {
       if (opts.refuse) return json(400, { code: 'validation', errors: opts.refuse });
-      return json(200, { items: [], ...(opts.batch ?? { created: 1, alreadyRegistered: 0 }) });
+      return json(200, { items: [], ...(opts.batch ?? { created: 1, reRegistered: 0, alreadyRegistered: 0 }) });
     }
     if (path === '/entrance-exam-registrations') {
       if (opts.listStatus) return json(opts.listStatus, { code: 'forbidden', detail: 'You do not have access to this.' });
@@ -92,7 +97,7 @@ describe('entrance exam registrations', () => {
     expect(lists(calls)).toHaveLength(0);
   });
 
-  it('shows the server’s refusal (a Teacher gets 403) with a retry', async () => {
+  it('shows the server’s refusal (403, for example a class-section grant) with a retry', async () => {
     mount(perms(['view']), { listStatus: 403 });
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('You do not have access to this.');
@@ -113,7 +118,7 @@ describe('entrance exam registrations', () => {
   });
 
   it('a manager registers several applicants for one exam in one batch and hears what was added', async () => {
-    const calls = mount(MANAGER, { batch: { created: 1, alreadyRegistered: 1 } });
+    const calls = mount(MANAGER, { batch: { created: 1, reRegistered: 0, alreadyRegistered: 1 } });
     await screen.findByText('Diya Singh');
     expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
@@ -130,7 +135,7 @@ describe('entrance exam registrations', () => {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Register 2 applicants' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Register applicants' })).not.toBeInTheDocument());
     expect(calls.find((c) => c.method === 'POST' && c.path === '/entrance-exam-registrations')?.body).toEqual({ entranceExamId: 'ee1', studentRegistrationIds: ['r5', 'r6'] });
-    expect(screen.getByRole('status')).toHaveTextContent('1 applicant registered. 1 was already registered.');
+    expect(screen.getByRole('status')).toHaveTextContent('1 applicant newly registered, 0 registered again with their roll number, 1 already registered.');
     await waitFor(() => expect(lists(calls).length).toBeGreaterThan(before));
   });
 
@@ -160,19 +165,77 @@ describe('entrance exam registrations', () => {
     expect(calls.some((c) => c.method === 'POST' && c.path === '/entrance-exam-registrations')).toBe(false);
   });
 
-  it('withdraws a registered candidate after a red confirm that says it cannot be undone; withdrawn rows offer nothing', async () => {
+  it('withdraws a registered candidate after a red confirm that says they can be registered again with the same roll; withdrawn rows offer no Withdraw', async () => {
     const calls = mount(MANAGER);
     await screen.findByText('Diya Singh');
     expect(screen.queryByRole('button', { name: 'Withdraw REG-000042 · Kabir Iyer' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Withdraw REG-000041 · Diya Singh' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Withdraw this candidate?' });
-    expect(dialog).toHaveTextContent('This cannot be undone');
-    expect(dialog).toHaveTextContent('roll 1');
+    expect(dialog).not.toHaveTextContent(/cannot be undone/i);
+    expect(dialog).toHaveTextContent('They can be registered for this exam again later and will keep roll 1');
     const confirm = within(dialog).getByRole('button', { name: 'Withdraw' });
     expect(confirm.className).toContain('bg-danger');
     await userEvent.click(confirm);
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/entrance-exam-registrations/c1/withdraw')).toBe(true));
     expect(await screen.findByRole('status')).toHaveTextContent('Diya Singh was withdrawn.');
+  });
+
+  it('lists rejected and withdrawn applications as not selectable, with the reason, and never sends them', async () => {
+    const calls = mount(MANAGER);
+    await userEvent.click(await screen.findByRole('button', { name: 'Register applicants' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Register applicants' });
+    await userEvent.selectOptions(within(sheet).getByLabelText('Entrance exam *'), await within(sheet).findByRole('option', { name: /EEX-000001/ }));
+    const rejected = await within(sheet).findByRole('checkbox', { name: 'REG-000047 · Meera Das · Class 6' });
+    const withdrawn = within(sheet).getByRole('checkbox', { name: 'REG-000048 · Tara Bose · Class 6' });
+    expect(rejected).toBeDisabled();
+    expect(rejected).toHaveAccessibleDescription('Application rejected, cannot be registered');
+    expect(withdrawn).toBeDisabled();
+    expect(withdrawn).toHaveAccessibleDescription('Application withdrawn, cannot be registered');
+    expect(within(sheet).getByRole('checkbox', { name: /Asha Rao/ })).toBeEnabled();
+    await userEvent.click(rejected);
+    await userEvent.click(within(sheet).getByRole('checkbox', { name: /Asha Rao/ }));
+    expect(within(sheet).getByText('1 chosen')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Register' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/entrance-exam-registrations')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/entrance-exam-registrations')?.body).toEqual({ entranceExamId: 'ee1', studentRegistrationIds: ['r5'] });
+  });
+
+  it('shows a closed-application refusal against the right applicant when the server still sends one', async () => {
+    mount(MANAGER, { refuse: [{ field: 'studentRegistrationIds[0]', message: 'This application was rejected and cannot be registered for an exam.' }] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Register applicants' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Register applicants' });
+    await userEvent.selectOptions(within(sheet).getByLabelText('Entrance exam *'), await within(sheet).findByRole('option', { name: /EEX-000001/ }));
+    await userEvent.click(await within(sheet).findByRole('checkbox', { name: /Ravi Kumar/ }));
+    await userEvent.click(within(sheet).getByRole('checkbox', { name: /Asha Rao/ }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Register 2 applicants' }));
+    const alert = await within(sheet).findByRole('alert');
+    expect(alert).toHaveTextContent('REG-000046 · Ravi Kumar · Class 6: This application was rejected and cannot be registered for an exam.');
+    expect(alert).not.toHaveTextContent('Asha Rao');
+    expect(within(sheet).getByRole('button', { name: 'Remove REG-000046 · Ravi Kumar · Class 6 (refused)' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Remove REG-000045 · Asha Rao · Class 6' })).toBeInTheDocument();
+  });
+
+  it('a candidate withdrawn from the exam can be chosen again, and the result counts new, registered again and already registered', async () => {
+    const calls = mount(MANAGER, { batch: { created: 1, reRegistered: 1, alreadyRegistered: 2 } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Register applicants' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Register applicants' });
+    await userEvent.selectOptions(within(sheet).getByLabelText('Entrance exam *'), await within(sheet).findByRole('option', { name: /EEX-000001/ }));
+    expect(within(sheet).getByText(/A withdrawn candidate chosen again keeps their roll number\./)).toBeInTheDocument();
+    const kabir = await within(sheet).findByRole('checkbox', { name: 'REG-000042 · Kabir Iyer · Class 6' });
+    expect(kabir).toBeEnabled();
+    await userEvent.click(kabir);
+    await userEvent.click(within(sheet).getByRole('checkbox', { name: /Asha Rao/ }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Register 2 applicants' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Register applicants' })).not.toBeInTheDocument());
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/entrance-exam-registrations')?.body).toEqual({ entranceExamId: 'ee1', studentRegistrationIds: ['r2', 'r5'] });
+    expect(screen.getByRole('status')).toHaveTextContent('1 applicant newly registered, 1 registered again with their roll number, 2 already registered.');
+  });
+
+  it('is permission-driven: any role holding the permissions (the default Teacher too, A-35 a) gets Register and Withdraw', async () => {
+    mount(perms(['view', 'create', 'edit'], ['stu.students.view']));
+    await screen.findByText('Diya Singh');
+    expect(screen.getByRole('button', { name: 'Register applicants' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Withdraw REG-000041 · Diya Singh' })).toBeInTheDocument();
   });
 
   it('a user who may register but not withdraw sees no Withdraw button', async () => {
@@ -184,15 +247,22 @@ describe('entrance exam registrations', () => {
 });
 
 describe('entrance exam registrations helpers', () => {
-  it('words the batch result', () => {
-    expect(batchMessage(3, 0)).toBe('3 applicants registered.');
-    expect(batchMessage(1, 2)).toBe('1 applicant registered. 2 were already registered.');
-    expect(batchMessage(0, 1)).toBe('No new applicants registered. 1 was already registered.');
+  it('words the batch result with all three counts', () => {
+    expect(batchMessage(3, 0, 0)).toBe('3 applicants newly registered, 0 registered again with their roll number, 0 already registered.');
+    expect(batchMessage(1, 2, 4)).toBe('1 applicant newly registered, 2 registered again with their roll number, 4 already registered.');
+    expect(batchMessage(0, 0, 1)).toBe('0 applicants newly registered, 0 registered again with their roll number, 1 already registered.');
+  });
+
+  it('closes only rejected and withdrawn applications', () => {
+    expect(closedReason('rejected')).toBe('Application rejected');
+    expect(closedReason('withdrawn')).toBe('Application withdrawn');
+    for (const open of ['submitted', 'under_review', 'accepted', undefined, null]) expect(closedReason(open)).toBeUndefined();
   });
 
   it('puts names back on refusals by their place in the request, and keeps other messages as they are', () => {
     const chosen = [{ id: 'a', label: 'REG-1 · A' }, { id: 'b', label: 'REG-2 · B' }];
     expect(refusals({ 'studentRegistrationIds[1]': 'Withdrawn earlier.', entranceExamId: 'Not found.' }, chosen)).toEqual(['REG-2 · B: Withdrawn earlier.', 'Not found.']);
+    expect(refusedById({ 'studentRegistrationIds[1]': 'Rejected.', 'studentRegistrationIds[9]': 'x', entranceExamId: 'Not found.' }, chosen)).toEqual({ b: 'Rejected.' });
   });
 
   it('describes a list that is never edited in place', () => {

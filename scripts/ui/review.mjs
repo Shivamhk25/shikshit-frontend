@@ -747,6 +747,7 @@ const screens = [
   { name: 'entrance-exam-mapping-add', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7', then: (p) => p.getByRole('button', { name: 'Add class mapping' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entrance-exam-registrations', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma' },
   { name: 'entrance-exam-registrations-add', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma', then: (p) => p.getByRole('button', { name: 'Register applicants' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'entrance-exam-registrations-pick', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma', then: async (p) => { await p.getByRole('button', { name: 'Register applicants' }).click(); await p.getByLabel('Entrance exam *').selectOption('ee1'); await p.waitForSelector('text=Application rejected, cannot be registered'); } },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [

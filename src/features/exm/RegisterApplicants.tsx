@@ -4,7 +4,7 @@ import { Button } from '../../design-system';
 import { ApiError } from '../../crud/client';
 import type { CreateContext } from '../../crud/descriptor';
 import { formatDate } from '../aca/structure';
-import { MAX_BATCH, batchMessage, refusals, type Applicant } from './registerBatch';
+import { MAX_BATCH, batchMessage, closedReason, refusals, refusedById, type Applicant } from './registerBatch';
 
 interface ExamOption {
   id: string;
@@ -20,6 +20,8 @@ const applicantLabel = (r: Record<string, unknown>) => `${String(r.applicationNu
 /**
  * The "Register applicants" sheet: one entrance exam, then any number of admission applicants found by search (only
  * those who applied for the exam's academic year are offered), sent as one batch. The server registers all or none.
+ * Rejected and withdrawn applications are listed but cannot be chosen (A-35 b). A candidate withdrawn from this exam
+ * can be chosen again and keeps their roll number (A-35 c).
  */
 export function RegisterApplicants({ optionsClient, done, close }: CreateContext) {
   const id = useId();
@@ -31,8 +33,9 @@ export function RegisterApplicants({ optionsClient, done, close }: CreateContext
   const [searching, setSearching] = useState<'idle' | 'loading' | 'error'>('idle');
   const [chosen, setChosen] = useState<Applicant[]>([]);
   const [error, setError] = useState('');
-  /** Applicants the server refused, by name; nobody was registered. */
+  /** The server's refusals, as lines with the applicant's name and by applicant id; nobody was registered. */
   const [refused, setRefused] = useState<string[]>([]);
+  const [refusedIds, setRefusedIds] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const seq = useRef(0);
   const clientRef = useRef(optionsClient);
@@ -61,7 +64,7 @@ export function RegisterApplicants({ optionsClient, done, close }: CreateContext
         .list({ page: 1, pageSize: 20, sort: 'applicationNumber', q: q.trim() || undefined, filters: { yearId } })
         .then((r) => {
           if (n !== seq.current) return;
-          setResults(r.items.map((row) => ({ id: row.id, label: applicantLabel(row) })));
+          setResults(r.items.map((row) => ({ id: row.id, label: applicantLabel(row), closed: closedReason(row.status) })));
           setSearching('idle');
         })
         .catch(() => n === seq.current && setSearching('error'));
@@ -72,22 +75,27 @@ export function RegisterApplicants({ optionsClient, done, close }: CreateContext
   const isChosen = (a: Applicant) => chosen.some((c) => c.id === a.id);
   const toggle = (a: Applicant) => {
     setError('');
+    if (a.closed && !isChosen(a)) return;
     setChosen((prev) => (prev.some((c) => c.id === a.id) ? prev.filter((c) => c.id !== a.id) : prev.length >= MAX_BATCH ? prev : [...prev, a]));
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setRefused([]);
+    setRefusedIds({});
     if (!examId) return setError('Choose an entrance exam.');
     if (chosen.length === 0) return setError('Choose at least one applicant.');
     setSaving(true);
     setError('');
     try {
       const body = { entranceExamId: examId, studentRegistrationIds: chosen.map((c) => c.id) };
-      const r = (await optionsClient('/entrance-exam-registrations').create(body as never)) as unknown as { created: number; alreadyRegistered: number };
-      done(batchMessage(r.created, r.alreadyRegistered));
+      const r = (await optionsClient('/entrance-exam-registrations').create(body as never)) as unknown as { created: number; reRegistered: number; alreadyRegistered: number };
+      done(batchMessage(r.created, r.reRegistered, r.alreadyRegistered));
     } catch (err) {
-      if (err instanceof ApiError && Object.keys(err.fields).length > 0) setRefused(refusals(err.fields, chosen));
+      if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
+        setRefused(refusals(err.fields, chosen));
+        setRefusedIds(refusedById(err.fields, chosen));
+      }
       else setError(err instanceof ApiError ? err.message : 'Something went wrong.');
     } finally {
       setSaving(false);
@@ -117,7 +125,7 @@ export function RegisterApplicants({ optionsClient, done, close }: CreateContext
         ) : exams?.length === 0 ? (
           <p className="text-sm text-fg-muted">Add an entrance exam first, under Entrance exams.</p>
         ) : (
-          <p className="text-sm text-fg-muted">Each new candidate gets the exam’s next roll number.</p>
+          <p className="text-sm text-fg-muted">Each new candidate gets the exam’s next roll number. A withdrawn candidate chosen again keeps their roll number.</p>
         )}
       </div>
 
@@ -139,11 +147,23 @@ export function RegisterApplicants({ optionsClient, done, close }: CreateContext
             ) : (
               <ul className="divide-y divide-line-subtle">
                 {results.map((a) => (
-                  <li key={a.id}>
-                    <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm text-fg hover:bg-subtle">
-                      <input type="checkbox" className="size-4 accent-accent" checked={isChosen(a)} disabled={!isChosen(a) && chosen.length >= MAX_BATCH} onChange={() => toggle(a)} />
+                  <li key={a.id} className={a.closed ? 'pb-2' : undefined}>
+                    <label className={`flex min-h-11 items-center gap-3 px-3 py-2 text-sm ${a.closed ? 'cursor-not-allowed text-fg-muted' : 'cursor-pointer text-fg hover:bg-subtle'}`}>
+                      <input
+                        type="checkbox"
+                        className="size-4 shrink-0 accent-accent"
+                        checked={isChosen(a)}
+                        disabled={Boolean(a.closed) || (!isChosen(a) && chosen.length >= MAX_BATCH)}
+                        aria-describedby={a.closed ? `${id}-closed-${a.id}` : undefined}
+                        onChange={() => toggle(a)}
+                      />
                       <span className="min-w-0 break-words">{a.label}</span>
                     </label>
+                    {a.closed ? (
+                      <p id={`${id}-closed-${a.id}`} className="-mt-1 pl-10 pr-3 text-xs text-fg-muted">
+                        {a.closed}, cannot be registered
+                      </p>
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -160,9 +180,10 @@ export function RegisterApplicants({ optionsClient, done, close }: CreateContext
         {chosen.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
             {chosen.map((a) => (
-              <li key={a.id} className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-subtle py-0.5 pl-3 pr-1 text-xs text-fg">
+              <li key={a.id} className={`inline-flex max-w-full items-center gap-1 rounded-full border py-0.5 pl-3 pr-1 text-xs ${refusedIds[a.id] ? 'border-danger-line bg-danger-bg text-danger' : 'border-line bg-subtle text-fg'}`}>
                 <span className="truncate">{a.label}</span>
-                <button type="button" onClick={() => toggle(a)} aria-label={`Remove ${a.label}`} className="flex size-7 shrink-0 items-center justify-center rounded-full text-fg-subtle hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-ring">
+                {refusedIds[a.id] ? <span className="shrink-0 font-medium">Refused</span> : null}
+                <button type="button" onClick={() => toggle(a)} aria-label={`Remove ${a.label}${refusedIds[a.id] ? ' (refused)' : ''}`} className="flex size-7 shrink-0 items-center justify-center rounded-full text-fg-subtle hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-ring">
                   <X aria-hidden="true" className="size-3.5" />
                 </button>
               </li>

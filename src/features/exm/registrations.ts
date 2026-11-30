@@ -7,8 +7,9 @@ import { RegisterApplicants } from './RegisterApplicants';
 /**
  * EXM-09 Entrance exam registrations: admission applicants (ADM-06 registrations) registered as candidates for an
  * entrance exam, each with a roll number the server gives per exam. Candidates are added in a batch ("Register
- * applicants") and only ever change by being withdrawn, which is final. Attendance, marks and the result come with
- * ATT-02 and EXM-04.
+ * applicants") and only ever change by being withdrawn; a withdrawn candidate may be registered again through the same
+ * batch and keeps the roll number (A-35 c). Access is by permission only: the default Teacher role holds these
+ * permissions for the whole school (A-35 a). Attendance, marks and the result come with ATT-02 and EXM-04.
  */
 
 export type CandidateStatus = 'registered' | 'withdrawn';
@@ -20,7 +21,7 @@ export interface EntranceCandidate {
   entranceExamCode: string;
   entranceExamTitle: string;
   examDate: string;
-  /** Per exam, from 1; never reused, also after a withdrawal. */
+  /** Per exam, from 1; never reused or reassigned, also after a withdrawal and a new registration. */
   rollNumber: number;
   studentRegistrationId: string;
   /** The admission registration's number, REG-000045. */
@@ -97,7 +98,7 @@ export const entranceRegistrationsDescriptor: CrudDescriptor<EntranceCandidate> 
       endpoint: (r) => `${ENDPOINT}/${encodeURIComponent(r.id)}/withdraw`,
       confirm: (r) => ({
         title: 'Withdraw this candidate?',
-        body: `${r.applicantName} (roll ${r.rollNumber}) will be withdrawn from ${r.entranceExamTitle}. This cannot be undone: the applicant cannot be registered for this exam again, and roll ${r.rollNumber} is not given to anyone else.`,
+        body: `${r.applicantName} (roll ${r.rollNumber}) will be withdrawn from ${r.entranceExamTitle}. They can be registered for this exam again later and will keep roll ${r.rollNumber}, which is not given to anyone else.`,
       }),
       success: (res) => `${String(res.applicantName ?? 'The candidate')} was withdrawn.`,
     },
