@@ -67,6 +67,7 @@ const nav = [
   { screenId: 'examinations', label: 'Examinations', order: 53 },
   { screenId: 'entrance_exams', label: 'Entrance exams', order: 53 },
   { screenId: 'entrance_exam_mapping', label: 'Entrance exam mapping', order: 53 },
+  { screenId: 'entrance_exam_registrations', label: 'Entrance exam registrations', order: 53 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -84,7 +85,7 @@ permissions.push('att.student_absences.view', 'att.student_absences.create', 'at
 permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
 permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
-permissions.push(...['examination_types', 'grade_scales', 'examinations', 'entrance_exams', 'entrance_exam_mapping'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `exm.${r}.${a}`)));
+permissions.push(...['examination_types', 'grade_scales', 'examinations', 'entrance_exams', 'entrance_exam_mapping', 'entrance_exam_registrations'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `exm.${r}.${a}`)));
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
 const students = [
@@ -471,6 +472,11 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/grade-scales') return json(200, { items: [{ id: 'gs1', code: 'CBSE9', name: 'Nine-point scale', description: null, bandCount: 3, status: 'active' }, { id: 'gs2', code: 'PRI', name: 'Primary descriptive', description: null, bandCount: 0, status: 'inactive' }], page: { number: 1, size: 25, total: 2 } });
     if (path === '/grade-scale-bands') return json(200, { items: [{ id: 'b1', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'A1', minPercent: 9100, maxPercent: 10000, gradePoint: 10, color: '#2E7D32', remarks: 'Outstanding' }, { id: 'b2', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'A2', minPercent: 8100, maxPercent: 9050, gradePoint: 9, color: null, remarks: null }, { id: 'b3', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'B1', minPercent: 7100, maxPercent: 8050, gradePoint: 8, color: null, remarks: null }], page: { number: 1, size: 25, total: 3 } });
     if (path === '/entrance-exams') return json(200, { items: [{ id: 'ee1', code: 'EEX-000001', yearId: 'y2', yearName: '2027-28', title: 'Class 6 admission test', examDate: '2027-02-14', examCentre: 'Main block, Hall 2', startTime: '10:00', endTime: '11:30', maxMarks: 100, passingMarks: 40, instructions: 'Bring a pencil and the admit card.', classCount: 2, createdAt: '', updatedAt: '' }, { id: 'ee2', code: 'EEX-000002', yearId: 'y2', yearName: '2027-28', title: 'Class 9 scholarship test', examDate: '2027-02-21', examCentre: null, startTime: '09:00', endTime: '10:00', maxMarks: 50, passingMarks: 20, instructions: null, classCount: 0, createdAt: '', updatedAt: '' }], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/entrance-exam-registrations') {
+      const cand = (n, o) => ({ id: `eer${n}`, entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', examDate: '2027-02-14', rollNumber: n, studentRegistrationId: `r${n}`, applicationNumber: `REG-00004${n}`, applicantName: 'Diya Singh', classId: 'c6', className: 'Class 6', status: 'registered', withdrawnAt: null, createdAt: '2026-12-01T09:00:00Z', updatedAt: '2026-12-01T09:00:00Z', ...o });
+      const items = [cand(1, {}), cand(2, { applicantName: 'Kabir Iyer', status: 'withdrawn', withdrawnAt: '2026-12-03T09:00:00Z' }), cand(3, { applicantName: 'Aarav Sharma', className: 'Class 7', classId: 'c7' })];
+      return json(200, { items, page: { number: 1, size: 25, total: items.length } });
+    }
     if (path === '/entrance-exam-mappings') {
       const e = new URL(route.request().url()).searchParams.get('entranceExamId');
       const all = [{ id: 'em1', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c6', classCode: 'VI', className: 'Class 6', createdAt: '', updatedAt: '' }, { id: 'em2', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c7', classCode: 'VII', className: 'Class 7', createdAt: '', updatedAt: '' }];
@@ -739,6 +745,8 @@ const screens = [
   { name: 'entrance-exams-add', path: '/entrance-exams', signedIn: true, ready: 'text=Class 6 admission test', then: (p) => p.getByRole('button', { name: 'Add entrance exam' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entrance-exam-mapping', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7' },
   { name: 'entrance-exam-mapping-add', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7', then: (p) => p.getByRole('button', { name: 'Add class mapping' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'entrance-exam-registrations', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma' },
+  { name: 'entrance-exam-registrations-add', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma', then: (p) => p.getByRole('button', { name: 'Register applicants' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [

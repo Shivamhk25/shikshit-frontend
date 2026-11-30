@@ -17,6 +17,7 @@ const STATUS_TONE: Record<string, string> = {
   completed: 'border-info-line bg-info-bg text-info',
   paused: 'border-warning-line bg-warning-bg text-warning',
   withdrawn: 'border-warning-line bg-warning-bg text-warning',
+  registered: 'border-success-line bg-success-bg text-success',
   new: 'border-info-line bg-info-bg text-info',
   contacted: 'border-warning-line bg-warning-bg text-warning',
   visit_scheduled: 'border-warning-line bg-warning-bg text-warning',
@@ -171,8 +172,8 @@ export function CrudPage<T extends { id: string }>({
   const [urlParams] = useSearchParams();
   const can = (code: string) => access.phase === 'ready' && access.access.can(code);
   const canCreate = can(d.permissions.create);
-  const canEdit = can(d.permissions.edit);
-  const canDelete = can(d.permissions.delete);
+  const canEdit = !d.fixedRows && can(d.permissions.edit);
+  const canDelete = !d.fixedRows && can(d.permissions.delete);
 
   const [rows, setRows] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
@@ -193,6 +194,8 @@ export function CrudPage<T extends { id: string }>({
   const [deleting, setDeleting] = useState<T | null>(null);
   const [notice, setNotice] = useState('');
   const [acting, setActing] = useState<{ action: RowAction<T>; row: T } | null>(null);
+  const [viewing, setViewing] = useState<T | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
   // A link from another screen (for example the admissions dashboard) can open the list already filtered: ?status=new.
   const [filterValues, setFilterValues] = useState<Record<string, string>>(() => {
     return Object.fromEntries((d.filters ?? []).flatMap((f) => (urlParams.get(f.key) ? [[f.key, urlParams.get(f.key) as string]] : [])));
@@ -254,7 +257,21 @@ export function CrudPage<T extends { id: string }>({
     void load();
   }, [load]);
 
+  const finishCustom = useCallback(
+    (msg: string) => {
+      setCustomOpen(false);
+      setNotice(msg);
+      toast.success(msg);
+      void load();
+    },
+    [load],
+  );
+
   const openCreate = () => {
+    if (d.customCreate) {
+      setCustomOpen(true);
+      return;
+    }
     const fieldKeys = new Set(d.fields.map((f) => f.key));
     const prefill = Object.fromEntries((d.filters ?? []).filter((f) => f.prefill && fieldKeys.has(f.key) && filterValues[f.key]).map((f) => [f.key, filterValues[f.key]]));
     setValues({ ...blankValues(d.fields), ...prefill });
@@ -355,7 +372,7 @@ export function CrudPage<T extends { id: string }>({
           canCreate ? (
             <Button onClick={openCreate}>
               <Plus aria-hidden="true" className="size-4" />
-              Add {d.singular}
+              {d.customCreate?.label ?? `Add ${d.singular}`}
             </Button>
           ) : null
         }
@@ -422,7 +439,7 @@ export function CrudPage<T extends { id: string }>({
                   <td colSpan={cols.length + (showActions ? 1 : 0)} className="px-5 py-16 text-center text-fg-muted">
                     <Inbox aria-hidden="true" className="mx-auto mb-3 size-6 text-fg-subtle" />
                     {query || filtered ? (query ? `No ${plural} match “${query}”.` : `No ${plural} match these filters.`) : `No ${plural} yet.`}
-                    {!query && !filtered && canCreate ? ` Use “Add ${d.singular}” to create the first one.` : ''}
+                    {!query && !filtered && canCreate ? ` Use “${d.customCreate?.label ?? `Add ${d.singular}`}” to create the first one.` : ''}
                   </td>
                 </tr>
               ) : null}
@@ -437,7 +454,11 @@ export function CrudPage<T extends { id: string }>({
                 <tr key={row.id} className="border-b border-line-subtle transition-colors last:border-0 hover:bg-canvas">
                   {cols.map((c, i) => (
                     <td key={c.key} className={i === 0 ? 'whitespace-nowrap px-5 py-3.5 font-medium text-fg' : 'px-5 py-3.5 text-fg-muted'}>
-                      {c.key === 'status' ? (
+                      {i === 0 && d.detail ? (
+                        <button type="button" className="rounded-sm text-left font-medium text-accent-fg underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle" onClick={() => setViewing(row)} aria-label={`View ${d.label(row)}`}>
+                          {c.render ? c.render(row) : String((row as Record<string, unknown>)[c.key] ?? '—')}
+                        </button>
+                      ) : c.key === 'status' ? (
                         <StatusBadge value={String((row as Record<string, unknown>).status ?? '')} label={c.render ? c.render(row) : undefined} />
                       ) : c.render ? (
                         c.render(row)
@@ -462,7 +483,9 @@ export function CrudPage<T extends { id: string }>({
                         })}
                       {rowActions
                         .filter((a) => !a.visible || a.visible(row))
-                        .map((a) => (
+                        .map((a) => {
+                          const Icon = a.icon ?? FilePlus;
+                          return (
                           <Button
                             key={a.key}
                             size="sm"
@@ -473,10 +496,11 @@ export function CrudPage<T extends { id: string }>({
                             }}
                             aria-label={`${a.label} ${d.label(row)}`}
                           >
-                            <FilePlus aria-hidden="true" className="size-3.5" />
+                            <Icon aria-hidden="true" className="size-3.5" />
                             {a.label}
                           </Button>
-                        ))}
+                          );
+                        })}
                       {canEdit ? (
                         <Button size="sm" variant="ghost" onClick={() => openEdit(row)} aria-label={`Edit ${d.label(row)}`}>
                           <Pencil aria-hidden="true" className="size-3.5" />
@@ -555,6 +579,25 @@ export function CrudPage<T extends { id: string }>({
         </Sheet>
       ) : null}
 
+      {viewing && d.detail ? (
+        <Sheet open title={d.label(viewing)} onClose={() => setViewing(null)}>
+          <dl className="divide-y divide-line-subtle text-sm">
+            {d.detail(viewing).map((item) => (
+              <div key={item.label} className="grid grid-cols-[9rem_1fr] gap-3 py-2.5">
+                <dt className="text-fg-muted">{item.label}</dt>
+                <dd className="text-fg">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Sheet>
+      ) : null}
+
+      {customOpen && d.customCreate && optionsClient ? (
+        <Sheet open title={d.customCreate.label} onClose={() => setCustomOpen(false)}>
+          {d.customCreate.render({ optionsClient, done: finishCustom, close: () => setCustomOpen(false) })}
+        </Sheet>
+      ) : null}
+
       {acting ? (
         <ConfirmDialog open title={acting.action.confirm(acting.row).title} onClose={() => setActing(null)}>
           <p className="text-sm text-fg-muted">{acting.action.confirm(acting.row).body}</p>
@@ -564,7 +607,7 @@ export function CrudPage<T extends { id: string }>({
             </p>
           ) : null}
           <div className="mt-5 flex gap-2">
-            <Button loading={saving} onClick={() => void runAction()}>
+            <Button variant={acting.action.destructive ? 'destructive' : 'primary'} loading={saving} onClick={() => void runAction()}>
               {acting.action.label}
             </Button>
             <Button variant="secondary" onClick={() => setActing(null)}>

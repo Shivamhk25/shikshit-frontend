@@ -78,6 +78,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   examinations: FilePenLine,
   entrance_exams: ClipboardList,
   entrance_exam_mapping: GitMerge,
+  entrance_exam_registrations: Users,
   profile: UserRound,
   school: School,
 };
@@ -154,4 +155,5 @@ export const NAV_BLURBS: Record<string, string> = {
   examinations: 'Each paper: class, subject, date, time and marks.',
   entrance_exams: 'Exams applicants sit before admission: date, time, centre and marks.',
   entrance_exam_mapping: 'The classes each entrance exam is for.',
+  entrance_exam_registrations: 'Applicants registered for each entrance exam, with their roll numbers.',
 };
