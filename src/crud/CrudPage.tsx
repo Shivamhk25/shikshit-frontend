@@ -7,7 +7,7 @@ import { Button, Card, ConfirmDialog, Input, PageHeader, Pill, Sheet, type PillT
 import { useAccessState } from '../shell/AccessProvider';
 import { ApiError, type CrudClient } from './client';
 import { SearchPicker, type PickerOption } from './SearchPicker';
-import { blankValues, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type RowAction } from './descriptor';
+import { blankValues, distinctOptions, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type RowAction } from './descriptor';
 
 const PAGE_SIZE = 25;
 
@@ -218,7 +218,7 @@ export function CrudPage<T extends { id: string }>({
       if (!src || src.search || remote[f.key]) return;
       optionsClient(src.endpoint)
         .list({ page: 1, pageSize: 200, sort: undefined })
-        .then((r) => setRemote((prev) => ({ ...prev, [f.key]: r.items.map((row) => ({ value: String(row[src.value]), label: String(row[src.label]) })) })))
+        .then((r) => setRemote((prev) => ({ ...prev, [f.key]: r.items.map((row) => toOption(f, row)) })))
         .catch(() => setRemote((prev) => ({ ...prev, [f.key]: [] })));
     });
   }, [editing, optionsClient, d.fields, remote]);
@@ -231,7 +231,7 @@ export function CrudPage<T extends { id: string }>({
       if (!src) return;
       optionsClient(src.endpoint)
         .list({ page: 1, pageSize: 200, sort: undefined })
-        .then((r) => setFilterOptions((prev) => ({ ...prev, [f.key]: r.items.map((row) => ({ value: String(row[src.value]), label: String(row[src.label]) })) })))
+        .then((r) => setFilterOptions((prev) => ({ ...prev, [f.key]: distinctOptions(r.items, src.value, src.label) })))
         .catch(() => setFilterOptions((prev) => ({ ...prev, [f.key]: [] })));
     });
   }, [optionsClient, d.filters]);
@@ -294,8 +294,13 @@ export function CrudPage<T extends { id: string }>({
       setEditing(null);
       await load();
     } catch (err) {
-      if (err instanceof ApiError && Object.keys(err.fields).length > 0) setFieldErrors(err.fields);
-      else setFormError(err instanceof ApiError ? err.message : 'Something went wrong.');
+      if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
+        setFieldErrors(err.fields);
+        // A message for a field the form does not show (hidden, or not on this form) is said below the form instead.
+        const shown = new Set(d.fields.filter((f) => !f.visible || f.visible(values)).map((f) => f.key));
+        const rest = Object.entries(err.fields).filter(([k]) => !shown.has(k)).map(([, m]) => m);
+        if (rest.length > 0) setFormError(rest.join(' '));
+      } else setFormError(err instanceof ApiError ? err.message : 'Something went wrong.');
     } finally {
       setSaving(false);
     }
@@ -530,7 +535,7 @@ export function CrudPage<T extends { id: string }>({
         <Sheet open title={editing.mode === 'create' ? `Add ${d.singular}` : `Edit ${d.singular}`} onClose={close}>
           <form onSubmit={(e) => void submit(e)} className="flex flex-1 flex-col gap-4" noValidate>
             {editing.mode === 'edit' && d.editExtra ? d.editExtra(editing.row as T, { setValue: (key, value) => setValues((prev) => ({ ...prev, [key]: value })) }) : null}
-            {d.fields.map((f) =>
+            {d.fields.filter((f) => !f.visible || f.visible(values)).map((f) =>
               f.remote?.search && optionsClient ? (
                 <SearchPicker
                   key={f.key}

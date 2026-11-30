@@ -1,4 +1,6 @@
-import type { CrudDescriptor, FormValues } from '../../crud/descriptor';
+import { createElement, Fragment } from 'react';
+import type { CrudDescriptor, FieldDef, FormValues } from '../../crud/descriptor';
+import { Pill } from '../../design-system';
 import { formatPaise, fromHundredths, toHundredths } from './money';
 
 export interface TransportFee {
@@ -11,8 +13,15 @@ export interface TransportFee {
   currency: string;
   billingFrequency: string;
   appliesTo: 'all' | 'new_students' | 'existing_students' | 'transport_users' | 'route' | 'stop' | 'chosen_students';
-  /** The route or stop name (route and stop only). */
+  /** The route or stop name (route and stop only). With the transport module, the linked route's or stop's name, or the old text of a rate not linked yet. */
   appliesToRef?: string | null;
+  /** With the transport module (A-32): the route or stop the rate points at. */
+  routeId?: string | null;
+  routeCode?: string | null;
+  routeName?: string | null;
+  stopId?: string | null;
+  stopCode?: string | null;
+  stopName?: string | null;
   /** The chosen students' codes, comma-separated (chosen_students only). */
   studentCodes?: string | null;
   effectiveFrom: string;
@@ -44,9 +53,16 @@ export const APPLIES_TO = [
   { value: 'chosen_students', label: 'Chosen students' },
 ];
 
-/** "One route: North loop", "Chosen students (3)". */
-export function appliesToText(r: Pick<TransportFee, 'appliesTo' | 'appliesToRef' | 'studentCodes'>): string {
+type AppliesTo = Pick<TransportFee, 'appliesTo' | 'appliesToRef' | 'studentCodes' | 'routeId' | 'routeCode' | 'routeName' | 'stopId' | 'stopCode' | 'stopName'>;
+
+/** A route or stop rate that names its route or stop in text only (from before the transport module had them). */
+export const isUnlinked = (r: AppliesTo) => (r.appliesTo === 'route' && !r.routeId) || (r.appliesTo === 'stop' && !r.stopId);
+
+/** "One route: North loop (R-04)" for a linked rate, "One route: North loop" for text, "Chosen students (3)". */
+export function appliesToText(r: AppliesTo): string {
   const base = label(APPLIES_TO, r.appliesTo);
+  const linked = r.appliesTo === 'route' ? [r.routeName, r.routeCode] : r.appliesTo === 'stop' ? [r.stopName, r.stopCode] : [];
+  if (linked[0]) return `${base}: ${linked[0]}${linked[1] ? ` (${linked[1]})` : ''}`;
   if ((r.appliesTo === 'route' || r.appliesTo === 'stop') && r.appliesToRef) return `${base}: ${r.appliesToRef}`;
   if (r.appliesTo === 'chosen_students' && r.studentCodes) return `${base} (${r.studentCodes.split(',').length})`;
   return base;
@@ -115,3 +131,45 @@ export const transportFeesDescriptor: CrudDescriptor<TransportFee> = {
     status: text(v.status) || 'active',
   }),
 };
+
+const ROUTE_HINT = 'A route a rate uses cannot be deleted while the rate points at it.';
+
+/**
+ * Transport fees when the institute has the transport module (A-32): a route rate picks a route and a stop rate a stop
+ * from Transport instead of typing a name, the list says which rates are still named in text only, and a filter finds
+ * them. Without the module the screen is exactly `transportFeesDescriptor`.
+ */
+export function transportFeesDescriptorFor(trn: boolean): CrudDescriptor<TransportFee> {
+  const d = transportFeesDescriptor;
+  if (!trn) return d;
+  const pickers: FieldDef[] = [
+    { key: 'routeId', label: 'Route', kind: 'select', required: true, hint: ROUTE_HINT, visible: (v) => v.appliesTo === 'route', remote: { endpoint: '/transport-routes', value: 'id', label: 'name', detail: 'code' } },
+    { key: 'stopId', label: 'Stop', kind: 'select', required: true, hint: 'Type part of the stop name or code. A stop a rate uses cannot be deleted while the rate points at it.', visible: (v) => v.appliesTo === 'stop', remote: { endpoint: '/transport-stops', value: 'id', label: 'name', detail: 'code', search: true, currentLabel: 'stopName' } },
+  ];
+  return {
+    ...d,
+    columns: d.columns.map((c) =>
+      c.key === 'appliesTo'
+        ? { ...c, cell: (r) => (isUnlinked(r) ? createElement(Fragment, null, appliesToText(r), ' ', createElement(Pill, { tone: 'warning', children: 'Not linked' })) : appliesToText(r)) }
+        : c,
+    ),
+    filters: [...(d.filters ?? []), { key: 'unlinked', label: 'Not linked to a route or stop', kind: 'toggle' }],
+    fields: d.fields.flatMap((f) => (f.key === 'appliesToRef' ? pickers : [f])),
+    // A rate named before Transport had its routes: say what it was called, so the right route or stop can be picked.
+    editExtra: (r) =>
+      isUnlinked(r) && r.appliesToRef
+        ? createElement('p', { className: 'rounded-md border border-warning-line bg-warning-bg px-3 py-2 text-sm text-fg' }, `This rate names “${r.appliesToRef}” in text. Choose the ${r.appliesTo} it means.`)
+        : null,
+    toForm: (r) => {
+      const form = d.toForm(r);
+      delete form.appliesToRef;
+      return { ...form, routeId: r.routeId ?? '', stopId: r.stopId ?? '' };
+    },
+    // The server takes the route or stop by id now; the typed name is not sent.
+    toInput: (v) => {
+      const input = d.toInput(v);
+      delete input.appliesToRef;
+      return { ...input, routeId: v.appliesTo === 'route' ? orNull(v.routeId) : null, stopId: v.appliesTo === 'stop' ? orNull(v.stopId) : null };
+    },
+  };
+}

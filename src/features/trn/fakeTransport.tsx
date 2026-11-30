@@ -29,7 +29,8 @@ export type Refusal = (call: Call) => { status: number; body: unknown } | undefi
 /**
  * Test helper: mounts the shell against a fake of the transport contract (/me/access and the list, create, replace
  * and delete endpoints of each transport resource). `data` maps an endpoint ("/transport-stops") to its rows. Like the
- * server, a switched-off trn module answers 404. `refuse` can answer a request with an error instead.
+ * server, a switched-off trn module answers 404 (except /transport-fees, a fee resource). `refuse` can answer a request with
+ * an error instead.
  */
 export function mountTransport(at: string, permissions: string[], data: Record<string, { id: string }[]>, modules = ['trn'], refuse?: Refusal) {
   const calls: Call[] = [];
@@ -44,7 +45,8 @@ export function mountTransport(at: string, permissions: string[], data: Record<s
     if (path === '/me/access')
       return json(200, { user: { id: 'u1', name: 'Asha', tier: 'tenant' }, tenant: { id: 't1', name: 'School', brand: { primary: '#2F5BFF' }, modules }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'x', navigation: NAV }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     const base = Object.keys(data).find((k) => path === k || path.startsWith(`${k}/`));
-    if (!base || !modules.includes('trn')) return json(404, { code: 'not_found' });
+    // Transport fee rates belong to the fee module and answer whether or not trn is on.
+    if (!base || (!modules.includes('trn') && base !== '/transport-fees')) return json(404, { code: 'not_found' });
     const refused = refuse?.({ method, path, query: url.search, body });
     if (refused) return json(refused.status, refused.body);
     const rows = data[base];

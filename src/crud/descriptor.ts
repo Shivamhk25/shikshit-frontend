@@ -24,9 +24,11 @@ export interface FieldDef {
   /** For `number`: the step (0.5 for half credits). */
   step?: number;
   /** For `select`: load the options from another resource's list endpoint instead of listing them here. */
-  remote?: { endpoint: string; value: string; label: string; /** Too many to load whole: the person searches instead (students, guardians). */ search?: boolean; /** A second field shown in brackets after the label, to tell two people with the same name apart. */ detail?: string; /** Searches shorter than this (but not empty) are not sent; the server refuses them. */ minChars?: number; /** The key on the edited row that holds the label of the current value, for lookups that have no single-record endpoint. */ currentLabel?: string };
+  remote?: { endpoint: string; value: string; label: string; /** Too many to load whole: the person searches instead (students, guardians). */ search?: boolean; /** A second field shown in brackets after the label, to tell two people (or two routes) with the same name apart. */ detail?: string; /** Searches shorter than this (but not empty) are not sent; the server refuses them. */ minChars?: number; /** The key on the edited row that holds the label of the current value, for lookups that have no single-record endpoint. */ currentLabel?: string };
   /** The starting value of a new item. A function is called each time the form opens (for "now"). */
   defaultValue?: string | number | boolean | (() => string);
+  /** Show the field only while this holds for the form's current values (a route picker only for a route rate). */
+  visible?: (values: FormValues) => boolean;
 }
 
 export interface ColumnDef<T> {
@@ -72,7 +74,7 @@ export interface FilterDef {
   label: string;
   kind: 'select' | 'toggle';
   options?: { value: string; label: string }[];
-  /** Options loaded from another resource's list endpoint. */
+  /** Options loaded from another resource's list endpoint. Rows without a value are skipped and repeats shown once (route shifts). */
   remote?: { endpoint: string; value: string; label: string };
 }
 
@@ -113,4 +115,17 @@ export function blankValues(fields: FieldDef[]): FormValues {
   const out: FormValues = {};
   for (const f of fields) out[f.key] = (typeof f.defaultValue === 'function' ? f.defaultValue() : f.defaultValue) ?? (f.kind === 'checkbox' ? false : '');
   return out;
+}
+
+/** Filter choices from another resource's rows: rows without a value are skipped, a value seen before is not repeated. */
+export function distinctOptions(rows: Record<string, unknown>[], value: string, label: string): { value: string; label: string }[] {
+  const seen = new Set<string>();
+  return rows.flatMap((row) => {
+    const v = row[value];
+    if (v === null || v === undefined || String(v).trim() === '') return [];
+    const key = String(v).trim().toLowerCase();
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ value: String(v).trim(), label: String(row[label] ?? v).trim() }];
+  });
 }
