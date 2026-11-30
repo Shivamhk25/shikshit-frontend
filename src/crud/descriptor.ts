@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
  * search, side-sheet form, field errors, permission-aware controls, empty/error states).
  */
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'select' | 'checkbox';
+export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox';
 
 export interface FieldDef {
   key: string;
@@ -24,6 +24,8 @@ export interface FieldDef {
   remote?: { endpoint: string; value: string; label: string; /** Too many to load whole: the person searches instead (students, guardians). */ search?: boolean; /** A second field shown in brackets after the label, to tell two people with the same name apart. */ detail?: string; /** Searches shorter than this (but not empty) are not sent; the server refuses them. */ minChars?: number; /** The key on the edited row that holds the label of the current value, for lookups that have no single-record endpoint. */ currentLabel?: string };
   /** The starting value of a new item. A function is called each time the form opens (for "now"). */
   defaultValue?: string | number | boolean | (() => string);
+  /** Show the field only while another field of the form has this value (a weekday only for weekly rosters). */
+  showWhen?: { key: string; equals: string };
 }
 
 export interface ColumnDef<T> {
@@ -59,11 +61,11 @@ export interface RowLink<T> {
   href: (row: T) => string;
 }
 
-/** A filter above the table. A select sends its value as a query parameter; a toggle sends "true" when ticked. */
+/** A filter above the table. A select or date sends its value as a query parameter; a toggle sends "true" when ticked. */
 export interface FilterDef {
   key: string;
   label: string;
-  kind: 'select' | 'toggle';
+  kind: 'select' | 'toggle' | 'date';
   options?: { value: string; label: string }[];
   /** Options loaded from another resource's list endpoint. */
   remote?: { endpoint: string; value: string; label: string };
@@ -86,6 +88,8 @@ export interface CrudDescriptor<T> {
   toForm: (row: T) => FormValues;
   /** Maps form values to the request body. */
   toInput: (values: FormValues) => Record<string, unknown>;
+  /** Checks run before saving; a message per field key stops the save and nothing is sent. The server checks again. */
+  validate?: (values: FormValues) => Record<string, string>;
   /** Filters shown beside the search box; their values are sent with every list request. */
   filters?: FilterDef[];
   /** Extra buttons in each row's Actions cell. */
@@ -100,6 +104,9 @@ export interface CrudDescriptor<T> {
 }
 
 export type FormValues = Record<string, string | number | boolean>;
+
+/** Whether a field is on the form right now (see `FieldDef.showWhen`). */
+export const isShown = (f: FieldDef, values: FormValues): boolean => !f.showWhen || String(values[f.showWhen.key] ?? '') === f.showWhen.equals;
 
 /** Starting values for a new item. */
 export function blankValues(fields: FieldDef[]): FormValues {

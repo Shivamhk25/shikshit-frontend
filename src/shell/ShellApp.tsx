@@ -53,6 +53,9 @@ import { studentAbsencesDescriptor } from '../features/att/studentAbsences';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
+import { dutyTypesDescriptor } from '../features/aca/dutyTypes';
+import { dutyRostersDescriptor } from '../features/aca/dutyRosters';
+import { dutyAssignmentsDescriptor } from '../features/aca/dutyAssignments';
 
 function Gate() {
   const { status } = useAuth();
@@ -592,6 +595,30 @@ function Gate() {
             element={
               <RequirePermission path="/entity-configs">
                 <ResourcePage descriptor={entityConfigsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="duty-types"
+            element={
+              <RequirePermission path="/duty-types">
+                <ResourcePage descriptor={dutyTypesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="duty-rosters"
+            element={
+              <RequirePermission path="/duty-rosters">
+                <ResourcePage descriptor={dutyRostersDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="duty-assignments"
+            element={
+              <RequirePermission path="/duty-assignments">
+                <ResourcePage descriptor={dutyAssignmentsDescriptor} />
               </RequirePermission>
             }
           />
