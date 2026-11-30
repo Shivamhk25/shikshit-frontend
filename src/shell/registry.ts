@@ -71,6 +71,9 @@ export const registry = defineRegistry([
   { screenId: 'attendance_registers', title: 'Attendance registers', permission: 'att.attendance_registers.view', module: 'att', parity: 'Companion', web: { path: '/attendance-registers' }, mobile: { route: '/attendance-registers' } },
   { screenId: 'attendance_statuses', title: 'Attendance statuses', permission: 'att.attendance_statuses.view', module: 'att', parity: 'Companion', web: { path: '/attendance-statuses' }, mobile: { route: '/attendance-statuses' } },
   { screenId: 'entity_configs', title: 'Entity configs', permission: 'ten.entity_configs.view', module: 'ten', parity: 'Web-only', web: { path: '/entity-configs' } },
+  { screenId: 'duty_types', title: 'Duty types', permission: 'aca.duty_types.view', module: 'aca', parity: 'Companion', web: { path: '/duty-types' }, mobile: { route: '/duty-types' } },
+  { screenId: 'duty_rosters', title: 'Duty rosters', permission: 'aca.duty_rosters.view', module: 'aca', parity: 'Companion', web: { path: '/duty-rosters' }, mobile: { route: '/duty-rosters' } },
+  { screenId: 'duty_assignments', title: 'Duty assignments', permission: 'aca.duty_assignments.view', module: 'aca', parity: 'Companion', web: { path: '/duty-assignments' }, mobile: { route: '/duty-assignments' } },
   { screenId: 'approvals', title: 'Approvals', module: 'wfl', parity: 'Both', web: { path: '/approvals' }, mobile: { route: '/approvals' } },
   { screenId: 'profile', title: 'Profile', parity: 'Both', web: { path: '/profile' }, mobile: { route: '/profile' } },
 ]);

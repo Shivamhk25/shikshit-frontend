@@ -1,0 +1,54 @@
+{
+  "name": "dutyRosters", "Type": "DutyRoster", "module": "aca", "screenId": "duty_rosters", "title": "Duty rosters", "singular": "duty roster",
+  "doc": "ACA-09 Duty Rosters", "endpoint": "/duty-rosters", "permission": "aca.duty_rosters", "icon": "CalendarClock", "parity": "Companion", "mobileRoute": "/duty-rosters",
+  "blurb": "When each duty repeats: every day, on a weekday or on a day of the month.",
+  "defaultSort": "code", "searchPlaceholder": "Search by code or title", "label": "title",
+  "extra": [{ "key": "dutyTypeName", "ts": "string" }],
+  "consts": {
+    "REPEATS": [{ "value": "daily", "label": "Every day" }, { "value": "weekly", "label": "Every week" }, { "value": "monthly", "label": "Every month" }],
+    "WEEKDAYS": [
+      { "value": "monday", "label": "Monday" }, { "value": "tuesday", "label": "Tuesday" }, { "value": "wednesday", "label": "Wednesday" },
+      { "value": "thursday", "label": "Thursday" }, { "value": "friday", "label": "Friday" }, { "value": "saturday", "label": "Saturday" }, { "value": "sunday", "label": "Sunday" } ] },
+  "columns": [
+    { "key": "code", "label": "Code", "sort": "code" },
+    { "key": "title", "label": "Title", "sort": "title" },
+    { "key": "dutyTypeName", "label": "Duty", "sort": "dutyTypeName" },
+    { "key": "repeats", "label": "Repeats", "sort": "repeats", "render": "js:r.repeats === 'weekly' ? `Every ${weekdaysLabel(r.weekday)}` : r.repeats === 'monthly' ? `Day ${r.dayOfMonth ?? '—'} of each month` : 'Every day'" },
+    { "key": "fromDate", "label": "From", "sort": "fromDate" },
+    { "key": "untilDate", "label": "Until", "render": "dash" },
+    { "key": "status", "label": "Status", "render": "active" }
+  ],
+  "fields": [
+    { "key": "code", "label": "Code", "kind": "text", "required": true, "maxLength": 20, "hint": "Short and unique, for example GATE-MON." },
+    { "key": "title", "label": "Title", "kind": "text", "required": true, "maxLength": 100 },
+    { "key": "dutyTypeId", "label": "Duty", "kind": "select", "required": true, "remote": { "endpoint": "/duty-types", "value": "id", "label": "name" } },
+    { "key": "repeats", "label": "Repeats", "kind": "select", "required": true, "default": "daily", "enum": [{ "value": "daily" }, { "value": "weekly" }, { "value": "monthly" }], "optionsConst": "REPEATS" },
+    { "key": "weekday", "label": "Weekday", "kind": "select", "required": true, "nullable": true, "enum": [{ "value": "monday" }, { "value": "tuesday" }, { "value": "wednesday" }, { "value": "thursday" }, { "value": "friday" }, { "value": "saturday" }, { "value": "sunday" }], "optionsConst": "WEEKDAYS", "showWhen": { "key": "repeats", "equals": "weekly" } },
+    { "key": "dayOfMonth", "label": "Day of month", "kind": "number", "required": true, "nullable": true, "min": 1, "max": 31, "hint": "1 to 31.", "showWhen": { "key": "repeats", "equals": "monthly" } },
+    { "key": "fromDate", "label": "From", "kind": "date", "required": true },
+    { "key": "untilDate", "label": "Until", "kind": "date", "nullable": true, "hint": "Leave empty if the roster has no end date." },
+    { "key": "startTime", "label": "Starts", "kind": "time", "nullable": true, "hint": "Optional. Fill in both start and end, or leave both empty." },
+    { "key": "endTime", "label": "Ends", "kind": "time", "nullable": true },
+    { "key": "includeClosedDays", "label": "Include closed days (holidays and other days the school is closed)", "kind": "checkbox", "default": false },
+    { "key": "notes", "label": "Notes", "kind": "textarea", "nullable": true, "maxLength": 1000 },
+    { "key": "status", "label": "Status", "kind": "select", "required": true, "default": "active", "enum": [{ "value": "active" }, { "value": "inactive" }],
+      "options": [{ "value": "active", "label": "Active" }, { "value": "inactive", "label": "Inactive" }] }
+  ],
+  "rules": [
+    { "kind": "requiredWhen", "key": "weekday", "when": { "key": "repeats", "equals": "weekly" }, "message": "Choose the weekday." },
+    { "kind": "requiredWhen", "key": "dayOfMonth", "when": { "key": "repeats", "equals": "monthly" }, "message": "Enter the day of the month, 1 to 31." },
+    { "kind": "notBefore", "key": "untilDate", "than": "fromDate", "message": "Until must be on or after the from date." },
+    { "kind": "together", "keys": ["startTime", "endTime"], "message": "Fill in both start and end, or leave both empty." },
+    { "kind": "after", "key": "endTime", "than": "startTime", "message": "End after the start time." }
+  ],
+  "filters": [
+    { "key": "dutyTypeId", "label": "Duty types", "kind": "select", "remote": { "endpoint": "/duty-types", "value": "id", "label": "name" } },
+    { "key": "repeats", "label": "Repeats", "kind": "select", "options": [{ "value": "daily", "label": "Every day" }, { "value": "weekly", "label": "Every week" }, { "value": "monthly", "label": "Every month" }] },
+    { "key": "status", "label": "Status", "kind": "select", "options": [{ "value": "active", "label": "Active" }, { "value": "inactive", "label": "Inactive" }] }
+  ],
+  "review": { "order": 34, "rows": [
+    { "code": "GATE-MON", "title": "Monday gate rota", "dutyTypeId": "dutyTypes1", "dutyTypeName": "Morning gate duty", "repeats": "weekly", "weekday": "monday", "dayOfMonth": null, "fromDate": "2026-07-01", "untilDate": "2027-03-31", "startTime": "07:30", "endTime": "08:10", "includeClosedDays": false, "notes": null, "status": "active" },
+    { "code": "LUNCH-D", "title": "Daily lunch hall", "dutyTypeId": "dutyTypes2", "dutyTypeName": "Lunch hall duty", "repeats": "daily", "weekday": null, "dayOfMonth": null, "fromDate": "2026-07-01", "untilDate": null, "startTime": null, "endTime": null, "includeClosedDays": false, "notes": null, "status": "active" },
+    { "code": "FIRE-M", "title": "Fire drill check", "dutyTypeId": "dutyTypes1", "dutyTypeName": "Morning gate duty", "repeats": "monthly", "weekday": null, "dayOfMonth": 15, "fromDate": "2026-07-01", "untilDate": null, "startTime": null, "endTime": null, "includeClosedDays": false, "notes": null, "status": "inactive" }
+  ] }
+}

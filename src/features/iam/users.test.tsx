@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,7 +10,7 @@ import type { User } from './usersApi';
 const ALL = ['iam.users.view', 'iam.users.create', 'iam.users.edit'];
 
 function user(id: string, over: Partial<User> = {}): User {
-  return { id, username: id, displayName: `Person ${id}`, email: null, phone: null, status: 'active', personType: null, personId: null, mustChangePassword: false, mfaEnabled: false, failedLoginCount: 0, lockedUntil: null, lastLoginAt: null, createdAt: '2026-11-01T00:00:00Z', ...over };
+  return { id, username: id, displayName: `Person ${id}`, email: null, phone: null, status: 'active', personType: null, personId: null, staffType: null, mustChangePassword: false, mfaEnabled: false, failedLoginCount: 0, lockedUntil: null, lastLoginAt: null, createdAt: '2026-11-01T00:00:00Z', ...over };
 }
 
 /** A fake of the contract: cookie session, /me/access as user "me", and the users endpoints. */
@@ -44,9 +44,20 @@ function fakeServer(permissions: string[], initial: User[]) {
       return json(200, { items, page: { number: 1, size: 25, total: items.length } });
     }
     if (path === '/users' && method === 'POST') {
-      const u = user('new1', { username: String(body?.username), displayName: String(body?.displayName), email: (body?.email as string | null) ?? null, status: 'invited' });
+      if (body?.staffType === 'not_set') return json(400, { code: 'validation_failed', errors: [{ field: 'staffType', message: 'not_set is only for updates.' }] });
+      const u = user('new1', { username: String(body?.username), displayName: String(body?.displayName), email: (body?.email as string | null) ?? null, staffType: (body?.staffType as User['staffType']) ?? null, status: 'invited' });
       users.push(u);
       return json(201, { ...u, inviteLink: '/accept-invite?token=abc123', emailQueued: Boolean(body?.email) });
+    }
+    if (/^\/users\/[^/]+$/.test(path) && method === 'PATCH') {
+      const u = users.find((x) => path.endsWith(`/${x.id}`))!;
+      if (body?.staffType && (u.id === 'refused' || (u.personType && u.personType !== 'staff'))) return json(400, { code: 'validation_failed', errors: [{ field: 'staffType', message: 'Only a staff account has a staff type; this account is linked to a student or guardian.' }] });
+      if (body?.staffType === 'not_set') {
+        Object.assign(u, body, { staffType: null });
+        return json(200, u);
+      }
+      Object.assign(u, body);
+      return json(200, u);
     }
     if (path === '/roles') return json(200, { items: [{ id: 'r-adm', code: 'admin', name: 'Admin', description: null, isSystem: true, holderCount: 1, permissionCount: 9, updatedAt: '' }, { id: 'r-clerk', code: 'clerk', name: 'Clerk', description: 'Front office', isSystem: false, holderCount: 0, permissionCount: 2, updatedAt: '' }] });
     if (/^\/users\/[^/]+\/roles$/.test(path) && method === 'GET') return json(200, { items: [] });
@@ -152,6 +163,114 @@ describe('users page', () => {
     mount(ALL, [user('u1')]);
     await userEvent.click(within(await row('Person u1')).getByRole('button', { name: /^Reset password/ }));
     expect(await screen.findByTestId('one-time-link')).toHaveTextContent('/accept-invite?token=reset9');
+  });
+});
+
+describe('staff type', () => {
+  const patched = (calls: { method: string; path: string; body?: Record<string, unknown> }[]) => calls.find((c) => c.method === 'PATCH')?.body;
+
+  it('shows each user\'s staff type in the list, and a dash for a student or guardian account', async () => {
+    mount(ALL, [user('t1', { staffType: 'teaching' }), user('n1', { staffType: 'non_teaching' }), user('s0'), user('g1', { personType: 'guardian' })]);
+    expect(within(await row('Person t1')).getAllByText('Teaching staff').length).toBeGreaterThan(0);
+    expect(within(await row('Person n1')).getAllByText('Non-teaching staff').length).toBeGreaterThan(0);
+    expect(within(await row('Person s0')).getByText('Not set')).toBeInTheDocument();
+    expect(within(await row('Person g1')).queryByText('Not set')).not.toBeInTheDocument();
+  });
+
+  it('offers the staff type when adding a user and sends it only when chosen', async () => {
+    const server = mount(ALL, []);
+    await userEvent.click(await screen.findByRole('button', { name: /Add user/ }));
+    await userEvent.type(screen.getByLabelText(/Username/), 'gate1');
+    await userEvent.type(screen.getByLabelText(/Display name/), 'Gate Guard');
+    await userEvent.selectOptions(screen.getByLabelText('Staff type'), 'non_teaching');
+    await userEvent.click(screen.getByRole('button', { name: /Add and get invite link/ }));
+    await screen.findByTestId('one-time-link');
+    expect(server.calls.find((c) => c.method === 'POST' && c.path === '/users')?.body).toMatchObject({ username: 'gate1', staffType: 'non_teaching' });
+  });
+
+  it('lets an account without a staff type stay without one, or be given one', async () => {
+    const server = mount(ALL, [user('u1')]);
+    await userEvent.click(within(await row('Person u1')).getByRole('button', { name: /^Edit/ }));
+    expect(screen.getByRole('option', { name: 'Not set' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(patched(server.calls)).toBeDefined());
+    expect(patched(server.calls)).not.toHaveProperty('staffType');
+    await userEvent.click(within(await row('Person u1')).getByRole('button', { name: /^Edit/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Staff type'), 'teaching');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(server.calls.filter((c) => c.method === 'PATCH')).toHaveLength(2));
+    expect(server.calls.filter((c) => c.method === 'PATCH')[1].body).toMatchObject({ staffType: 'teaching' });
+  });
+
+  const optionValues = () => within(screen.getByLabelText('Staff type')).getAllByRole('option').map((o) => (o as HTMLOptionElement).value);
+
+  it('can switch a set staff type to the other one', async () => {
+    const server = mount(ALL, [user('u1', { staffType: 'teaching' })]);
+    await userEvent.click(within(await row('Person u1')).getByRole('button', { name: /^Edit/ }));
+    expect(screen.getByLabelText('Staff type')).toHaveValue('teaching');
+    await userEvent.selectOptions(screen.getByLabelText('Staff type'), 'non_teaching');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(patched(server.calls)).toMatchObject({ staffType: 'non_teaching' }));
+  });
+
+  it('offers a clearing "Not set" only when editing an account that has a staff type', async () => {
+    mount(ALL, [user('u1', { staffType: 'teaching' }), user('u2')]);
+    await userEvent.click(within(await row('Person u1')).getByRole('button', { name: /^Edit/ }));
+    expect(optionValues()).toEqual(['not_set', 'teaching', 'non_teaching']);
+    expect(screen.getByText(/Choose Not set to clear it again/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(within(await row('Person u2')).getByRole('button', { name: /^Edit/ }));
+    expect(optionValues()).toEqual(['', 'teaching', 'non_teaching']);
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Add user/ }));
+    expect(optionValues()).toEqual(['', 'teaching', 'non_teaching']);
+  });
+
+  it('sends not_set when "Not set" is chosen, and the list then shows the account as not set', async () => {
+    const server = mount(ALL, [user('u1', { staffType: 'teaching' })]);
+    await userEvent.click(within(await row('Person u1')).getByRole('button', { name: /^Edit/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Staff type'), 'not_set');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(patched(server.calls)).toMatchObject({ staffType: 'not_set' }));
+    expect(await within(await row('Person u1')).findByText('Not set')).toBeInTheDocument();
+  });
+
+  it('never sends staffType on create unless a real type is chosen, and never not_set', async () => {
+    const server = mount(ALL, []);
+    await userEvent.click(await screen.findByRole('button', { name: /Add user/ }));
+    await userEvent.type(screen.getByLabelText(/Username/), 'gate2');
+    await userEvent.type(screen.getByLabelText(/Display name/), 'Gate Two');
+    await userEvent.click(screen.getByRole('button', { name: /Add and get invite link/ }));
+    await screen.findByTestId('one-time-link');
+    expect(server.calls.find((c) => c.method === 'POST' && c.path === '/users')?.body).not.toHaveProperty('staffType');
+  });
+
+  it('sends nothing for staffType when a typed account is saved unchanged', async () => {
+    const server = mount(ALL, [user('u1', { staffType: 'teaching' })]);
+    await userEvent.click(within(await row('Person u1')).getByRole('button', { name: /^Edit/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(patched(server.calls)).toBeDefined());
+    expect(patched(server.calls)).not.toHaveProperty('staffType');
+  });
+
+  it('hides the staff type for an account linked to a student or guardian', async () => {
+    const server = mount(ALL, [user('g1', { personType: 'guardian' }), user('st1', { personType: 'student' })]);
+    for (const name of ['Person g1', 'Person st1']) {
+      await userEvent.click(within(await row(name)).getByRole('button', { name: /^Edit/ }));
+      expect(screen.getByLabelText(/Display name/)).toBeInTheDocument();
+      expect(screen.queryByLabelText('Staff type')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(server.calls.filter((c) => c.method === 'PATCH').length).toBeGreaterThan(0));
+    }
+    expect(server.calls.filter((c) => c.method === 'PATCH').every((c) => !('staffType' in (c.body ?? {})))).toBe(true);
+  });
+
+  it('shows the server\'s message under the field when it refuses the staff type', async () => {
+    mount(ALL, [user('refused')]);
+    await userEvent.click(within(await row('Person refused')).getByRole('button', { name: /^Edit/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Staff type'), 'teaching');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Only a staff account has a staff type/)).toBeInTheDocument();
   });
 });
 

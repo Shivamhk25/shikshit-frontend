@@ -8,6 +8,9 @@
 // registry.ts entry, ShellApp.tsx import + route, navIcons.ts icon + blurb, and in scripts/ui/review.mjs the menu
 // entry, permissions, a mocked list endpoint and one screen (the review runs every screen at desktop and phone width).
 // Spec fields: see scripts/screens/rooms.json. Business rules (what a field means) stay the author's to decide.
+// Optional extras (see scripts/screens/duty-rosters.json): "extra" read-only row keys for the type, a field's
+// "showWhen" { key, equals }, "rules" (src/crud/rules.ts) run before saving, filters of kind "date" or with "remote",
+// a column "render": "js:<expression of r>", and a "label" template such as "{title} on {date}".
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +38,9 @@ const tsType = (f) => {
 const opts = (list, pad) => `[\n${list.map((o) => `${pad}  { value: ${q(o.value)}, label: ${q(o.label)} },`).join('\n')}\n${pad}]`;
 
 // ---- descriptor
+// "name" reads r.name; "{a} on {b}" becomes a template of r.a and r.b.
+const labelExpr = () => (spec.label.includes('{') ? `\`${spec.label.replace(/\{(\w+)\}/g, '${r.$1}')}\`` : `r.${spec.label}`);
+const labelOf = (row) => (spec.label.includes('{') ? spec.label.replace(/\{(\w+)\}/g, (_, k) => String(row[k])) : row[spec.label]);
 function fieldLine(f) {
   const p = [`key: ${q(f.key)}`, `label: ${q(f.label)}`, `kind: ${q(f.kind)}`];
   if (f.required) p.push('required: true');
@@ -44,14 +50,19 @@ function fieldLine(f) {
   if (f.step !== undefined) p.push(`step: ${f.step}`);
   if (f.default !== undefined) p.push(`defaultValue: ${typeof f.default === 'string' ? q(f.default) : f.default}`);
   if (f.hint) p.push(`hint: ${q(f.hint)}`);
+  if (f.showWhen) p.push(`showWhen: { key: ${q(f.showWhen.key)}, equals: ${q(f.showWhen.equals)} }`);
   if (f.optionsConst) p.push(`options: ${f.optionsConst}`);
   if (f.remote) p.push(`remote: ${JSON.stringify(f.remote).replace(/"([a-zA-Z]+)":/g, '$1: ').replace(/"/g, "'").replace(/,/g, ', ')}`);
   const flat = `    { ${p.join(', ')}${f.options ? '' : ' },'}`;
   if (!f.options) return flat.length <= 150 ? flat : `    {\n${p.map((x) => `      ${x},`).join('\n')}\n    },`;
   return `    {\n${p.map((x) => `      ${x},`).join('\n')}\n      options: ${opts(f.options, '      ')},\n    },`;
 }
-const toFormExpr = (f) => (f.kind === 'number' || f.kind === 'checkbox' || !f.nullable ? `r.${f.key}` : `r.${f.key} ?? ''`);
+const toFormExpr = (f) => (f.kind === 'checkbox' || !f.nullable ? `r.${f.key}` : `r.${f.key} ?? ''`);
 function toInputExpr(f) {
+  const e = valueExpr(f);
+  return f.showWhen ? `v.${f.showWhen.key} === ${q(f.showWhen.equals)} ? ${e.includes('?') ? `(${e})` : e} : null` : e;
+}
+function valueExpr(f) {
   const v = `v.${f.key}`;
   if (f.kind === 'checkbox') return `${v} === true`;
   if (f.kind === 'number') return f.nullable ? `${v} === '' ? null : Number(${v})` : f.required ? `Number(${v})` : `Number(${v} || 0)`;
@@ -65,6 +76,7 @@ function columnLine(c) {
   if (c.render === 'dash') p.push(`render: (r) => r.${c.key} ?? '—'`);
   else if (c.render === 'active') p.push(`render: (r) => (r.${c.key} === 'active' ? 'Active' : 'Inactive')`);
   else if (c.render?.startsWith('options:')) p.push(`render: (r) => ${labelFn(c.render.slice(8))}(r.${c.key})`);
+  else if (c.render?.startsWith('js:')) p.push(`render: (r) => ${c.render.slice(3)}`);
   else if (c.render === 'yesno') p.push(`render: (r) => (r.${c.key} ? 'Yes' : 'No')`);
   else if (f?.nullable && f.kind === 'number') p.push(`render: (r) => (r.${c.key} === null ? '—' : String(r.${c.key}))`);
   return `    { ${p.join(', ')} },`;
@@ -73,21 +85,26 @@ function descriptor() {
   const perm = spec.permission;
   const out = [];
   out.push(`import type { CrudDescriptor, FormValues } from '../../crud/descriptor';`, '');
-  out.push(`export interface ${spec.Type} {`, '  id: string;', ...spec.fields.map((f) => `  ${f.key}: ${tsType(f)};`), '}', '');
+  if (spec.rules?.length) out.splice(1, 0, `import { checkRules, type Rule } from '../../crud/rules';`);
+  out.push(`export interface ${spec.Type} {`, '  id: string;', ...spec.fields.map((f) => `  ${f.key}: ${tsType(f)};`), ...(spec.extra ?? []).map((x) => `  ${x.key}: ${x.ts};`), '}', '');
   for (const [c, list] of Object.entries(consts)) out.push(`const ${c} = ${opts(list, '')};`);
-  for (const [c] of Object.entries(consts)) if (spec.columns.some((x) => x.render === `options:${c}`)) out.push(`const ${labelFn(c)} = (v: string | null) => ${c}.find((t) => t.value === v)?.label ?? '—';`);
+  for (const [c] of Object.entries(consts)) if (spec.columns.some((x) => x.render === `options:${c}` || x.render?.includes(`${labelFn(c)}(`))) out.push(`const ${labelFn(c)} = (v: string | null) => ${c}.find((t) => t.value === v)?.label ?? '—';`);
   out.push(`const text = (v: string | number | boolean | undefined) => String(v ?? '').trim();`);
   if (spec.fields.some((f) => f.nullable && f.kind !== 'number' && f.kind !== 'checkbox')) out.push(`const orNull = (v: string | number | boolean | undefined) => text(v) || null;`);
+  if (spec.rules?.length) out.push(`const rules: Rule[] = [\n${spec.rules.map((r) => `  ${JSON.stringify(r)},`).join('\n')}\n];`);
   out.push('', `/** ${spec.doc ?? spec.title}. Generated by scripts/gen_screen.mjs from scripts/screens/${spec.name}.json. */`);
   out.push(`export const ${spec.name}Descriptor: CrudDescriptor<${spec.Type}> = {`);
   out.push(`  singular: ${q(spec.singular)},`, `  title: ${q(spec.title)},`, `  endpoint: ${q(spec.endpoint)},`);
   out.push(`  permissions: { view: ${q(perm + '.view')}, create: ${q(perm + '.create')}, edit: ${q(perm + '.edit')}, delete: ${q(perm + '.delete')} },`);
-  out.push(`  defaultSort: ${q(spec.defaultSort)},`, `  searchPlaceholder: ${q(spec.searchPlaceholder)},`, `  label: (r) => r.${spec.label},`);
+  out.push(`  defaultSort: ${q(spec.defaultSort)},`, `  searchPlaceholder: ${q(spec.searchPlaceholder)},`, `  label: (r) => ${labelExpr()},`);
   out.push('  columns: [', ...spec.columns.map(columnLine), '  ],');
   out.push('  fields: [', ...spec.fields.map(fieldLine), '  ],');
   if (spec.filters?.length) {
     out.push('  filters: [');
-    for (const f of spec.filters) out.push(`    { key: ${q(f.key)}, label: ${q(f.label)}, kind: ${q(f.kind)}${f.options ? `, options: ${opts(f.options, '    ')}` : ''} },`);
+    for (const f of spec.filters) {
+      const remote = f.remote ? `, remote: { endpoint: ${q(f.remote.endpoint)}, value: ${q(f.remote.value)}, label: ${q(f.remote.label)} }` : '';
+      out.push(`    { key: ${q(f.key)}, label: ${q(f.label)}, kind: ${q(f.kind)}${f.options ? `, options: ${opts(f.options, '    ')}` : ''}${remote} },`);
+    }
     out.push('  ],');
   }
   if (spec.rowActions?.length) {
@@ -102,7 +119,9 @@ function descriptor() {
     out.push('  ],');
   }
   out.push(`  toForm: (r): FormValues => ({`, ...spec.fields.map((f) => `    ${f.key}: ${toFormExpr(f)},`), '  }),');
-  out.push(`  toInput: (v) => ({`, ...spec.fields.map((f) => `    ${f.key}: ${toInputExpr(f)},`), '  }),', '};', '');
+  out.push(`  toInput: (v) => ({`, ...spec.fields.map((f) => `    ${f.key}: ${toInputExpr(f)},`), '  }),');
+  if (spec.rules?.length) out.push('  validate: (v) => checkRules(v, rules),');
+  out.push('};', '');
   return out.join('\n');
 }
 
@@ -133,7 +152,7 @@ describe('${spec.name} descriptor', () => {
 
   it('shows every column for a row and labels it for the delete question', () => {
     for (const c of ${d}.columns) expect(String(c.render ? c.render(row) : row[c.key as keyof ${spec.Type}] ?? '')).not.toBe('undefined');
-    expect(${d}.label(row)).toBe(row.${spec.label});
+    expect(${d}.label(row)).toBe(${spec.label.includes('{') ? q(labelOf(spec.review.rows[0])) : `row.${spec.label}`});
   });
 
   it('is registered with its permission, path and icon', () => {
@@ -200,7 +219,7 @@ function wire() {
       const items = JSON.stringify(spec.review.rows.map((r, i) => ({ id: `${spec.name}${i + 1}`, ...r })));
       o = before(o, "    if (path === '/enquiry-discussions') {", `    if (path === '${spec.endpoint}') return json(200, { items: ${items}, page: { number: 1, size: 25, total: ${spec.review.rows.length} } });\n`, 'review.mjs');
     }
-    if (!o.includes(`name: '${slug}'`)) o = before(o, "  { name: 'palette'", `  { name: '${slug}', path: ${q(path)}, signedIn: true, ready: ${q('text=' + spec.review.rows[0][spec.label])} },\n  { name: '${slug}-add', path: ${q(path)}, signedIn: true, ready: ${q('text=' + spec.review.rows[0][spec.label])}, then: (p) => p.getByRole('button', { name: ${q('Add ' + spec.singular)} }).click().then(() => p.waitForSelector('role=dialog')) },\n`, 'review.mjs');
+    if (!o.includes(`name: '${slug}'`)) o = before(o, "  { name: 'palette'", `  { name: '${slug}', path: ${q(path)}, signedIn: true, ready: ${q('text=' + (spec.review.ready ?? labelOf(spec.review.rows[0])))} },\n  { name: '${slug}-add', path: ${q(path)}, signedIn: true, ready: ${q('text=' + (spec.review.ready ?? labelOf(spec.review.rows[0])))}, then: (p) => p.getByRole('button', { name: ${q('Add ' + spec.singular)} }).click().then(() => p.waitForSelector('role=dialog')) },\n`, 'review.mjs');
     return o;
   });
 }

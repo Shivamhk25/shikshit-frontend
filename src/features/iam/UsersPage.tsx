@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode, type ChangeEvent } from 'react';
 import { Check, ChevronLeft, ChevronRight, Copy, Inbox, Pencil, Plus, Search, ShieldCheck, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, Card, ConfirmDialog, Input, PageHeader, Sheet } from '../../design-system';
@@ -7,7 +7,7 @@ import { useAuth } from '../../shell/AuthProvider';
 import { API_BASE } from '../../shell/web-session';
 import { ApiError } from '../../crud/client';
 import { createRolesApi, type Role, type RolesApi } from './rolesApi';
-import { ACTIONS_BY_STATUS, absoluteLink, createUsersApi, isTemporarilyLocked, type User, type UserAction, type UserStatus, type UsersApi } from './usersApi';
+import { ACTIONS_BY_STATUS, CLEAR_STAFF_TYPE, STAFF_TYPE_OPTIONS, absoluteLink, canHaveStaffType, createUsersApi, isTemporarilyLocked, staffTypeLabel, type User, type UserAction, type UserStatus, type UsersApi, type UserUpdateInput } from './usersApi';
 
 const PAGE_SIZE = 25;
 
@@ -87,15 +87,50 @@ function LinkDialog({ link, onClose }: { link: OneTimeLink; onClose: () => void 
   );
 }
 
+/** The staff type choice. "Not set" is the empty default; on an account that already has a type it becomes the choice that clears it (sent as `not_set`, edit only). */
+function StaffTypeSelect({ value, error, clearable, onChange }: { value: string; error?: string; clearable: boolean; onChange: (e: ChangeEvent<HTMLSelectElement>) => void }): ReactNode {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-sm font-medium text-fg">
+        Staff type
+      </label>
+      <select id={id} value={value} onChange={onChange} aria-invalid={error ? true : undefined} aria-describedby={`${id}-h`} className={'h-10 w-full rounded-md border bg-surface px-3 text-base text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring ' + (error ? 'border-danger' : 'border-line')}>
+        <option value={clearable ? CLEAR_STAFF_TYPE : ''}>Not set</option>
+        {STAFF_TYPE_OPTIONS.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {error ? (
+        <p id={`${id}-h`} role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      ) : (
+        <p id={`${id}-h`} className="text-sm text-fg-muted">
+          Duty rosters use it to pick the right people. Choose Not set to clear it again.
+        </p>
+      )}
+    </div>
+  );
+}
+
 type Editing = { mode: 'create' } | { mode: 'edit'; user: User };
 
 function UserForm({ editing, api, onSaved, onClose }: { editing: Editing; api: UsersApi; onSaved: (u: User, inviteLink?: string, emailQueued?: boolean) => void; onClose: () => void }) {
   const start = editing.mode === 'edit' ? editing.user : null;
-  const [v, setV] = useState({ username: start?.username ?? '', displayName: start?.displayName ?? '', email: start?.email ?? '', phone: start?.phone ?? '' });
+  const [v, setV] = useState({ username: start?.username ?? '', displayName: start?.displayName ?? '', email: start?.email ?? '', phone: start?.phone ?? '', staffType: start?.staffType ?? '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const orNull = (s: string) => (s.trim() ? s.trim() : null);
+  const showStaffType = canHaveStaffType(start);
+  const staffType = STAFF_TYPE_OPTIONS.find((o) => o.value === v.staffType)?.value;
+  // Only an edit of an account that already has a type offers the clearing choice; create never sends `not_set`.
+  const staffTypeClearable = start?.staffType != null;
+  // Sent only when it differs from what the account has: an unchanged form leaves staffType out.
+  const staffTypeUpdate: UserUpdateInput['staffType'] = !showStaffType || v.staffType === (start?.staffType ?? '') ? undefined : v.staffType === CLEAR_STAFF_TYPE && staffTypeClearable ? CLEAR_STAFF_TYPE : staffType;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -108,10 +143,10 @@ function UserForm({ editing, api, onSaved, onClose }: { editing: Editing; api: U
     setFormError(null);
     try {
       if (editing.mode === 'create') {
-        const u = await api.create({ username: v.username.trim(), displayName: v.displayName.trim(), email: orNull(v.email), phone: orNull(v.phone) });
+        const u = await api.create({ username: v.username.trim(), displayName: v.displayName.trim(), email: orNull(v.email), phone: orNull(v.phone), ...(staffType ? { staffType } : {}) });
         onSaved(u, u.inviteLink, u.emailQueued);
       } else {
-        onSaved(await api.update(editing.user.id, { displayName: v.displayName.trim(), email: orNull(v.email), phone: orNull(v.phone) }));
+        onSaved(await api.update(editing.user.id, { displayName: v.displayName.trim(), email: orNull(v.email), phone: orNull(v.phone), ...(staffTypeUpdate ? { staffType: staffTypeUpdate } : {}) }));
       }
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) setErrors(err.fields);
@@ -134,6 +169,9 @@ function UserForm({ editing, api, onSaved, onClose }: { editing: Editing; api: U
         <Input label="Display name" required value={v.displayName} error={errors.displayName} onChange={(e) => setV({ ...v, displayName: e.target.value })} />
         <Input label="Email" type="email" value={v.email} error={errors.email} onChange={(e) => setV({ ...v, email: e.target.value })} />
         <Input label="Phone" type="tel" value={v.phone} error={errors.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} />
+        {showStaffType ? (
+          <StaffTypeSelect value={v.staffType} error={errors.staffType} clearable={staffTypeClearable} onChange={(e) => setV({ ...v, staffType: e.target.value })} />
+        ) : null}
         {formError ? (
           <p role="alert" className="text-sm text-danger">
             {formError}
@@ -330,6 +368,7 @@ export function UsersPage({ api: injected, rolesApi: injectedRoles }: { api?: Us
               <tr>
                 <th scope="col" className="px-5 py-3.5 font-semibold">Name</th>
                 <th scope="col" className="hidden px-5 py-3.5 font-semibold md:table-cell">Email</th>
+                <th scope="col" className="hidden px-5 py-3.5 font-semibold md:table-cell">Staff type</th>
                 <th scope="col" className="px-5 py-3.5 font-semibold">Status</th>
                 <th scope="col" className="hidden whitespace-nowrap px-5 py-3.5 font-semibold lg:table-cell">Last sign-in</th>
                 {canEdit ? <th scope="col" className="px-5 py-3.5 text-right font-semibold">Actions</th> : null}
@@ -338,7 +377,7 @@ export function UsersPage({ api: injected, rolesApi: injectedRoles }: { api?: Us
             <tbody>
               {state === 'ready' && rows.length === 0 ? (
                 <tr>
-                  <td colSpan={canEdit ? 5 : 4} className="px-5 py-16 text-center text-fg-muted">
+                  <td colSpan={canEdit ? 6 : 5} className="px-5 py-16 text-center text-fg-muted">
                     {search || status ? <Inbox aria-hidden="true" className="mx-auto mb-3 size-6 text-fg-subtle" /> : <UserPlus aria-hidden="true" className="mx-auto mb-3 size-6 text-fg-subtle" />}
                     {search || status ? 'No users match.' : 'No users yet.'}
                   </td>
@@ -350,8 +389,10 @@ export function UsersPage({ api: injected, rolesApi: injectedRoles }: { api?: Us
                     <span className="block font-medium text-fg">{u.displayName}</span>
                     <span className="block text-xs text-fg-subtle">{u.username}</span>
                     {u.email ? <span className="block text-xs text-fg-subtle md:hidden">{u.email}</span> : null}
+                    {u.staffType ? <span className="block text-xs text-fg-subtle md:hidden">{staffTypeLabel(u.staffType)}</span> : null}
                   </td>
                   <td className="hidden px-5 py-3.5 text-fg-muted md:table-cell">{u.email ?? '—'}</td>
+                  <td className="hidden px-5 py-3.5 text-fg-muted md:table-cell">{canHaveStaffType(u) ? staffTypeLabel(u.staffType) : '—'}</td>
                   <td className="px-5 py-3.5">
                     <StatusBadge user={u} />
                   </td>

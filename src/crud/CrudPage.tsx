@@ -7,7 +7,9 @@ import { Button, Card, ConfirmDialog, Input, PageHeader, Sheet } from '../design
 import { useAccessState } from '../shell/AccessProvider';
 import { ApiError, type CrudClient } from './client';
 import { SearchPicker, type PickerOption } from './SearchPicker';
-import { blankValues, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type RowAction } from './descriptor';
+import { OrderedPicker } from './OrderedPicker';
+import { decodePicked, encodePicked } from './orderedList';
+import { blankValues, isShown, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type RowAction } from './descriptor';
 
 const PAGE_SIZE = 25;
 
@@ -25,6 +27,9 @@ const STATUS_TONE: Record<string, string> = {
   under_review: 'border-warning-line bg-warning-bg text-warning',
   accepted: 'border-success-line bg-success-bg text-success',
   rejected: 'border-danger-line bg-danger-bg text-danger',
+  scheduled: 'border-info-line bg-info-bg text-info',
+  done: 'border-success-line bg-success-bg text-success',
+  missed: 'border-danger-line bg-danger-bg text-danger',
 };
 
 /** A status column reads as a small pill: green for live, amber for on hold, grey for everything that has ended. */
@@ -43,7 +48,7 @@ type OptionsClient = (endpoint: string) => CrudClient<Record<string, unknown> & 
 const toOption = (f: FieldDef, row: Record<string, unknown>): PickerOption => {
   const r = f.remote!;
   const detail = r.detail && row[r.detail] ? ` (${String(row[r.detail])})` : '';
-  return { value: String(row[r.value]), label: `${String(row[r.label])}${detail}` };
+  return { value: String(row[r.value]), label: `${String(row[r.label])}${detail}`, name: String(row[r.label]) };
 };
 
 function searchRemote(client: OptionsClient, f: FieldDef, q: string): Promise<PickerOption[]> {
@@ -72,11 +77,11 @@ export function FieldControl({ field, value, error, onChange, options }: { field
       </label>
     );
   }
-  if (field.kind === 'text' || field.kind === 'number' || field.kind === 'date' || field.kind === 'datetime') {
+  if (field.kind === 'text' || field.kind === 'number' || field.kind === 'date' || field.kind === 'datetime' || field.kind === 'time') {
     return (
       <Input
         label={field.required ? `${field.label} *` : field.label}
-        type={field.kind === 'number' ? 'number' : field.kind === 'date' ? 'date' : field.kind === 'datetime' ? 'datetime-local' : 'text'}
+        type={field.kind === 'number' ? 'number' : field.kind === 'date' ? 'date' : field.kind === 'datetime' ? 'datetime-local' : field.kind === 'time' ? 'time' : 'text'}
         step={field.step}
         value={String(value)}
         onChange={(e) => onChange(e.target.value)}
@@ -131,6 +136,14 @@ function FilterControl({ filter, value, options, onChange }: { filter: FilterDef
       <label className="flex h-10 items-center gap-2 text-sm text-fg">
         <input type="checkbox" checked={value === 'true'} onChange={(e) => onChange(e.target.checked ? 'true' : '')} />
         {filter.label}
+      </label>
+    );
+  }
+  if (filter.kind === 'date') {
+    return (
+      <label className="flex items-center gap-2 text-sm text-fg-muted">
+        {filter.label}
+        <input type="date" className={FILTER_CONTROL} value={value} onChange={(e) => onChange(e.target.value)} />
       </label>
     );
   }
@@ -271,6 +284,12 @@ export function CrudPage<T extends { id: string }>({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    const problems = d.validate?.(values) ?? {};
+    if (Object.keys(problems).length > 0) {
+      setFieldErrors(problems);
+      setFormError('');
+      return;
+    }
     setSaving(true);
     setFieldErrors({});
     setFormError('');
@@ -441,6 +460,7 @@ export function CrudPage<T extends { id: string }>({
                       ) : (
                         String((row as Record<string, unknown>)[c.key] ?? '—')
                       )}
+                      {c.badge?.(row) ? <span className="ml-2 inline-flex items-center whitespace-nowrap rounded-full border border-info-line bg-info-bg px-2 py-0.5 text-xs font-medium text-info">{c.badge(row)}</span> : null}
                     </td>
                   ))}
                   {showActions ? (
@@ -515,8 +535,20 @@ export function CrudPage<T extends { id: string }>({
         <Sheet open title={editing.mode === 'create' ? `Add ${d.singular}` : `Edit ${d.singular}`} onClose={close}>
           <form onSubmit={(e) => void submit(e)} className="flex flex-1 flex-col gap-4" noValidate>
             {editing.mode === 'edit' && d.editExtra ? d.editExtra(editing.row as T, { setValue: (key, value) => setValues((prev) => ({ ...prev, [key]: value })) }) : null}
-            {d.fields.map((f) =>
-              f.remote?.search && optionsClient ? (
+            {d.fields.filter((f) => isShown(f, values)).map((f) =>
+              f.kind === 'orderedList' && f.remote && optionsClient ? (
+                <OrderedPicker
+                  key={f.key}
+                  label={f.label}
+                  required={f.required}
+                  hint={f.hint}
+                  error={fieldErrors[f.key]}
+                  value={decodePicked(values[f.key])}
+                  onChange={(list) => setValues((prev) => ({ ...prev, [f.key]: encodePicked(list) }))}
+                  search={(q) => searchRemote(optionsClient, f, q)}
+                  max={f.maxItems ?? 50}
+                />
+              ) : f.remote?.search && optionsClient ? (
                 <SearchPicker
                   key={f.key}
                   label={f.label}

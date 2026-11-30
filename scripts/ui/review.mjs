@@ -62,6 +62,9 @@ const nav = [
   { screenId: 'attendance_registers', label: 'Attendance registers', order: 51 },
   { screenId: 'attendance_statuses', label: 'Attendance statuses', order: 50 },
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
+  { screenId: 'duty_types', label: 'Duty types', order: 34 },
+  { screenId: 'duty_rosters', label: 'Duty rosters', order: 34 },
+  { screenId: 'duty_assignments', label: 'Duty assignments', order: 34 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -79,6 +82,9 @@ permissions.push('att.student_absences.view', 'att.student_absences.create', 'at
 permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
 permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
+permissions.push('aca.duty_types.view', 'aca.duty_types.create', 'aca.duty_types.edit', 'aca.duty_types.delete');
+permissions.push('aca.duty_rosters.view', 'aca.duty_rosters.create', 'aca.duty_rosters.edit', 'aca.duty_rosters.delete');
+permissions.push('aca.duty_assignments.view', 'aca.duty_assignments.create', 'aca.duty_assignments.edit', 'aca.duty_assignments.delete');
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
 const students = [
@@ -139,10 +145,10 @@ const insights = {
 const emptyInsights = { ...insights, enquiries: { total: 0, byStatus: { new: 0, contacted: 0, visit_scheduled: 0, converted: 0, closed: 0 }, bySource: { walk_in: 0, phone: 0, website: 0, referral: 0, social: 0, other: 0 } }, followUps: { due: 0, dueToday: 0, overdue: 0 }, registrations: { total: 0, admitted: 0, byStatus: { submitted: 0, under_review: 0, accepted: 0, rejected: 0, withdrawn: 0 } }, conversion: { enquiryToRegistration: { of: 0, converted: 0, rate: null }, registrationToAccepted: { of: 0, converted: 0, rate: null }, acceptedToAdmitted: { of: 0, converted: 0, rate: null } }, trend: insights.trend.map((t) => ({ ...t, enquiries: 0, registrations: 0 })) };
 let insightsMode = 'ready';
 const users = [
-  { id: 'u1', username: 'asha.verma', displayName: 'Asha Verma', email: 'asha@springfield.edu.in', phone: null, status: 'active', lockedUntil: null, lastLoginAt: '2026-11-20T09:12:00Z' },
-  { id: 'u2', username: 'r.nair', displayName: 'Ravi Nair', email: 'ravi@springfield.edu.in', phone: null, status: 'invited', lockedUntil: null, lastLoginAt: null },
-  { id: 'u3', username: 'p.sharma', displayName: 'Priya Sharma', email: null, phone: '9876543210', status: 'locked', lockedUntil: null, lastLoginAt: '2026-10-02T07:40:00Z' },
-  { id: 'u4', username: 'k.das', displayName: 'Kunal Das', email: null, phone: null, status: 'disabled', lockedUntil: null, lastLoginAt: '2026-06-14T11:05:00Z' },
+  { id: 'u1', username: 'asha.verma', displayName: 'Asha Verma', email: 'asha@springfield.edu.in', phone: null, personType: 'staff', staffType: 'non_teaching', status: 'active', lockedUntil: null, lastLoginAt: '2026-11-20T09:12:00Z' },
+  { id: 'u2', username: 'r.nair', displayName: 'Ravi Nair', email: 'ravi@springfield.edu.in', phone: null, personType: 'staff', staffType: 'teaching', status: 'invited', lockedUntil: null, lastLoginAt: null },
+  { id: 'u3', username: 'p.sharma', displayName: 'Priya Sharma', email: null, phone: '9876543210', personType: 'staff', staffType: null, status: 'locked', lockedUntil: null, lastLoginAt: '2026-10-02T07:40:00Z' },
+  { id: 'u4', username: 'k.das', displayName: 'Kunal Das', email: null, phone: null, personType: 'guardian', staffType: null, status: 'disabled', lockedUntil: null, lastLoginAt: '2026-06-14T11:05:00Z' },
 ];
 const catalog = [
   ...['view', 'create', 'edit', 'delete', 'export'].map((a) => ({ code: `iam.users.${a}`, module: 'iam', resource: 'users', action: a, sensitive: false })),
@@ -261,6 +267,7 @@ const alumni = [
 ];
 let pausesMode = 'ready';
 let alumniMode = 'ready';
+let dutyMode = 'ready';
 
 
 let approvalsEmpty = false;
@@ -502,6 +509,11 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/attendance-registers') return json(200, { items: [{"id":"attendanceRegisters1","code":"ATR-000001","className":"Class 5","sectionName":"A","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s1"},{"id":"attendanceRegisters2","code":"ATR-000002","className":"Class 5","sectionName":"B","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s2"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (dutyMode === 'error' && path.startsWith('/duty-')) return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
+    if (dutyMode === 'empty' && path.startsWith('/duty-')) return json(200, { items: [], page: { number: 1, size: 25, total: 0 } });
+    if (path === '/duty-types') return json(200, { items: [{"id":"dutyTypes1","code":"GATE","name":"Morning gate duty","staffType":"any","startTime":"07:30","endTime":"08:10","staffNeeded":2,"needsFreePeriod":false,"displayOrder":1,"description":"Greet students at the main gate.","status":"active"},{"id":"dutyTypes2","code":"LUNCH","name":"Lunch hall duty","staffType":"teaching","startTime":"12:30","endTime":"13:10","staffNeeded":3,"needsFreePeriod":true,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/duty-rosters') return json(200, { items: [{"id":"dutyRosters1","code":"GATE-MON","title":"Monday gate rota","dutyTypeId":"dutyTypes1","dutyTypeName":"Morning gate duty","repeats":"weekly","weekday":"monday","dayOfMonth":null,"fromDate":"2026-07-01","untilDate":"2027-03-31","startTime":"07:30","endTime":"08:10","includeClosedDays":false,"notes":null,"status":"active","staff":[{"userId":"u2","name":"Ravi Nair","position":1},{"userId":"u5","name":"Kavita Rao","position":2},{"userId":"u6","name":"Priya Sharma","position":3}]},{"id":"dutyRosters2","code":"LUNCH-D","title":"Daily lunch hall","dutyTypeId":"dutyTypes2","dutyTypeName":"Lunch hall duty","repeats":"daily","weekday":null,"dayOfMonth":null,"fromDate":"2026-07-01","untilDate":null,"startTime":null,"endTime":null,"includeClosedDays":false,"notes":null,"status":"active","staff":[{"userId":"u5","name":"Kavita Rao","position":1},{"userId":"u2","name":"Ravi Nair","position":2}]},{"id":"dutyRosters3","code":"FIRE-M","title":"Fire drill check","dutyTypeId":"dutyTypes1","dutyTypeName":"Morning gate duty","repeats":"monthly","weekday":null,"dayOfMonth":15,"fromDate":"2026-07-01","untilDate":null,"startTime":null,"endTime":null,"includeClosedDays":false,"notes":null,"status":"inactive","staff":[]}], page: { number: 1, size: 25, total: 3 } });
+    if (path === '/duty-assignments') return json(200, { items: [{"id":"dutyAssignments1","dutyDate":"2026-12-01","dutyTypeId":"dutyTypes1","dutyTypeName":"Morning gate duty","staffUserId":"u2","staffName":"Ravi Nair","startTime":"07:30","endTime":"08:10","remarks":null,"status":"scheduled","rosterId":"dutyRosters1","editedByHand":false},{"id":"dutyAssignments2","dutyDate":"2026-11-30","dutyTypeId":"dutyTypes2","dutyTypeName":"Lunch hall duty","staffUserId":"u5","staffName":"Kavita Rao","startTime":null,"endTime":null,"remarks":"Covered for Priya","status":"done","rosterId":null,"editedByHand":false}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
       const e = new URL(route.request().url()).searchParams.get('enquiryId');
       const items = e ? discussions.filter((d) => d.enquiryId === e) : discussions;
@@ -750,6 +762,18 @@ const screens = [
   { name: 'attendance-statuses-add', path: '/attendance-statuses', signedIn: true, ready: 'text=Present', then: (p) => p.getByRole('button', { name: 'Add status' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entity-configs', path: '/entity-configs', signedIn: true, ready: 'text=Red House' },
   { name: 'entity-configs-add', path: '/entity-configs', signedIn: true, ready: 'text=Red House', then: (p) => p.getByRole('button', { name: 'Add entry' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'duty-types', path: '/duty-types', signedIn: true, ready: 'text=Morning gate duty' },
+  { name: 'duty-types-add', path: '/duty-types', signedIn: true, ready: 'text=Morning gate duty', then: (p) => p.getByRole('button', { name: 'Add duty type' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'duty-rosters', path: '/duty-rosters', signedIn: true, ready: 'text=Monday gate rota' },
+  { name: 'duty-rosters-add', path: '/duty-rosters', signedIn: true, ready: 'text=Monday gate rota', then: (p) => p.getByRole('button', { name: 'Add duty roster' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'duty-rosters-edit', path: '/duty-rosters', signedIn: true, ready: 'text=Monday gate rota', then: (p) => p.getByRole('button', { name: 'Edit Monday gate rota' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'duty-types-error', path: '/duty-types', signedIn: true, duty: 'error', ready: 'text=The list could not be loaded' },
+  { name: 'duty-assignments', path: '/duty-assignments', signedIn: true, ready: 'text=Ravi Nair' },
+  { name: 'duty-assignments-empty', path: '/duty-assignments', signedIn: true, duty: 'empty', ready: 'text=No duty assignments yet' },
+  { name: 'duty-rosters-staff-order', path: '/duty-rosters', signedIn: true, ready: 'text=Monday gate rota', then: (p) => p.getByRole('button', { name: 'Edit Monday gate rota' }).click().then(() => p.waitForSelector('text=1st')) },
+  { name: 'duty-assignments-from-roster', path: '/duty-assignments', signedIn: true, ready: 'text=From roster', then: (p) => p.getByRole('button', { name: /^Edit Morning gate duty for Ravi Nair/ }).click().then(() => p.waitForSelector('role=note')) },
+  { name: 'users-edit-staff-type', path: '/users', signedIn: true, ready: 'text=Ravi Nair', then: (p) => p.getByRole('button', { name: 'Edit Ravi Nair' }).click().then(() => p.getByLabel('Staff type').waitFor()) },
+  { name: 'duty-assignments-add', path: '/duty-assignments', signedIn: true, ready: 'text=Ravi Nair', then: (p) => p.getByRole('button', { name: 'Add duty assignment' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'my-child', path: '/my-child', signedIn: true, parent: true, ready: 'img[alt="Photo of Kabir Mehta"]' },
   { name: 'my-child-attendance', path: '/my-child/attendance', signedIn: true, parent: true, full: true, ready: 'role=grid' },
   { name: 'my-profile-student', path: '/my-child', signedIn: true, student: true, sizes: ['phone'], ready: 'img[alt="Photo of Aarav Shah"]' },
@@ -781,6 +805,7 @@ for (const s of screens) {
     electivesMode = s.electives ?? 'ready';
     pausesMode = s.pauses ?? 'ready';
     alumniMode = s.alumni ?? 'ready';
+    dutyMode = s.duty ?? 'ready';
     towerMode = s.tower ?? 'ready';
     handoverDenied = Boolean(s.denied);
     await mockApi(page, s.signedIn, s.mfa);
