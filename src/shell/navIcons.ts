@@ -75,6 +75,8 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   entity_configs: ListChecks,
   profile: UserRound,
   school: School,
+  my_child: UserRound,
+  my_child_attendance: CalendarDays,
 };
 
 /** A line under each shortcut on the home page. */
@@ -144,4 +146,6 @@ export const NAV_BLURBS: Record<string, string> = {
   attendance_registers: 'The attendance sheet of each class section for each day.',
   attendance_statuses: 'The marks teachers use on attendance registers, such as Present and Late.',
   entity_configs: 'Houses, leave reasons and other lists your institute keeps.',
+  my_child: "Your child's class, roll number and school details.",
+  my_child_attendance: 'Each day the school marked, month by month, and any absence reports.',
 };

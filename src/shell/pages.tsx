@@ -9,6 +9,8 @@ import { NAV_BLURBS, NAV_ICONS } from './navIcons';
 import { permissionForPath, registry } from './registry';
 import { ImportWorkspace } from '../features/onboarding/ImportWorkspace';
 import { TwoStepCard } from './mfa';
+import { useIsParent } from '../features/slf/ChildProvider';
+import { withParentScreens } from '../features/slf/myChild';
 
 const CLIENT = { name: 'web', version: '0.1.0' } as const;
 
@@ -23,9 +25,13 @@ function greeting(now: Date): string {
 
 export function HomePage() {
   const a = useAccessState();
+  const isParent = useIsParent();
   const destinations = useMemo(
-    () => (a.phase === 'ready' ? flatten(buildNavigation(a.access, a.payload.workspace.navigation, registry, CLIENT)).filter((n) => n.screenId !== 'home' && n.screenId !== 'profile') : []),
-    [a],
+    () =>
+      a.phase === 'ready'
+        ? flatten(withParentScreens(buildNavigation(a.access, a.payload.workspace.navigation, registry, CLIENT), isParent)).filter((n) => n.screenId !== 'home' && n.screenId !== 'profile')
+        : [],
+    [a, isParent],
   );
   if (a.phase !== 'ready') return null;
   const now = new Date();
