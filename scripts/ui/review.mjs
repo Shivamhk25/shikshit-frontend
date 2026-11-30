@@ -64,6 +64,7 @@ const nav = [
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
   { screenId: 'certificate_templates', label: 'Certificate templates', order: 66 },
   { screenId: 'print_templates', label: 'Print templates', order: 67 },
+  { screenId: 'report_card_templates', label: 'Report card templates', order: 68 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -81,6 +82,7 @@ permissions.push('att.student_absences.view', 'att.student_absences.create', 'at
 permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
 permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
 permissions.push('crt.certificate_templates.view', 'crt.certificate_templates.create', 'crt.certificate_templates.edit', 'crt.certificate_templates.delete', 'crt.print_templates.view', 'crt.print_templates.create', 'crt.print_templates.edit', 'crt.print_templates.delete');
+permissions.push('crt.report_card_templates.view', 'crt.report_card_templates.create', 'crt.report_card_templates.edit', 'crt.report_card_templates.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
@@ -321,6 +323,11 @@ const printTemplates = [
   { id: 'pt1', code: 'RCPT', documentKind: 'fee_receipt', title: 'Fee receipt', note: 'Fees once paid are not refunded.', noteOnlyWhenApplies: false, signedBy: 'Cashier', perPage: 2, footerNote: 'Thank you, {{student.name}}.', description: null, isDefault: true, printQr: true, status: 'active' },
   { id: 'pt2', code: 'TC', documentKind: 'transfer_certificate', title: 'Transfer certificate', note: null, noteOnlyWhenApplies: false, signedBy: 'Principal', perPage: 1, footerNote: null, description: 'School copy kept in the register.', isDefault: true, printQr: false, status: 'active' },
 ];
+// Report card templates (CRT-04): one class-specific template and one for every class and any term.
+const rcTemplate = (o) => ({ id: 'rc1', code: 'T1-VI', title: 'Term 1 report card', classId: 'c6', classCode: 'VI', termIds: ['at1'], termCodes: ['T1'], showAttendance: true, showGradeLegend: true, showStudentPhoto: true, showBoardLogo: false, signatures: ['class_teacher', 'principal', 'parent'], classTeacherBlankLine: true, printDigitalSignatures: false, footerNote: null, description: null, marksHeading: 'Scholastic areas', coScholasticHeading: 'Co-scholastic areas', nonScholasticHeading: null, status: 'active', ...o });
+const rcTemplates = [rcTemplate({}), rcTemplate({ id: 'rc2', code: 'ANNUAL', title: 'Annual report card', classId: null, classCode: null, termIds: [], termCodes: [], status: 'inactive' })];
+const rcTerms = [{ id: 'at1', yearId: 'y1', yearName: '2026-27', code: 'T1', title: 'Term 1' }, { id: 'at2', yearId: 'y1', yearName: '2026-27', code: 'T2', title: 'Term 2' }, { id: 'at3', yearId: 'y2', yearName: '2027-28', code: 'T1', title: 'Term 1' }];
+const rcSigners = [{ code: 'class_teacher', label: 'Class teacher' }, { code: 'principal', label: 'Principal' }, { code: 'parent', label: 'Parent or guardian' }, { code: 'exam_controller', label: 'Examination controller' }];
 const crtPage = (items) => ({ items: crtMode === 'empty' ? [] : items, page: { number: 1, size: 25, total: crtMode === 'empty' ? 0 : items.length } });
 const rollYear = (id, code, name, start, end, cur) => ({ id, code, name, startDate: start, endDate: end, isCurrent: cur, status: 'active' });
 const rollY1 = rollYear('y1', '2026-27', '2026-27', '2026-04-01', '2027-03-31', true);
@@ -484,6 +491,9 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/print-templates' && route.request().method() === 'POST') return json(400, { code: 'validation_failed', detail: 'Check the highlighted fields.', errors: [{ field: 'isDefault', code: 'another_default', message: 'Another template is already the default for this document. Unset it first.' }] });
     if (path === '/certificate-templates') return crtMode === 'error' ? json(500, { code: 'internal', detail: 'The certificate templates could not be loaded. Try again in a moment.' }) : json(200, crtPage(certTemplates));
     if (path === '/print-templates') return json(200, crtPage(printTemplates));
+    if (path === '/report-card-templates/signature-options') return json(200, { items: rcSigners });
+    if (path === '/report-card-templates') return json(200, crtPage(rcTemplates));
+    if (path === '/academic-terms') return json(200, { items: rcTerms, page: { number: 1, size: 200, total: rcTerms.length } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
@@ -743,6 +753,10 @@ const screens = [
   { name: 'print-templates', path: '/print-templates', signedIn: true, ready: 'td:has-text("RCPT")' },
   { name: 'print-templates-add', path: '/print-templates', signedIn: true, ready: 'td:has-text("RCPT")', then: async (p) => { await p.getByRole('button', { name: 'Add print template' }).click(); await p.getByRole('dialog').getByLabel('Document *').selectOption('fee_receipt'); await p.waitForSelector('text=Receipt number'); await p.getByText('Receipt number').scrollIntoViewIfNeeded(); } },
   { name: 'print-templates-default', path: '/print-templates', signedIn: true, ready: 'td:has-text("RCPT")', then: async (p) => { await p.getByRole('button', { name: 'Add print template' }).click(); await p.getByLabel(/^Code/).fill('RCPT2'); await p.getByRole('dialog').getByLabel('Document *').selectOption('fee_receipt'); await p.getByLabel(/^Title/).fill('Fee receipt, two copies'); await p.getByLabel(/Use this template by default/).check(); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForSelector('text=already the default'); await p.getByText('already the default').scrollIntoViewIfNeeded(); } },
+  { name: 'report-card-templates', path: '/report-card-templates', signedIn: true, ready: 'text=Term 1 report card' },
+  { name: 'report-card-templates-empty', path: '/report-card-templates', signedIn: true, crt: 'empty', ready: 'text=No report card templates yet' },
+  { name: 'report-card-templates-edit', path: '/report-card-templates', signedIn: true, ready: 'text=Term 1 report card', then: async (p) => { await p.getByRole('button', { name: 'Edit Term 1 report card' }).click(); await p.waitForSelector('text=Signatures, in print order'); await p.getByRole('button', { name: 'Move Principal up' }).scrollIntoViewIfNeeded(); } },
+  { name: 'report-card-templates-copy', path: '/report-card-templates', signedIn: true, ready: 'text=Term 1 report card', then: (p) => p.getByRole('button', { name: 'Copy Term 1 report card' }).click().then(() => p.waitForSelector('role=alertdialog')) },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [

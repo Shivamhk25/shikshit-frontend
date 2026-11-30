@@ -1,11 +1,26 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import type { CrudClient } from './client';
 /**
  * A master-data screen is described, not coded. The descriptor says what the resource is called, which permissions
  * guard it, which columns the table shows and which fields the form has; CrudPage does the rest (paging, sorting,
  * search, side-sheet form, field errors, permission-aware controls, empty/error states).
  */
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'select' | 'checkbox';
+export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'select' | 'checkbox' | 'custom';
+
+/** Builds a client for another resource, for lookups. */
+export type OptionsClient = (endpoint: string) => CrudClient<Record<string, unknown> & { id: string }, never>;
+
+/** What a hand-written editor (`kind: 'custom'`) receives: its value, its server refusal and a way to change it. */
+export interface CustomFieldProps {
+  field: FieldDef;
+  value: string | number | boolean;
+  error?: string;
+  values: FormValues;
+  client: OptionsClient;
+  onChange: (v: string | number | boolean) => void;
+}
 
 export interface FieldDef {
   key: string;
@@ -15,6 +30,8 @@ export interface FieldDef {
   hint?: string;
   /** For `select`: allowed values and their labels. An optional select offers an empty choice. */
   options?: { value: string; label: string }[];
+  /** For an optional `select`: what the empty choice reads (default "—"), for example "All classes". */
+  emptyLabel?: string;
   maxLength?: number;
   min?: number;
   max?: number;
@@ -26,6 +43,8 @@ export interface FieldDef {
   defaultValue?: string | number | boolean | (() => string);
   /** For `text` and `textarea`: the text may use {{placeholders}}; the list shows under the field and a click inserts one. */
   placeholders?: PlaceholderSource;
+  /** For `custom`: the hand-written editor (an ordered list, a set of tick boxes). A list is kept as one comma-joined string. */
+  editor?: ComponentType<CustomFieldProps>;
 }
 
 /** One name a template's text may use, as the server lists it: written in the text as {{name}}. */
@@ -55,8 +74,9 @@ export interface ColumnDef<T> {
 }
 
 /**
- * An action on one row that calls the server and changes nothing in the form: a POST to `endpoint(row)` with an empty
- * body, after a confirmation. It shows only to people who hold `permission`, on rows `visible` accepts.
+ * An action on one row that calls the server and changes nothing in the form: a POST to `endpoint(row)` after a
+ * confirmation, with an empty body or the values of `form`. It shows only to people who hold `permission`, on rows
+ * `visible` accepts.
  */
 export interface RowAction<T> {
   key: string;
@@ -68,6 +88,9 @@ export interface RowAction<T> {
   confirm: (row: T) => { title: string; body: string };
   /** What to tell the person once it worked, from the server's answer. */
   success: (result: Record<string, unknown>) => string;
+  /** Fields asked for in the confirmation (a new code for a copy); `toInput` builds the request body from them. */
+  form?: { fields: FieldDef[]; toInput: (values: FormValues) => Record<string, unknown> };
+  icon?: LucideIcon;
 }
 
 /** A link in a row's Actions cell that opens another screen (no server call). Shown to people who hold `permission`, on rows `visible` accepts. */
@@ -120,6 +143,10 @@ export interface CrudDescriptor<T> {
 }
 
 export type FormValues = Record<string, string | number | boolean>;
+
+/** A list form value (`custom` editors keep ids or codes as one comma-joined string) and back. */
+export const splitList = (v: string | number | boolean | undefined): string[] => String(v ?? '').split(',').filter(Boolean);
+export const joinList = (items: readonly string[]): string => items.join(',');
 
 /** Starting values for a new item. */
 export function blankValues(fields: FieldDef[]): FormValues {
