@@ -129,7 +129,7 @@ describe('DeclarationsPage', () => {
     await user.type(screen.getByLabelText('Reason'), 'No such transfer');
     await user.click(screen.getByRole('button', { name: 'Reject' }));
     await waitFor(() => expect(posts[0]).toMatchObject({ path: '/payment-declarations/d1/reject', body: { reason: 'No such transfer' } }));
-    expect(await screen.findByText(/told why once another accountant approves/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Sent for approval\. The parent is told why/)).toBeInTheDocument();
   });
   it('offers no decision to a view-only role', async () => {
     mount('/payment-declarations', ['fee.payment_declarations.view']);
