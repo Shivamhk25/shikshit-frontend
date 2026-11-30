@@ -29,7 +29,7 @@
     { "key": "untilDate", "label": "Until", "kind": "date", "nullable": true, "hint": "Leave empty if the roster has no end date." },
     { "key": "startTime", "label": "Starts", "kind": "time", "nullable": true, "hint": "Optional. Fill in both start and end, or leave both empty." },
     { "key": "endTime", "label": "Ends", "kind": "time", "nullable": true },
-    { "key": "includeClosedDays", "label": "Also on holidays and other days the school is closed", "kind": "checkbox", "default": false },
+    { "key": "includeClosedDays", "label": "Include closed days (holidays and other days the school is closed)", "kind": "checkbox", "default": false },
     { "key": "notes", "label": "Notes", "kind": "textarea", "nullable": true, "maxLength": 1000 },
     { "key": "status", "label": "Status", "kind": "select", "required": true, "default": "active", "enum": [{ "value": "active" }, { "value": "inactive" }],
       "options": [{ "value": "active", "label": "Active" }, { "value": "inactive", "label": "Inactive" }] }

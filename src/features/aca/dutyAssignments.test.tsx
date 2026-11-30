@@ -5,8 +5,12 @@ import { allOf, mountDuty } from './fakeDuty';
 import type { DutyAssignment } from './dutyAssignments';
 
 const types = [{ id: 't1', code: 'GATE', name: 'Morning gate duty', status: 'active' }];
-const one: DutyAssignment = { id: 'a1', dutyDate: '2026-12-01', dutyTypeId: 't1', dutyTypeName: 'Morning gate duty', staffUserId: 'u5', staffName: 'Kavita Rao', startTime: '07:30', endTime: '08:10', remarks: null, status: 'missed' };
-const data = () => ({ '/duty-assignments': [{ ...one }], '/duty-types': types.map((t) => ({ ...t })) });
+const one: DutyAssignment = { id: 'a1', dutyDate: '2026-12-01', dutyTypeId: 't1', dutyTypeName: 'Morning gate duty', staffUserId: 'u5', staffName: 'Kavita Rao', startTime: '07:30', endTime: '08:10', remarks: null, status: 'missed', rosterId: null, editedByHand: false };
+const fromRoster: DutyAssignment = { ...one, id: 'a2', dutyDate: '2026-12-02', staffUserId: 'u2', staffName: 'Ravi Nair', status: 'scheduled', rosterId: 'r1' };
+const handEdited: DutyAssignment = { ...fromRoster, id: 'a3', dutyDate: '2026-12-03', staffUserId: 'u6', staffName: 'Priya Sharma', editedByHand: true };
+const rosters = [{ id: 'r1', title: 'Monday gate rota' }, { id: 'r2', title: 'Daily lunch hall' }];
+const data = () => ({ '/duty-assignments': [{ ...one }], '/duty-types': types.map((t) => ({ ...t })), '/duty-rosters': rosters.map((r) => ({ ...r })) });
+const withRoster = () => ({ ...data(), '/duty-assignments': [{ ...one }, { ...fromRoster }, { ...handEdited }] });
 
 describe('duty assignments', () => {
   it('lists who is on which duty, with the status as a word', async () => {
@@ -69,5 +73,49 @@ describe('duty assignments', () => {
   it('is not available without the view permission', async () => {
     mountDuty('/duty-assignments', ['aca.duty_types.view'], data());
     expect(await screen.findByRole('alert')).toHaveTextContent('Not available');
+  });
+
+  it('marks assignments a roster made with a "From roster" badge, and not those entered by hand', async () => {
+    mountDuty('/duty-assignments', allOf('duty_assignments'), withRoster());
+    const generated = (await screen.findByText('Ravi Nair')).closest('tr')!;
+    expect(within(generated).getByText('From roster')).toBeInTheDocument();
+    expect(within((await screen.findByText('Kavita Rao')).closest('tr')!).queryByText('From roster')).not.toBeInTheDocument();
+  });
+
+  it('tells the editor that saving a roster-made assignment by hand stops the roster from changing it', async () => {
+    mountDuty('/duty-assignments', allOf('duty_assignments'), withRoster());
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Morning gate duty for Ravi Nair on 2026-12-02' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit duty assignment' });
+    expect(within(sheet).getByRole('note')).toHaveTextContent('Saving it by hand stops the roster from changing it.');
+  });
+
+  it('says a hand-edited roster assignment is already left alone, and shows no note on a manual one', async () => {
+    mountDuty('/duty-assignments', allOf('duty_assignments'), withRoster());
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Morning gate duty for Priya Sharma on 2026-12-03' }));
+    expect(within(await screen.findByRole('dialog', { name: 'Edit duty assignment' })).getByRole('note')).toHaveTextContent('changed by hand, so the roster leaves it alone');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Morning gate duty for Kavita Rao on 2026-12-01' }));
+    await screen.findByRole('dialog', { name: 'Edit duty assignment' });
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('does not send the roster fields when an assignment is saved: the server owns them', async () => {
+    const { calls } = mountDuty('/duty-assignments', allOf('duty_assignments'), withRoster());
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Morning gate duty for Ravi Nair on 2026-12-02' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Edit duty assignment' })).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    const body = calls.find((c) => c.method === 'PUT')!.body!;
+    expect(body).not.toHaveProperty('rosterId');
+    expect(body).not.toHaveProperty('editedByHand');
+  });
+
+  it('filters the list by the roster that made the assignments', async () => {
+    const { calls } = mountDuty('/duty-assignments', allOf('duty_assignments'), withRoster());
+    await screen.findByText('Ravi Nair');
+    await screen.findByRole('option', { name: 'Monday gate rota' });
+    await userEvent.selectOptions(screen.getByLabelText('Rosters'), 'r1');
+    await waitFor(() => expect(calls.some((c) => c.path === '/duty-assignments' && c.query.get('rosterId') === 'r1')).toBe(true));
+    await waitFor(() => expect(screen.queryByText('Kavita Rao')).not.toBeInTheDocument());
+    expect(screen.getByText('Ravi Nair')).toBeInTheDocument();
   });
 });

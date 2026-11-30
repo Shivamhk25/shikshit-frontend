@@ -5,7 +5,9 @@ import type { ReactNode } from 'react';
  * search, side-sheet form, field errors, permission-aware controls, empty/error states).
  */
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox';
+export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox' | 'orderedList';
+// `orderedList` is an ordered, de-duplicated list of records picked from `remote` (with `search`); its form value is the
+// JSON text made by crud/orderedList.ts.
 
 export interface FieldDef {
   key: string;
@@ -20,6 +22,8 @@ export interface FieldDef {
   max?: number;
   /** For `number`: the step (0.5 for half credits). */
   step?: number;
+  /** For `orderedList`: the most records the list may hold. */
+  maxItems?: number;
   /** For `select`: load the options from another resource's list endpoint instead of listing them here. */
   remote?: { endpoint: string; value: string; label: string; /** Too many to load whole: the person searches instead (students, guardians). */ search?: boolean; /** A second field shown in brackets after the label, to tell two people with the same name apart. */ detail?: string; /** Searches shorter than this (but not empty) are not sent; the server refuses them. */ minChars?: number; /** The key on the edited row that holds the label of the current value, for lookups that have no single-record endpoint. */ currentLabel?: string };
   /** The starting value of a new item. A function is called each time the form opens (for "now"). */
@@ -34,6 +38,8 @@ export interface ColumnDef<T> {
   /** Sort key sent to the API; omit when the column is not sortable. */
   sort?: string;
   render?: (row: T) => string;
+  /** A small pill after the cell text ("From roster"); nothing when it returns null. */
+  badge?: (row: T) => string | null;
 }
 
 /**

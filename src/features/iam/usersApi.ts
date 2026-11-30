@@ -5,6 +5,15 @@ import { ApiError, createCrudClient, type ListParams, type PageResult } from '..
  * lifecycle actions and PATCH are specific to users. */
 
 export type UserStatus = 'invited' | 'active' | 'locked' | 'disabled';
+export type StaffType = 'teaching' | 'non_teaching';
+export const STAFF_TYPE_OPTIONS: { value: StaffType; label: string }[] = [
+  { value: 'teaching', label: 'Teaching staff' },
+  { value: 'non_teaching', label: 'Non-teaching staff' },
+];
+export const staffTypeLabel = (t: StaffType | null) => STAFF_TYPE_OPTIONS.find((o) => o.value === t)?.label ?? 'Not set';
+/** Only a staff account has a staff type; the server refuses it on an account linked to a student or guardian (400 `staffType`). */
+export const canHaveStaffType = (u: Pick<User, 'personType'> | null) => u?.personType !== 'student' && u?.personType !== 'guardian';
+
 export type UserAction = 'deactivate' | 'reactivate' | 'lock' | 'unlock' | 'reset-password' | 'reset-mfa';
 
 export interface User {
@@ -16,6 +25,8 @@ export interface User {
   status: UserStatus;
   personType: 'student' | 'guardian' | 'staff' | null;
   personId: string | null;
+  /** Empty until the school says; once set it can be switched but not cleared. */
+  staffType: StaffType | null;
   mustChangePassword: boolean;
   mfaEnabled: boolean;
   failedLoginCount: number;
@@ -29,6 +40,8 @@ export interface UserInput {
   displayName?: string;
   email?: string | null;
   phone?: string | null;
+  /** Leave out to keep the current value: the server cannot clear a set staff type. */
+  staffType?: StaffType;
 }
 
 /** Each action is offered only for the statuses where the server accepts it (users.go transitions). */
