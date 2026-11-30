@@ -275,6 +275,23 @@ const myChildren = [
   { studentId: 'k2', name: 'Meera Mehta', registrationCode: 'STU-000102', relation: 'mother' },
 ];
 const myProfile = { ...myChildren[0], gender: 'male', dateOfBirth: '2016-03-01', admissionDate: '2021-04-05', status: 'active', enrollment: { yearName: '2026-27', className: 'Class 5', sectionName: 'A', rollNumber: '12' } };
+// SLF-07: what Kabir owes (one fee overdue, one due later, one paid up) and his payments and declarations.
+function myDues() {
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  return [
+    { scheduleId: 'fs1', scheduleName: 'Term 2 tuition', dueDate: day(-12), yearName: '2026-27', totalDue: 1845000 },
+    { scheduleId: 'fs2', scheduleName: 'Term 3 tuition', dueDate: day(48), yearName: '2026-27', totalDue: 1750000 },
+    { scheduleId: 'fs3', scheduleName: 'Term 1 tuition', dueDate: day(-90), yearName: '2026-27', totalDue: 0 },
+  ];
+}
+const myPayments = [
+  { id: 'mp1', ref: 'GW-4F2A9C01B7E3D655', studentId: 'k1', studentName: 'Kabir Mehta', scheduleName: 'Term 1 tuition', amount: 1750000, status: 'paid', checkoutUrl: null, failureReason: null, paidAt: '2026-07-08T05:42:00Z', receiptId: 'rc1', receiptNumber: 'RCP-000318', createdAt: '2026-07-08T05:40:00Z' },
+  { id: 'mp2', ref: 'GW-91C0D2E4F6A8B013', studentId: 'k1', studentName: 'Kabir Mehta', scheduleName: 'Term 2 tuition', amount: 1845000, status: 'failed', checkoutUrl: null, failureReason: 'The bank declined the card.', paidAt: null, receiptId: null, receiptNumber: null, createdAt: '2026-11-02T10:15:00Z' },
+];
+const myDeclarations = [
+  { id: 'md1', ackNo: 'ACK-000142', studentId: 'k1', studentName: 'Kabir Mehta', scheduleName: 'Annual day costume', amount: 120000, paidOn: '2026-10-14', method: 'upi', reference: 'UTR 4521 8890', status: 'awaiting_review', decisionNote: null, receiptId: null, receiptNumber: null, createdAt: '2026-10-14T08:00:00Z' },
+  { id: 'md2', ackNo: 'ACK-000097', studentId: 'k1', studentName: 'Kabir Mehta', scheduleName: 'Admission kit', amount: 350000, paidOn: '2026-06-02', method: 'bank_transfer', reference: 'NEFT 22019', status: 'accepted', decisionNote: null, receiptId: 'rc2', receiptNumber: 'RCP-000207', createdAt: '2026-06-02T08:00:00Z' },
+];
 function myCalendar(month) {
   const [y, m] = month.split('-').map(Number);
   const last = new Date(y, m, 0).getDate();
@@ -390,13 +407,16 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/access' && route.request().headers()['authorization'] === 'Bearer visit1')
       return json(200, { user: { id: 'p1', name: 'Rohan Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'stu', 'iam'] }, visit: { by: 'Rohan Mehta', reason: 'Fees report shows the wrong total for class 5', expiresAt: new Date(Date.now() + 18e5).toISOString() }, permissions: permissions.filter((p) => p.endsWith('.view')), scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 0 });
     if (path === '/me/access' && parentMode)
-      return json(200, { user: { id: 'g1', name: 'Priya Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['stu', 'att', 'iam'] }, permissions: [], scopes: {}, fieldMasks: {}, workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'profile', label: 'Profile', order: 99 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+      return json(200, { user: { id: 'g1', name: 'Priya Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['stu', 'att', 'iam', 'fee'] }, permissions: [], scopes: {}, fieldMasks: {}, workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'profile', label: 'Profile', order: 99 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (path === '/me/access' && studentMode)
       return json(200, { user: { id: 'su1', name: 'Aarav Shah', tier: 'tenant', personType: 'student', studentId: 'st1' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['stu', 'att', 'iam', 'slf'] }, permissions: [], scopes: {}, fieldMasks: {}, workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'profile', label: 'Profile', order: 99 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (path === '/me/children' && parentMode) return json(200, { items: myChildren });
     if (path.startsWith('/me/children/') && path.endsWith('/profile')) return json(200, studentMode ? studentProfile : myProfile);
     if (path.startsWith('/me/children/') && path.endsWith('/photo')) return json(200, { url: myPhoto, expiresAt: new Date(Date.now() + 3e5).toISOString() });
     if (path === '/me/attendance-calendar') return json(200, myCalendar(new URL(route.request().url()).searchParams.get('month')));
+    if (path === '/me/fee-dues') return json(200, { currency: 'INR', items: myDues() });
+    if (path === '/me/fee-payments') return json(200, { items: myPayments });
+    if (path === '/me/fee-declarations') return json(200, { items: myDeclarations });
     if (path === '/me/access')
       return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
@@ -752,6 +772,8 @@ const screens = [
   { name: 'entity-configs-add', path: '/entity-configs', signedIn: true, ready: 'text=Red House', then: (p) => p.getByRole('button', { name: 'Add entry' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'my-child', path: '/my-child', signedIn: true, parent: true, ready: 'img[alt="Photo of Kabir Mehta"]' },
   { name: 'my-child-attendance', path: '/my-child/attendance', signedIn: true, parent: true, full: true, ready: 'role=grid' },
+  { name: 'my-fees', path: '/my-fees', signedIn: true, parent: true, full: true, ready: 'text=Payments and receipts' },
+  { name: 'my-fees-declare', path: '/my-fees', signedIn: true, parent: true, ready: 'text=Payments and receipts', then: (p) => p.getByRole('button', { name: 'I already paid: Term 2 tuition' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'my-profile-student', path: '/my-child', signedIn: true, student: true, sizes: ['phone'], ready: 'img[alt="Photo of Aarav Shah"]' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
