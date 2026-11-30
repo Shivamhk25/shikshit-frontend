@@ -35,7 +35,14 @@ describe('fee elections and payments helpers', () => {
   it('round-trips an election and defaults a new one to active today', () => {
     const d = studentFeeElectionsDescriptor(TYPES);
     const row: StudentFeeElection = { id: 'e', studentId: 's', registrationCode: 'R-1', studentName: 'Asha', feeTypeId: 'bus', feeTypeCode: 'BUS', feeTypeName: 'Bus fee', yearId: 'y', yearName: '2026-27', electedOn: '2026-04-02', note: ' ', status: 'inactive' };
-    expect(d.toInput(d.toForm(row))).toEqual({ studentId: 's', feeTypeId: 'bus', yearId: 'y', electedOn: '2026-04-02', note: null, status: 'inactive' });
+    expect(d.toInput(d.toForm(row))).toEqual({ studentId: 's', feeTypeId: 'bus', yearId: 'y', scheduleId: null, electedOn: '2026-04-02', note: null, status: 'inactive' });
+    expect(d.fields.some((f) => f.key === 'scheduleId')).toBe(false);
+    // per fee schedule: the schedule is asked for, shown and sent
+    const ps = studentFeeElectionsDescriptor(TYPES, 'schedule');
+    expect(ps.fields.find((f) => f.key === 'scheduleId')).toMatchObject({ required: true, remote: { endpoint: '/fee-schedules' } });
+    expect(ps.columns.map((c) => c.label)).toContain('Fee schedule');
+    expect(ps.toInput(ps.toForm({ ...row, scheduleId: 'sc1', scheduleName: 'Term 1' }))).toMatchObject({ scheduleId: 'sc1' });
+    expect(d.toInput(d.toForm({ ...row, scheduleId: 'sc1' }))).toMatchObject({ scheduleId: null });
     const blank = blankValues(d.fields);
     expect(blank.status).toBe('active');
     expect(String(blank.electedOn)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -115,5 +122,55 @@ describe('PaymentsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/before the start/);
     expect(calls.filter((c) => c.startsWith('/payments?') && c.includes('to=2026-04-01'))).toHaveLength(0);
     expect(calls.filter((c) => c.startsWith('/payments?')).length).toBeGreaterThan(before);
+  });
+});
+
+describe('StudentFeeElectionsPage scope', () => {
+  function mountElections(permissions: string[], settings: { electionScope: string; locked: boolean }) {
+    const puts: unknown[] = [];
+    const json = (status: number, body?: unknown) => new Response(JSON.stringify(body ?? {}), { status, headers: { 'Content-Type': 'application/json' } });
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://x');
+      const p = url.pathname.replace('/api/v1', '');
+      if (p === '/auth/refresh') return json(200, { accessToken: 'a1', accessTokenExpiresAt: new Date(Date.now() + 9e5).toISOString(), refreshTokenExpiresAt: new Date(Date.now() + 9e8).toISOString(), mustChangePassword: false });
+      if (p === '/me/access')
+        return json(200, {
+          user: { id: 'u1', name: 'Asha', tier: 'tenant' }, tenant: { id: 't1', name: 'School', brand: { primary: '#2F5BFF' }, modules: ['fee', 'iam'] }, permissions, scopes: {}, fieldMasks: {},
+          workspace: { home: 'x', navigation: [{ screenId: 'student_fee_elections', label: 'Student fee elections', order: 59 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1,
+        });
+      if (p === '/fee-settings' && init?.method === 'PUT') {
+        puts.push(JSON.parse(String(init.body)));
+        return json(200, { electionScope: 'schedule', locked: false });
+      }
+      if (p === '/fee-settings') return json(200, settings);
+      if (p === '/fee-types') return json(200, { items: TYPES, page: { number: 1, size: 200, total: 3 } });
+      if (p === '/student-fee-elections') return json(200, { items: [], page: { number: 1, size: 25, total: 0 } });
+      return json(200, { items: [], page: { number: 1, size: 25, total: 0 } });
+    }) as typeof fetch;
+    render(
+      <MemoryRouter initialEntries={['/student-fee-elections']}>
+        <ShellApp session={createWebSession(fetchFn)} />
+      </MemoryRouter>,
+    );
+    return puts;
+  }
+  it('lets the Admin switch to per schedule while no elections exist', async () => {
+    const puts = mountElections(['fee.student_fee_elections.view', 'iam.institute_settings.manage'], { electionScope: 'year', locked: false });
+    const user = userEvent.setup();
+    expect(await screen.findByText(/recorded per academic year/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Record elections'), 'schedule');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(puts).toEqual([{ electionScope: 'schedule' }]));
+    expect(await screen.findByText(/recorded per fee schedule/)).toBeInTheDocument();
+  });
+  it('shows the scope without a choice to others, and says when it is locked', async () => {
+    mountElections(['fee.student_fee_elections.view'], { electionScope: 'schedule', locked: true });
+    expect(await screen.findByText(/recorded per fee schedule/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Record elections')).not.toBeInTheDocument();
+  });
+  it('tells the Admin the scope is locked once elections exist', async () => {
+    mountElections(['fee.student_fee_elections.view', 'iam.institute_settings.manage'], { electionScope: 'year', locked: true });
+    expect(await screen.findByText(/cannot change now that elections are recorded/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Record elections')).not.toBeInTheDocument();
   });
 });

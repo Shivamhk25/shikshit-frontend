@@ -8,7 +8,7 @@ import { ShellApp } from '../../shell/ShellApp';
 import { NAV_ICONS } from '../../shell/navIcons';
 import { registry } from '../../shell/registry';
 import { listQuery, regPaymentProblem } from './online';
-import { rateText, transportFeesDescriptor, type TransportFee } from './transportFees';
+import { appliesToText, rateText, transportFeesDescriptor, type TransportFee } from './transportFees';
 
 describe('remaining fee screens: helpers', () => {
   it('registers all four screens with icons', () => {
@@ -21,7 +21,11 @@ describe('remaining fee screens: helpers', () => {
   it('round-trips a transport fee in paise and shows per-km rates', () => {
     const d = transportFeesDescriptor;
     const row: TransportFee = { id: 't', code: 'BUS-A', chargeType: 'per_km', transportType: 'bus', amount: 1250, currency: 'INR', billingFrequency: 'monthly', appliesTo: 'all', effectiveFrom: '2026-04-01', effectiveUntil: null, remarks: ' ', status: 'active' };
-    expect(d.toInput(d.toForm(row))).toEqual({ code: 'BUS-A', chargeType: 'per_km', transportType: 'bus', amount: 1250, billingFrequency: 'monthly', appliesTo: 'all', effectiveFrom: '2026-04-01', effectiveUntil: null, remarks: null, status: 'active' });
+    expect(d.toInput(d.toForm(row))).toEqual({ code: 'BUS-A', chargeType: 'per_km', transportType: 'bus', amount: 1250, billingFrequency: 'monthly', appliesTo: 'all', appliesToRef: null, studentCodes: null, effectiveFrom: '2026-04-01', effectiveUntil: null, remarks: null, status: 'active' });
+    expect(d.toInput(d.toForm({ ...row, appliesTo: 'chosen_students', studentCodes: '1, 2' }))).toMatchObject({ appliesTo: 'chosen_students', studentCodes: '1, 2' });
+    expect(appliesToText({ appliesTo: 'route', appliesToRef: 'North loop' })).toBe('One route: North loop');
+    expect(appliesToText({ appliesTo: 'chosen_students', studentCodes: '1, 2, 7' })).toBe('Chosen students (3)');
+    expect(appliesToText({ appliesTo: 'transport_users' })).toBe('Students who use transport');
     expect(rateText(row)).toBe('₹12.5 per km');
     expect(rateText({ chargeType: 'fixed', amount: 150000 })).toBe('₹1,500');
     expect(blankValues(d.fields).chargeType).toBe('fixed');
@@ -38,7 +42,7 @@ describe('remaining fee screens: helpers', () => {
 const DECL = { id: 'd1', ackNo: 'ACK-000001', studentName: 'Asha Rao', registrationCode: 'R-1', scheduleName: 'Term 1', amount: 100000, paidOn: '2026-04-05', method: 'bank_transfer', reference: 'UTR-1', note: null, status: 'awaiting_review', declaredBy: 'Sunil', decidedBy: null, decisionNote: null, receiptNumber: null, createdAt: '2026-04-05T10:00:00Z' };
 const GW = { id: 'g1', ref: 'GW-0123456789ABCDEF', provider: 'sandbox', studentName: 'Asha Rao', registrationCode: 'R-1', scheduleName: 'Term 1', amount: 100000, status: 'pending', failureReason: null, reviewNote: null, paidAt: null, checkedAt: null, receiptNumber: null, initiatedBy: 'Sunil', createdAt: '2026-04-05T10:00:00Z' };
 
-function mount(path: string, permissions: string[], plan: ('offline' | 'ok')[] = ['ok']) {
+function mount(path: string, permissions: string[], plan: ('offline' | 'ok')[] = ['ok'], decl: Record<string, unknown> = {}) {
   const posts: { path: string; key: string | null; body: unknown }[] = [];
   const steps = [...plan];
   const json = (status: number, body?: unknown) => new Response(JSON.stringify(body ?? {}), { status, headers: { 'Content-Type': 'application/json' } });
@@ -55,14 +59,14 @@ function mount(path: string, permissions: string[], plan: ('offline' | 'ok')[] =
       posts.push({ path: p, key: new Headers(init.headers).get('Idempotency-Key'), body: init.body ? JSON.parse(String(init.body)) : undefined });
       if (steps.shift() === 'offline') throw new TypeError('Failed to fetch');
       if (p === '/registration-payments') return json(201, { id: 'rp1', number: 'REG-2026-000001' });
-      if (p === '/payment-declarations/d1/accept') return json(200, { ...DECL, status: 'accepted', receiptNumber: 'RCT-2026-000001' });
+      if (p === '/payment-declarations/d1/accept') return json(200, { ...DECL, status: 'awaiting_approval', sentBy: 'Asha' });
       if (p === '/payment-declarations/d1/reject') return json(200, { ...DECL, status: 'rejected' });
       if (p.endsWith('/sandbox-settle')) return json(200, { ...GW, status: 'paid', receiptNumber: 'RCT-2026-000002' });
       if (p.endsWith('/check')) return json(200, GW);
     }
     if (p === '/student-registrations') return json(200, { items: [{ id: 'reg1', applicationNumber: 'REG-000001', firstName: 'Meera', lastName: 'Iyer' }] });
     if (p === '/registration-payments') return json(200, { items: [], page: { total: 0 }, totalAmount: 0 });
-    if (p === '/payment-declarations') return json(200, { items: [DECL], page: { total: 1 } });
+    if (p === '/payment-declarations') return json(200, { items: [{ ...DECL, ...decl }], page: { total: 1 } });
     if (p === '/payment-gateway-status') return json(200, { items: [GW], page: { total: 1 } });
     return json(404, {});
   }) as typeof fetch;
@@ -102,8 +106,17 @@ describe('DeclarationsPage', () => {
     const posts = mount('/payment-declarations', ['fee.payment_declarations.view', 'fee.payment_declarations.edit']);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Open ACK-000001' }));
-    await user.click(screen.getByRole('button', { name: 'Accept and post receipt' }));
+    await user.click(screen.getByRole('button', { name: 'Accept and send for approval' }));
     await waitFor(() => expect(posts.map((p) => p.path)).toEqual(['/payment-declarations/d1/accept']));
+    expect(await screen.findByText(/Sent for approval/)).toBeInTheDocument();
+  });
+  it('offers no decision on one waiting for approval', async () => {
+    mount('/payment-declarations', ['fee.payment_declarations.view', 'fee.payment_declarations.edit'], ['ok'], { status: 'awaiting_approval', sentBy: 'Ravi Verma' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Open ACK-000001' }));
+    expect(screen.getByText('Sent for approval by')).toBeInTheDocument();
+    expect(screen.getByText('Ravi Verma')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accept and send for approval' })).not.toBeInTheDocument();
   });
   it('asks for a reason before rejecting', async () => {
     const posts = mount('/payment-declarations', ['fee.payment_declarations.view', 'fee.payment_declarations.edit']);
@@ -120,7 +133,7 @@ describe('DeclarationsPage', () => {
     mount('/payment-declarations', ['fee.payment_declarations.view']);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Open ACK-000001' }));
-    expect(screen.queryByRole('button', { name: 'Accept and post receipt' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accept and send for approval' })).not.toBeInTheDocument();
   });
 });
 

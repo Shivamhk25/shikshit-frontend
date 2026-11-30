@@ -10,7 +10,11 @@ export interface TransportFee {
   amount: number;
   currency: string;
   billingFrequency: string;
-  appliesTo: 'all' | 'new_students' | 'existing_students';
+  appliesTo: 'all' | 'new_students' | 'existing_students' | 'transport_users' | 'route' | 'stop' | 'chosen_students';
+  /** The route or stop name (route and stop only). */
+  appliesToRef?: string | null;
+  /** The chosen students' codes, comma-separated (chosen_students only). */
+  studentCodes?: string | null;
   effectiveFrom: string;
   effectiveUntil: string | null;
   remarks: string | null;
@@ -34,7 +38,19 @@ export const APPLIES_TO = [
   { value: 'all', label: 'All students' },
   { value: 'new_students', label: 'New students' },
   { value: 'existing_students', label: 'Existing students' },
+  { value: 'transport_users', label: 'Students who use transport' },
+  { value: 'route', label: 'One route' },
+  { value: 'stop', label: 'One stop' },
+  { value: 'chosen_students', label: 'Chosen students' },
 ];
+
+/** "One route: North loop", "Chosen students (3)". */
+export function appliesToText(r: Pick<TransportFee, 'appliesTo' | 'appliesToRef' | 'studentCodes'>): string {
+  const base = label(APPLIES_TO, r.appliesTo);
+  if ((r.appliesTo === 'route' || r.appliesTo === 'stop') && r.appliesToRef) return `${base}: ${r.appliesToRef}`;
+  if (r.appliesTo === 'chosen_students' && r.studentCodes) return `${base} (${r.studentCodes.split(',').length})`;
+  return base;
+}
 
 const label = (list: { value: string; label: string }[], v: string) => list.find((x) => x.value === v)?.label ?? v;
 const text = (v: string | number | boolean | undefined) => String(v ?? '').trim();
@@ -59,7 +75,7 @@ export const transportFeesDescriptor: CrudDescriptor<TransportFee> = {
     { key: 'amount', label: 'Amount', sort: 'amount', render: rateText },
     { key: 'transportType', label: 'Transport', render: (r) => label(TRANSPORT_TYPES, r.transportType) },
     { key: 'billingFrequency', label: 'Billed', render: (r) => label(FREQUENCIES, r.billingFrequency) },
-    { key: 'appliesTo', label: 'Applies to', render: (r) => label(APPLIES_TO, r.appliesTo) },
+    { key: 'appliesTo', label: 'Applies to', render: appliesToText },
     { key: 'effectiveFrom', label: 'From', sort: 'effectiveFrom' },
     { key: 'effectiveUntil', label: 'Until', render: (r) => r.effectiveUntil ?? 'Open-ended' },
     { key: 'status', label: 'Status', render: (r) => (r.status === 'active' ? 'Active' : 'Inactive') },
@@ -75,13 +91,15 @@ export const transportFeesDescriptor: CrudDescriptor<TransportFee> = {
     { key: 'amount', label: 'Amount (₹)', kind: 'number', required: true, min: 0.01, step: 0.01, hint: 'For a rate per kilometre, the rupees charged for each kilometre.' },
     { key: 'billingFrequency', label: 'Billing frequency', kind: 'select', required: true, defaultValue: 'monthly', options: FREQUENCIES },
     { key: 'appliesTo', label: 'Applies to', kind: 'select', required: true, defaultValue: 'all', options: APPLIES_TO },
+    { key: 'appliesToRef', label: 'Route or stop name', kind: 'text', maxLength: 100, hint: 'Only for “One route” or “One stop”, until routes are set up in Transport.' },
+    { key: 'studentCodes', label: 'Chosen students', kind: 'textarea', maxLength: 6000, hint: 'Only for “Chosen students”: student codes separated by commas or new lines (at most 500).' },
     { key: 'effectiveFrom', label: 'Effective from', kind: 'date', required: true },
     { key: 'effectiveUntil', label: 'Effective until', kind: 'date', hint: 'Leave empty if it has no end.' },
     { key: 'remarks', label: 'Remarks', kind: 'textarea', maxLength: 500 },
     { key: 'status', label: 'Status', kind: 'select', required: true, defaultValue: 'active', options: [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }] },
   ],
   toForm: (r): FormValues => ({ code: r.code, chargeType: r.chargeType, transportType: r.transportType, amount: fromHundredths(r.amount), billingFrequency: r.billingFrequency,
-    appliesTo: r.appliesTo, effectiveFrom: r.effectiveFrom, effectiveUntil: r.effectiveUntil ?? '', remarks: r.remarks ?? '', status: r.status }),
+    appliesTo: r.appliesTo, appliesToRef: r.appliesToRef ?? '', studentCodes: r.studentCodes ?? '', effectiveFrom: r.effectiveFrom, effectiveUntil: r.effectiveUntil ?? '', remarks: r.remarks ?? '', status: r.status }),
   toInput: (v) => ({
     code: text(v.code),
     chargeType: text(v.chargeType) || 'fixed',
@@ -89,6 +107,8 @@ export const transportFeesDescriptor: CrudDescriptor<TransportFee> = {
     amount: toHundredths(v.amount),
     billingFrequency: text(v.billingFrequency) || 'monthly',
     appliesTo: text(v.appliesTo) || 'all',
+    appliesToRef: orNull(v.appliesToRef),
+    studentCodes: orNull(v.studentCodes),
     effectiveFrom: text(v.effectiveFrom),
     effectiveUntil: orNull(v.effectiveUntil),
     remarks: orNull(v.remarks),

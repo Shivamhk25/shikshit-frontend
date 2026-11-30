@@ -38,8 +38,9 @@ export interface Declaration {
   method: string;
   reference: string;
   note: string | null;
-  status: 'awaiting_review' | 'accepted' | 'rejected';
+  status: 'awaiting_review' | 'awaiting_approval' | 'accepted' | 'rejected';
   declaredBy: string | null;
+  sentBy?: string | null;
   decidedBy: string | null;
   decisionNote: string | null;
   receiptNumber: string | null;
@@ -72,7 +73,7 @@ export interface Page<T> {
 
 export const METHOD_LABEL: Record<string, string> = { cash: 'Cash', card: 'Card', upi: 'UPI', cheque: 'Cheque', bank_transfer: 'Bank transfer', online: 'Online' };
 export const REG_METHODS = ['cash', 'upi', 'card', 'cheque', 'bank_transfer'] as const;
-export const DECLARATION_STATUS: Record<Declaration['status'], string> = { awaiting_review: 'Waiting for review', accepted: 'Accepted', rejected: 'Rejected' };
+export const DECLARATION_STATUS: Record<Declaration['status'], string> = { awaiting_review: 'Waiting for review', awaiting_approval: 'Waiting for approval', accepted: 'Accepted', rejected: 'Rejected' };
 export const GATEWAY_STATUS: Record<GatewayPayment['status'], string> = { pending: 'Pending', paid: 'Paid', failed: 'Failed' };
 
 /** The query string of a list; empty values are left out. */

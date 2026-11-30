@@ -51,7 +51,7 @@ export function RefundForm({ paymentId, onDone }: { paymentId: string; onDone: (
         ...(kind === 'refund' ? { lines: refundLines(opts, paise) } : {}),
       });
       key.current = newKey();
-      toast.success(`${kind === 'cancellation' ? 'Cancellation' : 'Refund'} ${r.number} saved.`);
+      toast.success(`${kind === 'cancellation' ? 'Cancellation' : 'Refund'} ${r.number} sent for approval. Another accountant approves it in Approvals.`);
       onDone(r);
     } catch (e) {
       if (!(e instanceof RefundError && e.kind === 'offline')) key.current = newKey();

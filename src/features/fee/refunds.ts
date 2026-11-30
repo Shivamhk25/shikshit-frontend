@@ -10,6 +10,19 @@ import { API_BASE } from '../../shell/web-session';
 export const PAGE_SIZE = 25;
 
 export type RefundKind = 'refund' | 'cancellation';
+/** requested: waiting for a second Accountant's approval; only an approved one changes money. */
+export type RefundStatus = 'requested' | 'approved' | 'rejected' | 'cancelled';
+
+export const REFUND_STATUSES: { value: RefundStatus; label: string }[] = [
+  { value: 'requested', label: 'Waiting for approval' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'cancelled', label: 'Withdrawn' },
+];
+
+export function refundStatusLabel(s: string): string {
+  return REFUND_STATUSES.find((x) => x.value === s)?.label ?? s;
+}
 export type RefundMethod = 'cash' | 'upi' | 'card' | 'cheque' | 'bank_transfer';
 
 export const REFUND_METHODS: { value: RefundMethod; label: string }[] = [
@@ -29,12 +42,14 @@ export interface FeeRefund {
   registrationCode: string;
   yearName: string;
   kind: RefundKind;
+  status: RefundStatus;
   amount: number;
   refundedOn: string;
   method: RefundMethod;
   reference: string | null;
   reason: string;
   refundedBy: string | null;
+  decidedBy: string | null;
   lines: { feeTypeId: string; name: string; amount: number }[];
 }
 
@@ -63,6 +78,7 @@ export interface RefundQuery {
   sort?: string;
   search?: string;
   kind?: string;
+  status?: string;
 }
 
 export function buildRefundQuery(q: RefundQuery): string {
@@ -70,6 +86,7 @@ export function buildRefundQuery(q: RefundQuery): string {
   if (q.sort) p.set('sort', q.sort);
   if (q.search?.trim()) p.set('q', q.search.trim());
   if (q.kind) p.set('kind', q.kind);
+  if (q.status) p.set('status', q.status);
   return p.toString();
 }
 
@@ -81,7 +98,7 @@ export function refundProblem(kind: RefundKind, o: RefundOptions, amounts: Recor
   if (o.cancelled) return 'This payment is already cancelled.';
   if (!reason.trim()) return 'Enter the reason.';
   if ((method === 'cheque' || method === 'bank_transfer') && !reference.trim()) return 'Enter the cheque number or bank transfer reference.';
-  if (kind === 'cancellation') return o.cancellable ? '' : 'Part of this payment was already refunded, so it cannot be cancelled.';
+  if (kind === 'cancellation') return o.cancellable ? '' : 'Part of this payment was already refunded (or a refund is waiting for approval), so it cannot be cancelled.';
   let any = false;
   for (const l of o.lines) {
     const a = amounts[l.feeTypeId];

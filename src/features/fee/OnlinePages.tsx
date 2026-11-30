@@ -13,7 +13,7 @@ import {
 } from './online';
 
 const LABEL = 'flex flex-col gap-1 text-sm text-fg-muted';
-const STATUS_TONE: Record<string, string> = { paid: 'text-success', accepted: 'text-success', cancelled: 'text-fg-subtle', rejected: 'text-danger', failed: 'text-danger', awaiting_review: 'text-warning', pending: 'text-warning' };
+const STATUS_TONE: Record<string, string> = { paid: 'text-success', accepted: 'text-success', cancelled: 'text-fg-subtle', rejected: 'text-danger', failed: 'text-danger', awaiting_review: 'text-warning', awaiting_approval: 'text-warning', pending: 'text-warning' };
 
 function todayInIndia(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
@@ -380,11 +380,12 @@ export function DeclarationsPage() {
   const decide = can('fee.payment_declarations.edit') && detail?.status === 'awaiting_review';
   return (
     <section className="space-y-4">
-      <PageHeader title="Payment declarations" description="Parents who say they paid by bank transfer, UPI or cheque. Accepting posts a receipt for the declared amount and day." />
+      <PageHeader title="Payment declarations" description="Parents who say they paid by bank transfer, UPI or cheque. Accepting sends it to another accountant; their approval posts a receipt for the declared amount and day." />
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox label="Search declarations" placeholder="ACK number, reference or student" value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
         <select aria-label="Status" className={CONTROL} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
           <option value="awaiting_review">Waiting for review</option>
+          <option value="awaiting_approval">Waiting for approval</option>
           <option value="accepted">Accepted</option>
           <option value="rejected">Rejected</option>
           <option value="">All</option>
@@ -406,21 +407,22 @@ export function DeclarationsPage() {
         <Sheet open onClose={() => setDetail(null)} title={`Declaration ${detail.ackNo}`} description={`${detail.studentName} (${detail.registrationCode}) · ${detail.scheduleName}`}>
           <Rows rows={[['Amount', formatPaise(detail.amount)], ['Paid on', detail.paidOn], ['Paid by', `${METHOD_LABEL[detail.method] ?? detail.method} (${detail.reference})`],
             ['Declared by', detail.declaredBy ?? '—'], ['Note', detail.note ?? '—'], ['Status', DECLARATION_STATUS[detail.status]],
+            ...(detail.sentBy ? [['Sent for approval by', detail.sentBy] as [string, ReactNode]] : []), ...(detail.decidedBy ? [[detail.status === 'rejected' ? 'Rejected by' : 'Approved by', detail.decidedBy] as [string, ReactNode]] : []),
             ...(detail.receiptNumber ? [['Receipt', detail.receiptNumber] as [string, ReactNode]] : []), ...(detail.decisionNote ? [['Reason', detail.decisionNote] as [string, ReactNode]] : [])]} />
           {decide ? (
             <>
-              <p className="text-sm text-fg-muted">Check the money reached the school's account before accepting.</p>
+              <p className="text-sm text-fg-muted">Check the money reached the school's account. Another accountant then approves it in Approvals, which posts the receipt.</p>
               <Button
                 disabled={busy}
                 onClick={() => {
                   setBusy(true);
                   api.accept(detail.id)
-                    .then((r) => { toast.success(`Accepted. Receipt ${r.receiptNumber ?? ''} posted.`); setDetail(null); void reload(); })
-                    .catch((e: unknown) => toast.error(e instanceof OnlineError ? e.message : 'Could not accept.'))
+                    .then(() => { toast.success('Sent for approval. The receipt is posted when another accountant approves it.'); setDetail(null); void reload(); })
+                    .catch((e: unknown) => toast.error(e instanceof OnlineError ? e.message : 'Could not send it for approval.'))
                     .finally(() => setBusy(false));
                 }}
               >
-                Accept and post receipt
+                Accept and send for approval
               </Button>
               <ReasonForm action="Reject" onSubmit={async (reason) => { await api.reject(detail.id, reason); toast.success('Rejected. The parent is told why.'); setDetail(null); void reload(); }} />
             </>

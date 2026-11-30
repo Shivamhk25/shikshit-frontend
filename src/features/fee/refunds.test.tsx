@@ -6,7 +6,7 @@ import { createWebSession } from '../../shell/web-session';
 import { ShellApp } from '../../shell/ShellApp';
 import { NAV_ICONS } from '../../shell/navIcons';
 import { registry } from '../../shell/registry';
-import { buildRefundQuery, refundLines, refundProblem, type RefundOptions } from './refunds';
+import { buildRefundQuery, refundLines, refundProblem, refundStatusLabel, type RefundOptions } from './refunds';
 
 const OPTS: RefundOptions = {
   receiptId: 'p1', number: 'RCT-2026-000001', amount: 350000, refunded: 0, cancelled: false, cancellable: true,
@@ -35,6 +35,8 @@ describe('refund helpers', () => {
   it('sends only refundable lines with an amount', () => {
     expect(refundLines(OPTS, { dep: 40000, tf: 5000 })).toEqual([{ feeTypeId: 'dep', amount: 40000 }]);
     expect(buildRefundQuery({ kind: 'refund', search: ' RFD ' })).toBe('page=1&pageSize=25&q=RFD&kind=refund');
+    expect(buildRefundQuery({ status: 'requested' })).toBe('page=1&pageSize=25&status=requested');
+    expect([refundStatusLabel('requested'), refundStatusLabel('cancelled'), refundStatusLabel('odd')]).toEqual(['Waiting for approval', 'Withdrawn', 'odd']);
   });
 });
 
@@ -92,6 +94,7 @@ describe('refund form', () => {
     await waitFor(() => expect(posts).toHaveLength(2));
     expect(posts[0]!.body).toMatchObject({ receiptId: 'p1', kind: 'refund', method: 'cash', reason: 'Left school', lines: [{ feeTypeId: 'dep', amount: 40000 }] });
     expect(posts[1]!.key).toBe(posts[0]!.key);
+    expect(await screen.findByText(/RFD-2026-000001 sent for approval/)).toBeInTheDocument();
     // the sheet closes after success; a second refund starts with a new key and is refused by the server
     await waitFor(() => expect(screen.queryByText('Give money back')).not.toBeInTheDocument());
     const again = await openForm();
@@ -121,5 +124,39 @@ describe('refund form', () => {
     await user.click(await screen.findByRole('button', { name: 'Open receipt RCT-2026-000001' }));
     await screen.findByRole('dialog');
     expect(screen.queryByText('Give money back')).not.toBeInTheDocument();
+  });
+});
+
+const REFUND = { id: 'f1', number: 'RFD-2026-000001', receiptId: 'p1', receiptNumber: 'RCT-2026-000001', studentName: 'Ravi Kumar', registrationCode: 'R-1', yearName: '2026-27', kind: 'refund', status: 'requested', amount: 40000, refundedOn: '2026-04-20', method: 'cash', reference: null, reason: 'Left school', refundedBy: 'Asha', decidedBy: null, lines: [{ feeTypeId: 'dep', name: 'Caution deposit', amount: 40000 }] };
+
+describe('RefundsPage', () => {
+  it('shows each status, filters by it and says no money moves until approved', async () => {
+    const calls: string[] = [];
+    const json = (status: number, body?: unknown) => new Response(JSON.stringify(body ?? {}), { status, headers: { 'Content-Type': 'application/json' } });
+    const fetchFn = (async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), 'http://x');
+      const p = url.pathname.replace('/api/v1', '');
+      calls.push(p + url.search);
+      if (p === '/auth/refresh') return json(200, { accessToken: 'a1', accessTokenExpiresAt: new Date(Date.now() + 9e5).toISOString(), refreshTokenExpiresAt: new Date(Date.now() + 9e8).toISOString(), mustChangePassword: false });
+      if (p === '/me/access')
+        return json(200, {
+          user: { id: 'u1', name: 'Asha', tier: 'tenant' }, tenant: { id: 't1', name: 'School', brand: { primary: '#2F5BFF' }, modules: ['fee'] }, permissions: ['fee.payment_refunds.view'], scopes: {}, fieldMasks: {},
+          workspace: { home: 'x', navigation: [{ screenId: 'payment_refunds', label: 'Payment refunds', order: 55 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1,
+        });
+      if (p === '/payment-refunds') return json(200, { items: [REFUND], page: { number: 1, size: 25, total: 1 }, totalAmount: 0, currency: 'INR' });
+      if (p === '/payment-refunds/f1') return json(200, REFUND);
+      return json(404, {});
+    }) as typeof fetch;
+    render(
+      <MemoryRouter initialEntries={['/payment-refunds']}>
+        <ShellApp session={createWebSession(fetchFn)} />
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    expect(await screen.findByRole('cell', { name: 'Waiting for approval' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Status'), 'requested');
+    await waitFor(() => expect(calls.some((c) => c.startsWith('/payment-refunds?') && c.includes('status=requested'))).toBe(true));
+    await user.click(screen.getByRole('button', { name: 'Open RFD-2026-000001' }));
+    expect(await screen.findByText(/No money moves until another accountant approves it/)).toBeInTheDocument();
   });
 });
