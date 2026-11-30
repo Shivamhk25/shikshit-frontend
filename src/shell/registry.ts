@@ -48,6 +48,7 @@ export const registry = defineRegistry([
   { screenId: 'roles', title: 'Roles', permission: 'iam.roles.view', module: 'iam', parity: 'Web-only', web: { path: '/roles' } },
   { screenId: 'appearance', title: 'Appearance', permission: 'iam.appearance.view', module: 'iam', parity: 'Web-only', web: { path: '/appearance' } },
   { screenId: 'parent_links', title: 'Parent accounts', permission: 'iam.parent_links.view', module: 'iam', parity: 'Companion', web: { path: '/parent-accounts' }, mobile: { route: '/parent-accounts' } },
+  { screenId: 'attendance_registers', title: 'Attendance registers', permission: 'att.attendance_registers.view', module: 'att', parity: 'Companion', web: { path: '/attendance-registers' }, mobile: { route: '/attendance-registers' } },
   { screenId: 'attendance_statuses', title: 'Attendance statuses', permission: 'att.attendance_statuses.view', module: 'att', parity: 'Companion', web: { path: '/attendance-statuses' }, mobile: { route: '/attendance-statuses' } },
   { screenId: 'entity_configs', title: 'Entity configs', permission: 'ten.entity_configs.view', module: 'ten', parity: 'Web-only', web: { path: '/entity-configs' } },
   { screenId: 'approvals', title: 'Approvals', module: 'wfl', parity: 'Both', web: { path: '/approvals' }, mobile: { route: '/approvals' } },
