@@ -157,6 +157,8 @@ export function pickChild(children: readonly MyChild[], storedId: string | null)
 
 export const MY_CHILD_PATH = '/my-child';
 export const MY_CHILD_ATTENDANCE_PATH = '/my-child/attendance';
+/** SLF-07; the page lives in myFees.ts and MyFeesPage.tsx. */
+export const MY_CHILD_FEES_PATH = '/my-fees';
 
 /** Who the self-service pages are for: a parent looking at a linked child, or a student looking at themselves. */
 export type Audience = 'parent' | 'student';
@@ -174,9 +176,10 @@ export function selfStudent(user: AccessPayload['user'] & AccessPersonLink): { s
 
 /**
  * The self-service screens are not in the server's menu (it lists staff screens by permission), so the shell adds them
- * itself after Home: "My child" for accounts with at least one linked child, "Me" for a student account.
+ * itself after Home: "My child" for accounts with at least one linked child, "Me" for a student account. `fees` (the
+ * institute has the Fees module on) adds "Fees" for parents; fees stay with the parents, so students never get it (A-35).
  */
-export function withParentScreens(nav: NavNode[], audience: Audience | null): NavNode[] {
+export function withParentScreens(nav: NavNode[], audience: Audience | null, opts: { fees?: boolean } = {}): NavNode[] {
   if (!audience) return nav;
   const group: NavNode =
     audience === 'student'
@@ -196,6 +199,7 @@ export function withParentScreens(nav: NavNode[], audience: Audience | null): Na
           children: [
             { screenId: 'my_child', label: 'Child profile', target: MY_CHILD_PATH, children: [] },
             { screenId: 'my_child_attendance', label: 'Attendance', target: MY_CHILD_ATTENDANCE_PATH, children: [] },
+            ...(opts.fees ? [{ screenId: 'my_fees', label: 'Fees', target: MY_CHILD_FEES_PATH, children: [] }] : []),
           ],
         };
   const home = nav.findIndex((n) => n.screenId === 'home');

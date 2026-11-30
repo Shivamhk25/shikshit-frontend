@@ -55,6 +55,7 @@ import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
 import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
+import { MyFeesPage } from '../features/slf/MyFeesPage';
 
 function Gate() {
   const { status } = useAuth();
@@ -432,6 +433,7 @@ function Gate() {
           {/* Parent screens: not in the server menu; each page shows "not available" to an account with no linked child. */}
           <Route path="my-child" element={<MyChildProfilePage />} />
           <Route path="my-child/attendance" element={<MyChildAttendancePage />} />
+          <Route path="my-fees" element={<MyFeesPage />} />
           <Route
             path="fee-categories"
             element={
