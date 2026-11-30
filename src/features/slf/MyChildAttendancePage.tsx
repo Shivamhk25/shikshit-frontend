@@ -1,10 +1,10 @@
 import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { CalendarOff, CalendarX, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { Button, Card, PageHeader, cx } from '../../design-system';
-import { STAGE_LABELS, currentMonth, dayLabel, formatMonth, formatRange, legend, monthGrid, moveFocus, shiftMonth, summaryItems, textTone, todayIso } from './calendar';
+import { STAGE_LABELS, currentMonth, dayLabel, dayNote, formatDate, formatMonth, formatRange, legend, monthGrid, monthNotes, moveFocus, shiftMonth, summaryItems, textTone, todayIso } from './calendar';
 import { useMyChildApi } from './ChildProvider';
 import type { AbsenceStage, MyAttendanceCalendar, MyAttendanceDay, MyChild } from './myChild';
-import { ErrorBox, Loading, Notice, WithChild, useRemote } from './parts';
+import { ErrorBox, Loading, Notice, TurnedOff, WithChild, useRemote } from './parts';
 
 const WEEKDAYS = [
   ['Mon', 'Monday'],
@@ -21,6 +21,11 @@ const STAGE_TONE: Record<AbsenceStage, string> = {
   excused: 'border-success-line bg-success-bg text-success',
   not_excused: 'border-warning-line bg-warning-bg text-warning',
 };
+
+/** Marks a day that has a note from school: a dot, so it is a shape and not colour alone; the cell's label says it. */
+function NoteDot({ className }: { className?: string }) {
+  return <span aria-hidden="true" data-slot="note-dot" className={cx('inline-block size-2 shrink-0 rounded-full bg-accent', className)} />;
+}
 
 /** A status colour chosen by the school, with ink or white text, whichever reads better on it. */
 function StatusChip({ color, label, className }: { color: string; label: string; className?: string }) {
@@ -88,7 +93,10 @@ function MonthGrid({ month, days, titleId }: { month: string; days: MyAttendance
                   )}
                 >
                   <span aria-hidden="true" className="flex h-full flex-col justify-between gap-1">
-                    <span className={cx('text-sm tabular-nums', isToday ? 'font-semibold text-accent-fg' : 'text-fg')}>{cell.day}</span>
+                    <span className="flex items-center justify-between gap-1">
+                      <span className={cx('text-sm tabular-nums', isToday ? 'font-semibold text-accent-fg' : 'text-fg')}>{cell.day}</span>
+                      {dayNote(entry) ? <NoteDot /> : null}
+                    </span>
                     {entry ? (
                       <span className="flex min-w-0 items-center gap-1">
                         <StatusChip color={entry.color} label={entry.shortName ?? entry.statusName} className="min-w-0 max-w-full" />
@@ -130,6 +138,14 @@ function Summary({ cal }: { cal: MyAttendanceCalendar }) {
               {l.statusName}
             </li>
           ))}
+          {cal.days.some((d) => dayNote(d)) ? (
+            <li className="flex items-center gap-2">
+              <span className="flex w-8 justify-center">
+                <NoteDot />
+              </span>
+              Note from school
+            </li>
+          ) : null}
           {cal.days.some((d) => d.earlyCheckout) ? (
             <li className="flex items-center gap-2">
               <span className="flex w-8 justify-center">
@@ -141,6 +157,25 @@ function Summary({ cal }: { cal: MyAttendanceCalendar }) {
         </ul>
       </section>
     </div>
+  );
+}
+
+/** The teachers' notes for the month, as plain text (React escapes it; it is never read as HTML). */
+function Notes({ days }: { days: MyAttendanceDay[] }) {
+  const notes = monthNotes(days);
+  if (notes.length === 0) return null;
+  return (
+    <section aria-labelledby="slf-notes" className="mt-6 border-t border-line-subtle pt-4">
+      <h3 id="slf-notes" className="font-display text-lg font-semibold text-fg">Notes from school</h3>
+      <ul className="mt-2 divide-y divide-line-subtle">
+        {notes.map((n) => (
+          <li key={n.date} className="py-2">
+            <span className="block text-sm font-medium text-fg-muted">{formatDate(n.date)}</span>
+            <span className="block whitespace-pre-line text-fg [overflow-wrap:anywhere]">{n.note}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -199,6 +234,7 @@ function Calendar({ child }: { child: MyChild }) {
         </div>
         {state.phase === 'loading' ? <Loading label="Loading attendance…" /> : null}
         {state.phase === 'error' ? <ErrorBox message="We could not load attendance for this month." onRetry={retry} /> : null}
+        {state.phase === 'off' ? <TurnedOff what="The attendance calendar" /> : null}
         {state.phase === 'missing' ? (
           <Notice icon={CalendarOff} title="Attendance is not available.">
             Your school has not made attendance available here. Ask the school office if you need it.
@@ -209,7 +245,10 @@ function Calendar({ child }: { child: MyChild }) {
         ) : null}
         {cal && cal.days.length > 0 ? (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <MonthGrid key={month} month={month} days={cal.days} titleId={titleId} />
+            <div className="min-w-0">
+              <MonthGrid key={month} month={month} days={cal.days} titleId={titleId} />
+              <Notes days={cal.days} />
+            </div>
             <Summary cal={cal} />
           </div>
         ) : null}

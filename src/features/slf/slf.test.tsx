@@ -19,15 +19,15 @@ const month = currentMonth();
 const calendar = (m: string): MyAttendanceCalendar => ({
   studentId: 's1', month: m,
   days: [
-    { date: `${m}-02`, statusName: 'Present', shortName: 'P', category: 'present', color: '#177D53', earlyCheckout: false },
-    { date: `${m}-03`, statusName: 'Absent', shortName: 'A', category: 'absent', color: '#CE272F', earlyCheckout: false },
-    { date: `${m}-04`, statusName: 'Present', shortName: 'P', category: 'present', color: '#177D53', earlyCheckout: true },
+    { date: `${m}-02`, statusName: 'Present', shortName: 'P', category: 'present', color: '#177D53', earlyCheckout: false, note: null },
+    { date: `${m}-03`, statusName: 'Absent', shortName: 'A', category: 'absent', color: '#CE272F', earlyCheckout: false, note: 'Fever' },
+    { date: `${m}-04`, statusName: 'Present', shortName: 'P', category: 'present', color: '#177D53', earlyCheckout: true, note: null },
   ],
   absences: [{ code: 'ABS-000007', reason: 'Fever', firstDayAway: `${m}-03`, lastDayAway: `${m}-03`, stage: 'not_excused' }],
   summary: { marked: 3, present: 2, absent: 1, late: 0, excused: 0, halfDay: 0, holiday: 0 },
 });
 
-type Opts = { children?: MyChild[]; profile?: number; calendar?: number; empty?: boolean };
+type Opts = { children?: MyChild[]; profile?: number; calendar?: number; empty?: boolean; noNotes?: boolean; days?: MyAttendanceCalendar['days'] };
 
 function mount(path: string, o: Opts = {}) {
   const calls: string[] = [];
@@ -48,7 +48,9 @@ function mount(path: string, o: Opts = {}) {
     if (p === '/me/attendance-calendar') {
       if (o.calendar) return json(o.calendar);
       const m = url.searchParams.get('month') ?? month;
-      return json(200, o.empty ? { ...calendar(m), days: [], absences: [], summary: { marked: 0, present: 0, absent: 0, late: 0, excused: 0, halfDay: 0, holiday: 0 } } : calendar(m));
+      if (o.empty) return json(200, { ...calendar(m), days: [], absences: [], summary: { marked: 0, present: 0, absent: 0, late: 0, excused: 0, halfDay: 0, holiday: 0 } });
+      const c = calendar(m);
+      return json(200, { ...c, days: o.days ?? (o.noNotes ? c.days.map((d) => ({ ...d, note: null })) : c.days) });
     }
     return json(200, { items: [], page: { number: 1, size: 25, total: 0 } });
   }) as typeof fetch;
@@ -109,6 +111,13 @@ describe('SLF-01 child switcher and profile', () => {
     expect(await screen.findByText('Details not found')).toBeInTheDocument();
   });
 
+  it('says calmly when the school turned the profile off for parents, without Try again', async () => {
+    mount('/my-child', { profile: 403 });
+    expect(await screen.findByText('Your school has not turned this on for parents.')).toBeInTheDocument();
+    expect(screen.queryByText('Details not found')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
   it('offers Try again when the profile fails', async () => {
     mount('/my-child', { profile: 500 });
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
@@ -120,18 +129,51 @@ describe('SLF-03 attendance calendar', () => {
     const calls = mount('/my-child/attendance');
     const grid = await screen.findByRole('grid', { name: formatMonth(month) });
     expect(within(grid).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
-    expect(within(grid).getByRole('gridcell', { name: new RegExp(`^${formatDate(`${month}-03`, false)}, Absent`) })).toBeInTheDocument();
+    expect(within(grid).getByRole('gridcell', { name: new RegExp(`^${formatDate(`${month}-03`, false)}, Absent, note: Fever`) })).toBeInTheDocument();
     expect(within(grid).getByRole('gridcell', { name: new RegExp(`^${formatDate(`${month}-04`, false)}, Present, left early`) })).toBeInTheDocument();
     const counts = screen.getByRole('heading', { name: 'This month' }).parentElement as HTMLElement;
     expect(within(counts).getByText('Days marked').nextSibling?.textContent).toBe('3');
     expect(screen.getByText('Left early')).toBeInTheDocument();
-    expect(screen.getByText('Fever')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Absence reports' })).getByText('Fever')).toBeInTheDocument();
     expect(screen.getByText('Not excused')).toBeInTheDocument();
     expect(calls).toContain(`/me/attendance-calendar?studentId=s1&month=${month}`);
 
     await userEvent.click(screen.getByRole('button', { name: 'Previous month' }));
     expect(await screen.findByRole('grid', { name: formatMonth(shiftMonth(month, -1)) })).toBeInTheDocument();
     expect(calls).toContain(`/me/attendance-calendar?studentId=s1&month=${shiftMonth(month, -1)}`);
+  });
+
+  it('marks a day with a note and lists the notes from school as plain text', async () => {
+    const long = `<b>Called</b> ${'very-long-word'.repeat(20)}`;
+    mount('/my-child/attendance', { days: [...calendar(month).days.slice(0, 2), { ...calendar(month).days[2], note: long }] });
+    const grid = await screen.findByRole('grid');
+    const noted = within(grid).getByRole('gridcell', { name: new RegExp(`^${formatDate(`${month}-03`, false)}, Absent, note: Fever`) });
+    const plain = within(grid).getByRole('gridcell', { name: new RegExp(`^${formatDate(`${month}-02`, false)}, Present`) });
+    expect(noted.querySelector('[data-slot="note-dot"]')).not.toBeNull();
+    expect(plain.querySelector('[data-slot="note-dot"]')).toBeNull();
+    expect(screen.getByText('Note from school')).toBeInTheDocument();
+    const notes = screen.getByRole('region', { name: 'Notes from school' });
+    const items = within(notes).getAllByRole('listitem');
+    expect(items.map((li) => li.firstChild?.textContent)).toEqual([formatDate(`${month}-03`), formatDate(`${month}-04`)]);
+    expect(within(items[0]).getByText('Fever')).toBeInTheDocument();
+    // Shown as typed: the markup is text, not HTML.
+    expect(within(items[1]).getByText(long)).toBeInTheDocument();
+    expect(notes.querySelector('b')).toBeNull();
+  });
+
+  it('leaves out the notes list when no day has a note', async () => {
+    mount('/my-child/attendance', { noNotes: true });
+    const grid = await screen.findByRole('grid');
+    expect(within(grid).getByRole('gridcell', { name: new RegExp(`^${formatDate(`${month}-03`, false)}, Absent$`) })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Notes from school' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Note from school')).not.toBeInTheDocument();
+  });
+
+  it('says calmly when the school turned the calendar off for parents, without Try again', async () => {
+    mount('/my-child/attendance', { calendar: 403 });
+    expect(await screen.findByText('Your school has not turned this on for parents.')).toBeInTheDocument();
+    expect(screen.queryByText('Attendance is not available.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
   it('moves between days with the arrow keys', async () => {

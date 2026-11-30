@@ -72,13 +72,31 @@ export function formatRange(first: string, last: string): string {
   return first === last ? formatDate(first) : `${formatDate(first)} to ${formatDate(last)}`;
 }
 
-/** What a screen reader hears for one day: "3 March, Present, left early". */
+/** The teacher's note on a day, trimmed; null when there is none or it is blank. */
+export function dayNote(entry: MyAttendanceDay | undefined): string | null {
+  const n = entry?.note?.trim();
+  return n ? n : null;
+}
+
+/** What a screen reader hears for one day: "3 March, Absent, left early, note: Fever". */
 export function dayLabel(iso: string, entry: MyAttendanceDay | undefined, isToday = false): string {
   const parts = [formatDate(iso, false)];
   if (entry) parts.push(entry.statusName);
   if (entry?.earlyCheckout) parts.push('left early');
+  const note = dayNote(entry);
+  if (note) parts.push(`note: ${note}`);
   if (isToday) parts.push('today');
   return parts.join(', ');
+}
+
+/** The month's notes from school in date order, for the list under the grid. */
+export function monthNotes(days: readonly MyAttendanceDay[]): { date: string; note: string }[] {
+  return days
+    .flatMap((d) => {
+      const note = dayNote(d);
+      return note ? [{ date: d.date, note }] : [];
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export const STAGE_LABELS: Record<AbsenceStage, string> = { reported: 'Reported', excused: 'Excused', not_excused: 'Not excused' };

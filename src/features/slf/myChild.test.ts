@@ -57,4 +57,10 @@ describe('SLF API client', () => {
     await a.api.calendar('s1', '2026-03');
     expect(a.calls).toEqual(['/me/children/a%2Fb/profile', '/me/attendance-calendar?studentId=s1&month=2026-03']);
   });
+
+  it('keeps a 403 apart from a 404 on both pages', async () => {
+    const a = api(() => new Response('{}', { status: 403 }));
+    await expect(a.api.profile('s1')).rejects.toMatchObject({ status: 403 });
+    await expect(a.api.calendar('s1', '2026-03')).rejects.toMatchObject({ status: 403 });
+  });
 });

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { STAGE_LABELS, currentMonth, dayLabel, formatMonth, formatRange, legend, monthGrid, moveFocus, parseDay, shiftMonth, summaryItems, textTone } from './calendar';
+import { STAGE_LABELS, currentMonth, dayLabel, dayNote, formatMonth, formatRange, legend, monthGrid, monthNotes, moveFocus, parseDay, shiftMonth, summaryItems, textTone } from './calendar';
 import type { MyAttendanceDay } from './myChild';
 
 const day = (date: string, statusName: string, category: MyAttendanceDay['category'], extra: Partial<MyAttendanceDay> = {}): MyAttendanceDay => ({
-  date, statusName, shortName: statusName[0], category, color: '#177D53', earlyCheckout: false, ...extra,
+  date, statusName, shortName: statusName[0], category, color: '#177D53', earlyCheckout: false, note: null, ...extra,
 });
 
 describe('SLF-03 calendar logic', () => {
@@ -37,9 +37,23 @@ describe('SLF-03 calendar logic', () => {
   it('labels days, ranges and stages in plain words', () => {
     expect(dayLabel('2026-03-03', day('2026-03-03', 'Present', 'present'))).toBe('3 March, Present');
     expect(dayLabel('2026-03-04', day('2026-03-04', 'Present', 'present', { earlyCheckout: true }), true)).toBe('4 March, Present, left early, today');
+    expect(dayLabel('2026-03-03', day('2026-03-03', 'Absent', 'absent', { note: '  Fever ' }))).toBe('3 March, Absent, note: Fever');
+    expect(dayLabel('2026-03-03', day('2026-03-03', 'Absent', 'absent', { note: '   ' }))).toBe('3 March, Absent');
     expect(formatRange('2026-03-02', '2026-03-02')).toBe('2 March 2026');
     expect(formatRange('2026-03-02', '2026-03-04')).toBe('2 March 2026 to 4 March 2026');
     expect(STAGE_LABELS).toEqual({ reported: 'Reported', excused: 'Excused', not_excused: 'Not excused' });
+  });
+
+  it('lists the notes from school in date order and skips blank ones', () => {
+    const days = [
+      day('2026-03-05', 'Late', 'late', { note: 'Bus was late' }),
+      day('2026-03-02', 'Present', 'present'),
+      day('2026-03-03', 'Absent', 'absent', { note: 'Fever' }),
+      day('2026-03-04', 'Present', 'present', { note: ' ' }),
+    ];
+    expect(monthNotes(days)).toEqual([{ date: '2026-03-03', note: 'Fever' }, { date: '2026-03-05', note: 'Bus was late' }]);
+    expect(dayNote(undefined)).toBeNull();
+    expect(monthNotes([day('2026-03-02', 'Present', 'present')])).toEqual([]);
   });
 
   it('lists each status once in a fixed order, and the counts', () => {

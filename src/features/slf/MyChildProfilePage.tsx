@@ -5,7 +5,7 @@ import { Card, PageHeader, buttonVariants, cx } from '../../design-system';
 import { formatDate } from './calendar';
 import { useMyChildApi } from './ChildProvider';
 import { MY_CHILD_ATTENDANCE_PATH, type MyChild, type MyChildProfile } from './myChild';
-import { ErrorBox, Loading, Notice, WithChild, useRemote } from './parts';
+import { ErrorBox, Loading, Notice, TurnedOff, WithChild, useRemote } from './parts';
 
 const STATUS: Record<MyChildProfile['status'], { label: string; tone: string }> = {
   active: { label: 'Studying', tone: 'border-success-line bg-success-bg text-success' },
@@ -68,6 +68,7 @@ function Profile({ child }: { child: MyChild }) {
   const [state, retry] = useRemote(fetcher);
   if (state.phase === 'loading') return <Loading label={`Loading ${child.name}'s details…`} />;
   if (state.phase === 'error') return <ErrorBox message="We could not load these details." onRetry={retry} />;
+  if (state.phase === 'off') return <TurnedOff what="The child profile" />;
   if (state.phase === 'missing')
     return (
       <Notice icon={UserRoundSearch} title="Details not found">

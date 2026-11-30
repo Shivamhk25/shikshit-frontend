@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { RefreshCw, ShieldOff, type LucideIcon } from 'lucide-react';
+import { RefreshCw, ShieldOff, ToggleLeft, type LucideIcon } from 'lucide-react';
 import { Button, Card } from '../../design-system';
 import { useMyChildren } from './ChildProvider';
 import { MyChildError, type MyChild } from './myChild';
 
-export type Remote<T> = { phase: 'loading' } | { phase: 'missing' } | { phase: 'error'; message: string } | { phase: 'ready'; data: T };
+export type Remote<T> = { phase: 'loading' } | { phase: 'missing' } | { phase: 'off' } | { phase: 'error'; message: string } | { phase: 'ready'; data: T };
 
-/** Runs `fetcher` whenever it changes; only the latest answer is kept. A 404 becomes the 'missing' state. */
+/**
+ * Runs `fetcher` whenever it changes; only the latest answer is kept. A 404 becomes 'missing' (not linked or module
+ * off), a 403 becomes 'off' (the school turned the feature off for parents).
+ */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useRemote<T>(fetcher: () => Promise<T>): [Remote<T>, () => void] {
   const [state, setState] = useState<Remote<T>>({ phase: 'loading' });
@@ -19,6 +22,7 @@ export function useRemote<T>(fetcher: () => Promise<T>): [Remote<T>, () => void]
       (e: unknown) => {
         if (mine !== seq.current) return;
         if (e instanceof MyChildError && e.status === 404) setState({ phase: 'missing' });
+        else if (e instanceof MyChildError && e.status === 403) setState({ phase: 'off' });
         else setState({ phase: 'error', message: e instanceof Error ? e.message : 'Something went wrong.' });
       },
     );
@@ -56,6 +60,15 @@ export function Notice({ icon: Icon, title, children, action }: { icon: LucideIc
       {children ? <p className="mx-auto mt-1 max-w-md text-sm text-fg-muted">{children}</p> : null}
       {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
     </Card>
+  );
+}
+
+/** A 403: the school has turned this self-service feature off for parents. Nothing to retry. */
+export function TurnedOff({ what }: { what: string }) {
+  return (
+    <Notice icon={ToggleLeft} title="Your school has not turned this on for parents.">
+      {what} is switched off by your school. Ask the school office if you need it.
+    </Notice>
   );
 }
 

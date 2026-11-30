@@ -280,8 +280,12 @@ function myCalendar(month) {
     const dow = new Date(y, m - 1, d).getDay();
     if (dow === 0 || dow === 6) continue;
     const k = d === 9 || d === 10 ? 'A' : d === 15 ? 'L' : d === 22 ? 'H' : 'P';
-    days.push({ date: `${month}-${String(d).padStart(2, '0')}`, statusName: st[k][0], shortName: k, category: st[k][1], color: st[k][2], earlyCheckout: d === 17 });
+    days.push({ date: `${month}-${String(d).padStart(2, '0')}`, statusName: st[k][0], shortName: k, category: st[k][1], color: st[k][2], earlyCheckout: d === 17, note: null });
   }
+  // Teacher notes on two marked days (whichever are weekdays this month), so "Notes from school" always shows.
+  const noted = [days.find((x) => x.category === 'absent') ?? days[0], days.find((x) => x.category === 'late') ?? days[1]];
+  noted[0].note = 'Fever, parent called the class teacher in the morning.';
+  noted[1].note = 'Came in at 9:20 after the school bus broke down on the ring road.';
   const n = (c) => days.filter((x) => x.category === c).length;
   return {
     studentId: 'k1', month, days,

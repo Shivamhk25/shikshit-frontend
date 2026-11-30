@@ -37,6 +37,8 @@ export interface MyAttendanceDay {
   category: AttendanceCategory;
   color: string;
   earlyCheckout: boolean;
+  /** The teacher's note on that day's mark, plain text; parents see it (A-35). */
+  note: string | null;
 }
 
 export type AbsenceStage = 'reported' | 'excused' | 'not_excused';
@@ -67,7 +69,10 @@ export interface MyAttendanceCalendar {
   summary: MyAttendanceSummary;
 }
 
-/** `status` is the HTTP status (0 when the server could not be reached); 404 means "not linked or module off". */
+/**
+ * `status` is the HTTP status (0 when the server could not be reached). 404 means "not linked or module off"; 403
+ * means the school turned this self-service feature off for parents (A-35).
+ */
 export class MyChildError extends Error {
   constructor(
     message: string,
@@ -84,7 +89,10 @@ async function getJson<T>(session: Session, path: string): Promise<T> {
   } catch {
     throw new MyChildError('Cannot reach the server. Check your connection.', 0);
   }
-  if (!res.ok) throw new MyChildError(res.status === 404 ? 'Not found.' : 'This could not be loaded.', res.status);
+  if (!res.ok) {
+    const message = res.status === 404 ? 'Not found.' : res.status === 403 ? 'Turned off by the school.' : 'This could not be loaded.';
+    throw new MyChildError(message, res.status);
+  }
   return (await res.json()) as T;
 }
 
