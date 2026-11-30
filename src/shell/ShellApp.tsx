@@ -28,6 +28,7 @@ import { GoLivePage } from '../features/onboarding/GoLivePage';
 import { StudentIdentityPage } from '../features/stu/StudentIdentityPage';
 import { TransfersPage } from '../features/stu/TransfersPage';
 import { ElectivesPage } from '../features/stu/ElectivesPage';
+import { AttendanceInsightsPage } from '../features/att/AttendanceInsightsPage';
 import { CaptureAttendancePage } from '../features/att/CaptureAttendancePage';
 import { ElectiveChangesPage } from '../features/stu/ElectiveChangesPage';
 import { PausesPage } from '../features/stu/PausesPage';
@@ -306,6 +307,14 @@ function Gate() {
             element={
               <RequirePermission path="/student-identity">
                 <StudentIdentityPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="attendance-insights"
+            element={
+              <RequirePermission path="/attendance-insights">
+                <AttendanceInsightsPage />
               </RequirePermission>
             }
           />

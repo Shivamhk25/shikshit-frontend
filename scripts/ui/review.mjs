@@ -33,6 +33,7 @@ const nav = [
   { screenId: 'student_pauses', label: 'Pauses', order: 47 },
   { screenId: 'alumni', label: 'Alumni', order: 48 },
   { screenId: 'student_electives', label: 'Student electives', order: 49 },
+  { screenId: 'attendance_insights', label: 'Attendance insights', order: 49 },
   { screenId: 'capture_attendance', label: 'Capture attendance', order: 49 },
   { screenId: 'student_elective_changes', label: 'Elective change requests', order: 50 },
   { screenId: 'scope_assignments', label: 'Class assignments', order: 60 },
@@ -49,6 +50,7 @@ const nav = [
 ];
 const permissions = ['adm.admission_insights.view', 'onb.workspace.view', 'onb.control_tower.view', 'onb.control_tower.edit', 'onb.golive.view', 'onb.golive.signoff', 'aca.academic_years.view', 'aca.classes.view', 'adm.enquiry.view', 'adm.enquiry.create', 'adm.enquiry.edit', 'adm.enquiry.delete', 'adm.enquiry_discussions.view', 'adm.enquiry_discussions.create', 'adm.enquiry_discussions.edit', 'adm.enquiry_discussions.delete', 'stu.students.view', 'stu.students.create', 'stu.students.edit', 'stu.students.delete', 'iam.users.view', 'iam.users.create', 'iam.users.edit', 'iam.scope_assignments.view', 'iam.scope_assignments.edit', 'iam.roles.view', 'iam.roles.create', 'iam.roles.edit', 'iam.roles.delete', 'iam.parent_links.view', 'iam.parent_links.create', 'iam.parent_links.edit', 'iam.parent_links.delete', 'iam.appearance.view', 'iam.appearance.manage', 'adm.student_registrations.view', 'adm.student_registrations.create', 'adm.student_registrations.edit', 'adm.student_registrations.delete', 'adm.admissions.view', 'adm.admissions.create', 'stu.student_promotions.view', 'stu.student_promotions.create', 'stu.student_promotions.edit', 'stu.student_promotions.delete', 'stu.student_identity.view', 'stu.student_transfers.view', 'stu.student_transfers.create', 'stu.student_transfers.edit', 'stu.student_transfers.delete', 'stu.student_pauses.view', 'stu.student_pauses.create', 'stu.student_pauses.edit', 'stu.alumni.view'];
 permissions.push('stu.student_electives.view', 'stu.student_electives.edit', 'stu.student_electives.delete', 'stu.student_elective_approvals.view', 'stu.student_elective_approvals.create', 'stu.student_elective_approvals.edit');
+permissions.push('att.attendance_insights.view');
 permissions.push('att.capture_attendance.view', 'att.capture_attendance.create', 'att.capture_attendance.edit');
 permissions.push('ten.year_rollover.view', 'ten.year_rollover.create', 'ten.year_rollover.edit');
 permissions.push('att.student_absences.view', 'att.student_absences.create', 'att.student_absences.edit', 'att.student_absences.delete');
@@ -209,6 +211,12 @@ const elChanges = [elChange(1, 'requested', { student: { id: 's2', name: 'Kabir 
 const elRoster = { year: { id: 'y1', name: '2026-27' }, class: { id: 'c5', name: 'Class 11' }, section: { id: 'sa', name: 'A' }, group: elGroup, offered: [elSubj('m', 'Mathematics'), elSubj('b', 'Biology'), elSubj('cs', 'Computer Science')], students: elChoices.map((c, i) => ({ student: c.student, rollNumber: String(i + 1), choiceId: c.id, status: c.status, subjects: c.subjects, withinLimits: c.withinLimits, warnings: c.warnings })) };
 let electivesMode = 'ready';
 const elRosterOpen = async (p) => { await p.getByRole('tab', { name: 'Class roster' }).click(); await p.getByLabel('Academic year').selectOption('y1'); await p.getByLabel('Class', { exact: true }).selectOption('c5'); await p.getByRole('combobox', { name: 'Section' }).selectOption({ index: 1 }); await p.getByLabel('Elective group').selectOption('g1'); await p.getByRole('button', { name: 'Show students' }).click(); await p.waitForSelector('role=checkbox[name="Biology for Kabir Mehta"]'); };
+// Attendance insights (ATT-06)
+const attCounts = (present, absent, late) => ({ present, absent, late, excused: 0, halfDay: 0, holiday: 0, total: present + absent + late });
+const attInsights = { from: '2026-11-01', to: '2026-11-07', threshold: 75, registers: 12, counts: attCounts(180, 22, 8), rate: 89.5,
+  trend: ['01', '02', '03', '04', '05', '06', '07'].map((d, i) => ({ date: `2026-11-${d}`, counts: attCounts(26 - (i % 3), 3 + (i % 3), 1), rate: [93.3, 86.7, 83.3, 93.3, 86.7, 83.3, 90][i] })),
+  absentees: [{ studentId: 's1', name: 'Kabir Mehta', registrationCode: 'R-0002', className: 'Class 5', sectionName: 'A', statusName: 'Absent' }, { studentId: 's2', name: 'Meera Iyer', registrationCode: 'R-0003', className: 'Class 6', sectionName: 'B', statusName: 'Absent' }],
+  defaulters: [{ studentId: 's1', name: 'Kabir Mehta', registrationCode: 'R-0002', className: 'Class 5', sectionName: 'A', rate: 57.1, days: 7 }] };
 // Capture attendance (ATT-01)
 const capStatuses = [{ id: 'p', code: 'P', name: 'Present', category: 'present', color: '#2E7D32', isDefault: true }, { id: 'a', code: 'A', name: 'Absent', category: 'absent', color: '#C62828', isDefault: false }, { id: 'l', code: 'L', name: 'Late', category: 'late', color: '#ED6C02', isDefault: false }];
 const capSheet = { year: { id: 'y1', name: '2026-27' }, class: { id: 'c5', name: 'Class 5' }, section: { id: 'sa', name: 'Section A' }, date: '2026-07-01', register: null, statuses: capStatuses, locked: false, locksAt: '2026-07-01T18:29:00Z', editable: true,
@@ -427,6 +435,7 @@ async function mockApi(page, signedIn, mfa) {
       return json(200, { items, page: { number: 1, size: 25, total: items.length } });
     }
     if (path === '/student-electives/roster') return json(200, elRoster);
+    if (path === '/attendance-insights') return json(200, attInsights);
     if (path === '/capture-attendance') return json(200, capSheet);
     if (path === '/attendance-settings') return json(200, { cutoffTime: '23:59', lockAfterDays: 0, updatedAt: null });
     if (path.startsWith('/student-electives/')) return json(200, elChoices[0]);
@@ -528,6 +537,7 @@ const screens = [
   { name: 'electives-request-change', path: '/student-electives', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: 'Request a change for Asha Rao' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'electives-remove-confirm', path: '/student-electives', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: 'Remove choice of Kabir Mehta' }).click().then(() => p.waitForSelector('role=alertdialog')) },
   { name: 'electives-roster', full: true, promo: 'draft', path: '/student-electives', signedIn: true, ready: 'text=Kabir Mehta', then: elRosterOpen },
+  { name: 'attendance-insights', path: '/attendance-insights', signedIn: true, ready: 'text=Kabir Mehta' },
   { name: 'capture-attendance', path: '/capture-attendance', signedIn: true, ready: 'text=Show students', then: capOpen },
   { name: 'electives-empty', path: '/student-electives', signedIn: true, electives: 'empty', ready: 'text=No elective choices yet' },
   { name: 'electives-error', path: '/student-electives', signedIn: true, electives: 'error', ready: 'text=could not be loaded' },
