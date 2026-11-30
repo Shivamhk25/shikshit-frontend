@@ -56,6 +56,8 @@ import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { transportStopsDescriptor } from '../features/trn/transportStops';
 import { transportRoutesDescriptor } from '../features/trn/transportRoutes';
 import { transportVehiclesDescriptor } from '../features/trn/transportVehicles';
+import { routeStopsDescriptor } from '../features/trn/routeStops';
+import { routeVehiclesDescriptor } from '../features/trn/routeVehicles';
 
 function Gate() {
   const { status } = useAuth();
@@ -619,6 +621,22 @@ function Gate() {
             element={
               <RequirePermission path="/transport-vehicles">
                 <ResourcePage descriptor={transportVehiclesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-route-stop-mappings"
+            element={
+              <RequirePermission path="/transport-route-stop-mappings">
+                <ResourcePage descriptor={routeStopsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-route-vehicle-mappings"
+            element={
+              <RequirePermission path="/transport-route-vehicle-mappings">
+                <ResourcePage descriptor={routeVehiclesDescriptor} />
               </RequirePermission>
             }
           />
