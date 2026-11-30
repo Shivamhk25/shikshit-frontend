@@ -71,6 +71,9 @@ export const registry = defineRegistry([
   { screenId: 'attendance_registers', title: 'Attendance registers', permission: 'att.attendance_registers.view', module: 'att', parity: 'Companion', web: { path: '/attendance-registers' }, mobile: { route: '/attendance-registers' } },
   { screenId: 'attendance_statuses', title: 'Attendance statuses', permission: 'att.attendance_statuses.view', module: 'att', parity: 'Companion', web: { path: '/attendance-statuses' }, mobile: { route: '/attendance-statuses' } },
   { screenId: 'entity_configs', title: 'Entity configs', permission: 'ten.entity_configs.view', module: 'ten', parity: 'Web-only', web: { path: '/entity-configs' } },
+  { screenId: 'examination_types', title: 'Examination types', permission: 'exm.examination_types.view', module: 'exm', parity: 'Companion', web: { path: '/examination-types' }, mobile: { route: '/examination-types' } },
+  { screenId: 'grade_scales', title: 'Grade scales', permission: 'exm.grade_scales.view', module: 'exm', parity: 'Companion', web: { path: '/grade-scales' }, mobile: { route: '/grade-scales' } },
+  { screenId: 'examinations', title: 'Examinations', permission: 'exm.examinations.view', module: 'exm', parity: 'Companion', web: { path: '/examinations' }, mobile: { route: '/examinations' } },
   { screenId: 'approvals', title: 'Approvals', module: 'wfl', parity: 'Both', web: { path: '/approvals' }, mobile: { route: '/approvals' } },
   { screenId: 'profile', title: 'Profile', parity: 'Both', web: { path: '/profile' }, mobile: { route: '/profile' } },
 ]);

@@ -72,11 +72,11 @@ export function FieldControl({ field, value, error, onChange, options }: { field
       </label>
     );
   }
-  if (field.kind === 'text' || field.kind === 'number' || field.kind === 'date' || field.kind === 'datetime') {
+  if (field.kind === 'text' || field.kind === 'number' || field.kind === 'date' || field.kind === 'datetime' || field.kind === 'time') {
     return (
       <Input
         label={field.required ? `${field.label} *` : field.label}
-        type={field.kind === 'number' ? 'number' : field.kind === 'date' ? 'date' : field.kind === 'datetime' ? 'datetime-local' : 'text'}
+        type={field.kind === 'number' ? 'number' : field.kind === 'date' ? 'date' : field.kind === 'datetime' ? 'datetime-local' : field.kind === 'time' ? 'time' : 'text'}
         step={field.step}
         value={String(value)}
         onChange={(e) => onChange(e.target.value)}
@@ -208,7 +208,7 @@ export function CrudPage<T extends { id: string }>({
       if (!src || src.search || remote[f.key]) return;
       optionsClient(src.endpoint)
         .list({ page: 1, pageSize: 200, sort: undefined })
-        .then((r) => setRemote((prev) => ({ ...prev, [f.key]: r.items.map((row) => ({ value: String(row[src.value]), label: String(row[src.label]) })) })))
+        .then((r) => setRemote((prev) => ({ ...prev, [f.key]: r.items.map((row) => toOption(f, row)) })))
         .catch(() => setRemote((prev) => ({ ...prev, [f.key]: [] })));
     });
   }, [editing, optionsClient, d.fields, remote]);
@@ -255,7 +255,9 @@ export function CrudPage<T extends { id: string }>({
   }, [load]);
 
   const openCreate = () => {
-    setValues(blankValues(d.fields));
+    const fieldKeys = new Set(d.fields.map((f) => f.key));
+    const prefill = Object.fromEntries((d.filters ?? []).filter((f) => f.prefill && fieldKeys.has(f.key) && filterValues[f.key]).map((f) => [f.key, filterValues[f.key]]));
+    setValues({ ...blankValues(d.fields), ...prefill });
     setFieldErrors({});
     setFormError('');
     setEditing({ mode: 'create' });
@@ -448,12 +450,15 @@ export function CrudPage<T extends { id: string }>({
                       <div className="flex flex-wrap justify-end gap-1">
                       {rowLinks
                         .filter((a) => !a.visible || a.visible(row))
-                        .map((a) => (
-                          <Link key={a.key} to={a.href(row)} aria-label={`${a.label} ${d.label(row)}`} className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-accent-fg hover:bg-subtle focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle">
-                            <UserCheck aria-hidden="true" className="size-3.5" />
-                            {a.label}
-                          </Link>
-                        ))}
+                        .map((a) => {
+                          const Icon = a.icon ?? UserCheck;
+                          return (
+                            <Link key={a.key} to={a.href(row)} aria-label={`${a.label} ${d.label(row)}`} className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-accent-fg hover:bg-subtle focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle">
+                              <Icon aria-hidden="true" className="size-3.5" />
+                              {a.label}
+                            </Link>
+                          );
+                        })}
                       {rowActions
                         .filter((a) => !a.visible || a.visible(row))
                         .map((a) => (
