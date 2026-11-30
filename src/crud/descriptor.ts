@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 /**
  * A master-data screen is described, not coded. The descriptor says what the resource is called, which permissions
  * guard it, which columns the table shows and which fields the form has; CrudPage does the rest (paging, sorting,
  * search, side-sheet form, field errors, permission-aware controls, empty/error states).
  */
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'select' | 'checkbox';
+export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox';
 
 export interface FieldDef {
   key: string;
@@ -57,6 +58,8 @@ export interface RowLink<T> {
   permission: string;
   visible?: (row: T) => boolean;
   href: (row: T) => string;
+  /** Icon before the label; a person-with-tick when omitted. */
+  icon?: LucideIcon;
 }
 
 /** A filter above the table. A select sends its value as a query parameter; a toggle sends "true" when ticked. */
@@ -67,6 +70,8 @@ export interface FilterDef {
   options?: { value: string; label: string }[];
   /** Options loaded from another resource's list endpoint. */
   remote?: { endpoint: string; value: string; label: string };
+  /** A new item starts with this filter's value in the form field of the same key (bands added inside one grade scale). */
+  prefill?: boolean;
 }
 
 export interface CrudDescriptor<T> {

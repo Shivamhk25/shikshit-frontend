@@ -62,6 +62,9 @@ const nav = [
   { screenId: 'attendance_registers', label: 'Attendance registers', order: 51 },
   { screenId: 'attendance_statuses', label: 'Attendance statuses', order: 50 },
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
+  { screenId: 'examination_types', label: 'Examination types', order: 53 },
+  { screenId: 'grade_scales', label: 'Grade scales', order: 53 },
+  { screenId: 'examinations', label: 'Examinations', order: 53 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -79,6 +82,7 @@ permissions.push('att.student_absences.view', 'att.student_absences.create', 'at
 permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
 permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
+permissions.push(...['examination_types', 'grade_scales', 'examinations'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `exm.${r}.${a}`)));
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
 const students = [
@@ -357,7 +361,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/access' && route.request().headers()['authorization'] === 'Bearer visit1')
       return json(200, { user: { id: 'p1', name: 'Rohan Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'stu', 'iam'] }, visit: { by: 'Rohan Mehta', reason: 'Fees report shows the wrong total for class 5', expiresAt: new Date(Date.now() + 18e5).toISOString() }, permissions: permissions.filter((p) => p.endsWith('.view')), scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 0 });
     if (path === '/me/access')
-      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'exm'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
     if (rolloverMode !== 'off' && path === '/year-rollover/checklist') return json(200, rollChecklist());
     if (rolloverMode !== 'off' && path === '/year-rollover/history') return json(200, { items: rolloverMode === 'empty' ? [] : rollHistory, page: { number: 1, size: 25, total: rolloverMode === 'empty' ? 0 : rollHistory.length } });
@@ -461,6 +465,10 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/attendance-registers') return json(200, { items: [{"id":"attendanceRegisters1","code":"ATR-000001","className":"Class 5","sectionName":"A","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s1"},{"id":"attendanceRegisters2","code":"ATR-000002","className":"Class 5","sectionName":"B","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s2"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/examination-types') return json(200, { items: [{ id: 'et1', code: 'UT', name: 'Unit test', weightage: 1000, description: null, status: 'active' }, { id: 'et2', code: 'HY', name: 'Half-yearly', weightage: 3000, description: null, status: 'active' }, { id: 'et3', code: 'AN', name: 'Annual', weightage: 6000, description: 'Board pattern', status: 'active' }], page: { number: 1, size: 25, total: 3 } });
+    if (path === '/grade-scales') return json(200, { items: [{ id: 'gs1', code: 'CBSE9', name: 'Nine-point scale', description: null, bandCount: 3, status: 'active' }, { id: 'gs2', code: 'PRI', name: 'Primary descriptive', description: null, bandCount: 0, status: 'inactive' }], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/grade-scale-bands') return json(200, { items: [{ id: 'b1', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'A1', minPercent: 9100, maxPercent: 10000, gradePoint: 10, color: '#2E7D32', remarks: 'Outstanding' }, { id: 'b2', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'A2', minPercent: 8100, maxPercent: 9050, gradePoint: 9, color: null, remarks: null }, { id: 'b3', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'B1', minPercent: 7100, maxPercent: 8050, gradePoint: 8, color: null, remarks: null }], page: { number: 1, size: 25, total: 3 } });
+    if (path === '/examinations') return json(200, { items: [{ id: 'ex1', title: 'Unit test 1: Mathematics', examinationTypeId: 'et1', examinationTypeCode: 'UT', examinationTypeName: 'Unit test', termId: 't1', termTitle: 'Term 1', yearId: 'y1', yearName: '2026-27', classId: 'c5', classCode: 'V', className: 'Class 5', sectionId: 'sa', sectionCode: 'A', sectionName: 'A', subjectId: 'sub1', subjectCode: 'MAT', subjectName: 'Mathematics', teacherId: 'u2', teacherName: 'Ravi Nair', examDate: '2026-12-04', startTime: '09:30', endTime: '10:30', maxMarks: 25, passingMarks: 9, createdAt: '', updatedAt: '' }, { id: 'ex2', title: 'Half-yearly: English', examinationTypeId: 'et2', examinationTypeCode: 'HY', examinationTypeName: 'Half-yearly', termId: 't1', termTitle: 'Term 1', yearId: 'y1', yearName: '2026-27', classId: 'c5', classCode: 'V', className: 'Class 5', sectionId: 'sb', sectionCode: 'B', sectionName: 'B', subjectId: 'sub2', subjectCode: 'ENG', subjectName: 'English', teacherId: null, teacherName: null, examDate: '2026-12-15', startTime: null, endTime: null, maxMarks: 80, passingMarks: 27, createdAt: '', updatedAt: '' }], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
       const e = new URL(route.request().url()).searchParams.get('enquiryId');
       const items = e ? discussions.filter((d) => d.enquiryId === e) : discussions;
@@ -709,6 +717,14 @@ const screens = [
   { name: 'attendance-statuses-add', path: '/attendance-statuses', signedIn: true, ready: 'text=Present', then: (p) => p.getByRole('button', { name: 'Add status' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entity-configs', path: '/entity-configs', signedIn: true, ready: 'text=Red House' },
   { name: 'entity-configs-add', path: '/entity-configs', signedIn: true, ready: 'text=Red House', then: (p) => p.getByRole('button', { name: 'Add entry' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'examination-types', path: '/examination-types', signedIn: true, ready: 'text=Half-yearly' },
+  { name: 'examination-types-add', path: '/examination-types', signedIn: true, ready: 'text=Half-yearly', then: (p) => p.getByRole('button', { name: 'Add examination type' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'grade-scales', path: '/grade-scales', signedIn: true, ready: 'text=Nine-point scale' },
+  { name: 'grade-scales-add', path: '/grade-scales', signedIn: true, ready: 'text=Nine-point scale', then: (p) => p.getByRole('button', { name: 'Add grade scale' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'grade-bands', path: '/grade-scales/bands?scaleId=gs1', signedIn: true, ready: 'text=Outstanding' },
+  { name: 'grade-bands-add', path: '/grade-scales/bands?scaleId=gs1', signedIn: true, ready: 'text=Outstanding', then: (p) => p.getByRole('button', { name: 'Add band' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'examinations', path: '/examinations', signedIn: true, ready: 'text=Unit test 1: Mathematics' },
+  { name: 'examinations-add', path: '/examinations', signedIn: true, ready: 'text=Unit test 1: Mathematics', then: (p) => p.getByRole('button', { name: 'Add examination' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
