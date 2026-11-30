@@ -132,7 +132,12 @@ export const transportFeesDescriptor: CrudDescriptor<TransportFee> = {
   }),
 };
 
-const ROUTE_HINT = 'A route a rate uses cannot be deleted while the rate points at it.';
+const ROUTE_HINT = 'Only active routes are offered. A route a rate uses cannot be deleted while the rate points at it.';
+/**
+ * Founder answer A-42 (c): a rate may only be linked to an active route or stop, so the pickers offer only those. A rate
+ * already linked to one made inactive later keeps it: the edit sheet shows its name marked "inactive".
+ */
+const ACTIVE_ONLY = { filters: { status: 'active' }, filteredOut: 'inactive' };
 
 /**
  * Transport fees when the institute has the transport module (A-32): a route rate picks a route and a stop rate a stop
@@ -143,8 +148,8 @@ export function transportFeesDescriptorFor(trn: boolean): CrudDescriptor<Transpo
   const d = transportFeesDescriptor;
   if (!trn) return d;
   const pickers: FieldDef[] = [
-    { key: 'routeId', label: 'Route', kind: 'select', required: true, hint: ROUTE_HINT, visible: (v) => v.appliesTo === 'route', remote: { endpoint: '/transport-routes', value: 'id', label: 'name', detail: 'code' } },
-    { key: 'stopId', label: 'Stop', kind: 'select', required: true, hint: 'Type part of the stop name or code. A stop a rate uses cannot be deleted while the rate points at it.', visible: (v) => v.appliesTo === 'stop', remote: { endpoint: '/transport-stops', value: 'id', label: 'name', detail: 'code', search: true, currentLabel: 'stopName' } },
+    { key: 'routeId', label: 'Route', kind: 'select', required: true, hint: ROUTE_HINT, visible: (v) => v.appliesTo === 'route', remote: { endpoint: '/transport-routes', value: 'id', label: 'name', detail: 'code', ...ACTIVE_ONLY, currentLabel: 'routeName', currentDetail: 'routeCode' } },
+    { key: 'stopId', label: 'Stop', kind: 'select', required: true, hint: 'Type part of the stop name or code. Only active stops are offered. A stop a rate uses cannot be deleted while the rate points at it.', visible: (v) => v.appliesTo === 'stop', remote: { endpoint: '/transport-stops', value: 'id', label: 'name', detail: 'code', search: true, ...ACTIVE_ONLY, currentLabel: 'stopName' } },
   ];
   return {
     ...d,

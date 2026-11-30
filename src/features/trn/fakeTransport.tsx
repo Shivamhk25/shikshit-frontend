@@ -50,7 +50,16 @@ export function mountTransport(at: string, permissions: string[], data: Record<s
     const refused = refuse?.({ method, path, query: url.search, body });
     if (refused) return json(refused.status, refused.body);
     const rows = data[base];
-    if (method === 'GET') return json(200, { items: rows, page: { number: 1, size: 25, total: rows.length } });
+    if (method === 'GET' && path !== base) {
+      const one = rows.find((r) => path === `${base}/${r.id}`);
+      return one ? json(200, one) : json(404, { code: 'not_found' });
+    }
+    if (method === 'GET') {
+      // Like the server, ?status=active leaves out the rows with another status.
+      const status = url.searchParams.get('status');
+      const shown = status ? rows.filter((r) => !('status' in r) || (r as { status?: string }).status === status) : rows;
+      return json(200, { items: shown, page: { number: 1, size: 25, total: shown.length } });
+    }
     if (method === 'POST') {
       const r = { ...(body as object), id: `n${rows.length + 1}` };
       rows.push(r);
