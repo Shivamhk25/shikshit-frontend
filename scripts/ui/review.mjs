@@ -264,6 +264,31 @@ let alumniMode = 'ready';
 
 
 let approvalsEmpty = false;
+let parentMode = false;
+// SLF-01 / SLF-03: a parent account with two children; the calendar answers for whichever month is asked.
+const myChildren = [
+  { studentId: 'k1', name: 'Kabir Mehta', registrationCode: 'STU-000101', relation: 'mother' },
+  { studentId: 'k2', name: 'Meera Mehta', registrationCode: 'STU-000102', relation: 'mother' },
+];
+const myProfile = { ...myChildren[0], gender: 'male', dateOfBirth: '2016-03-01', admissionDate: '2021-04-05', status: 'active', enrollment: { yearName: '2026-27', className: 'Class 5', sectionName: 'A', rollNumber: '12' } };
+function myCalendar(month) {
+  const [y, m] = month.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const st = { P: ['Present', 'present', '#177D53'], A: ['Absent', 'absent', '#CE272F'], L: ['Late', 'late', '#E7C99A'], H: ['Half day', 'half_day', '#1B63ED'] };
+  const days = [];
+  for (let d = 1; d <= last; d++) {
+    const dow = new Date(y, m - 1, d).getDay();
+    if (dow === 0 || dow === 6) continue;
+    const k = d === 9 || d === 10 ? 'A' : d === 15 ? 'L' : d === 22 ? 'H' : 'P';
+    days.push({ date: `${month}-${String(d).padStart(2, '0')}`, statusName: st[k][0], shortName: k, category: st[k][1], color: st[k][2], earlyCheckout: d === 17 });
+  }
+  const n = (c) => days.filter((x) => x.category === c).length;
+  return {
+    studentId: 'k1', month, days,
+    absences: [{ code: 'ABS-000041', reason: 'Fever', firstDayAway: `${month}-09`, lastDayAway: `${month}-10`, stage: 'excused' }, { code: 'ABS-000044', reason: 'Family wedding', firstDayAway: `${month}-27`, lastDayAway: `${month}-27`, stage: 'reported' }],
+    summary: { marked: days.length, present: n('present'), absent: n('absent'), late: n('late'), excused: 0, halfDay: n('half_day'), holiday: 0 },
+  };
+}
 let handoverDenied = false;
 const approval = (id, o) => ({ id, typeKey: 'fee.concession', typeTitle: 'Fee concession', subjectId: 's1', summary: '', amount: null, requesterId: 'u9', requesterName: 'Ravi Nair', status: 'pending', currentStep: 2, stepCount: 3, stepName: 'Principal', createdAt: ago(60 * 50), decidedAt: null, ...o });
 const approvalInbox = [
@@ -356,6 +381,11 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/auth/support-visit') return json(200, { accessToken: 'visit1', accessTokenExpiresAt: new Date(Date.now() + 18e5).toISOString(), refreshTokenExpiresAt: new Date(Date.now() + 18e5).toISOString(), mustChangePassword: false });
     if (path === '/me/access' && route.request().headers()['authorization'] === 'Bearer visit1')
       return json(200, { user: { id: 'p1', name: 'Rohan Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'stu', 'iam'] }, visit: { by: 'Rohan Mehta', reason: 'Fees report shows the wrong total for class 5', expiresAt: new Date(Date.now() + 18e5).toISOString() }, permissions: permissions.filter((p) => p.endsWith('.view')), scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 0 });
+    if (path === '/me/access' && parentMode)
+      return json(200, { user: { id: 'g1', name: 'Priya Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['stu', 'att', 'iam'] }, permissions: [], scopes: {}, fieldMasks: {}, workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'profile', label: 'Profile', order: 99 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+    if (path === '/me/children' && parentMode) return json(200, { items: myChildren });
+    if (path.startsWith('/me/children/') && path.endsWith('/profile')) return json(200, myProfile);
+    if (path === '/me/attendance-calendar') return json(200, myCalendar(new URL(route.request().url()).searchParams.get('month')));
     if (path === '/me/access')
       return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
@@ -709,6 +739,8 @@ const screens = [
   { name: 'attendance-statuses-add', path: '/attendance-statuses', signedIn: true, ready: 'text=Present', then: (p) => p.getByRole('button', { name: 'Add status' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entity-configs', path: '/entity-configs', signedIn: true, ready: 'text=Red House' },
   { name: 'entity-configs-add', path: '/entity-configs', signedIn: true, ready: 'text=Red House', then: (p) => p.getByRole('button', { name: 'Add entry' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'my-child', path: '/my-child', signedIn: true, parent: true, ready: 'text=Roll number' },
+  { name: 'my-child-attendance', path: '/my-child/attendance', signedIn: true, parent: true, full: true, ready: 'role=grid' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
@@ -726,6 +758,7 @@ for (const s of screens) {
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     approvalsEmpty = Boolean(s.empty);
+    parentMode = Boolean(s.parent);
     insightsMode = s.insights ?? 'ready';
     promoMode = s.promo ?? 'off';
     rolloverMode = s.rollover ?? 'off';
