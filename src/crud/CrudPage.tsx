@@ -395,6 +395,7 @@ export function CrudPage<T extends { id: string }>({
           }}
         />
       ))}
+      {d.toolbar ? <div className="sm:ml-auto">{d.toolbar({ sort, q: query, filters: filterValues })}</div> : null}
       </div>
 
       {/* the toast is what people see; this live region is what a screen reader hears */}

@@ -56,6 +56,13 @@ export interface RowAction<T> {
   destructive?: boolean;
 }
 
+/** What the list shows right now: the sort, the search sent to the server and the filter values. */
+export interface ListQuery {
+  sort: string;
+  q: string;
+  filters: Record<string, string>;
+}
+
 /** What a custom "add" form gets from the page: clients for other endpoints, and the two ways to finish. */
 export interface CreateContext {
   optionsClient: (endpoint: string) => CrudClient<Record<string, unknown> & { id: string }, never>;
@@ -123,6 +130,8 @@ export interface CrudDescriptor<T> {
   detail?: (row: T) => { label: string; value: string }[];
   /** Replaces the fields form behind the add button, for a create that is not one record (a batch). */
   customCreate?: { label: string; render: (ctx: CreateContext) => ReactNode };
+  /** Extra controls at the end of the search and filter row, given the list's current query (an export of what is shown). */
+  toolbar?: (list: ListQuery) => ReactNode;
 }
 
 export type FormValues = Record<string, string | number | boolean>;

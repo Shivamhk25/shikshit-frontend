@@ -1,11 +1,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWebSession } from '../../shell/web-session';
 import { ShellApp } from '../../shell/ShellApp';
 import { entranceRegistrationsDescriptor as d } from './registrations';
 import { batchMessage, closedReason, refusals, refusedById } from './registerBatch';
+import { TOO_LARGE, exportFileName, exportParams } from './candidatesCsv';
 
 const perms = (actions: string[], extra: string[] = []) => [...actions.map((a) => `exm.entrance_exam_registrations.${a}`), ...extra];
 const MANAGER = perms(['view', 'create', 'edit', 'delete']);
@@ -28,7 +29,7 @@ const applicants = [
   { id: 'r8', applicationNumber: 'REG-000048', fullName: 'Tara Bose', className: 'Class 6', status: 'withdrawn' },
 ];
 
-type Opts = { listStatus?: number; empty?: boolean; refuse?: { field: string; message: string }[]; batch?: { created: number; reRegistered: number; alreadyRegistered: number } };
+type Opts = { exportStatus?: number; exportHold?: Promise<void>; listStatus?: number; empty?: boolean; refuse?: { field: string; message: string }[]; batch?: { created: number; reRegistered: number; alreadyRegistered: number } };
 
 /** A fake of the contract: session, /me/access with the given permissions, the candidates, exams and applicants. Records every call. */
 function mount(permissions: string[], opts: Opts = {}) {
@@ -47,6 +48,11 @@ function mount(permissions: string[], opts: Opts = {}) {
         workspace: { home: 'x', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'entrance_exam_registrations', label: 'Entrance exam registrations', order: 2 }] },
         mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1,
       }, { 'X-Access-Version': '1' });
+    }
+    if (path === '/entrance-exam-registrations/export.csv') {
+      if (opts.exportHold) await opts.exportHold;
+      if (opts.exportStatus) return json(opts.exportStatus, { code: opts.exportStatus === 422 ? 'export_too_large' : 'bad_request', detail: 'More than 5000 rows.' });
+      return new Response('Exam code,Roll\nEEX-000001,1\n', { status: 200, headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="entrance-exam-candidates-2026-12-05.csv"' } });
     }
     if (method === 'POST' && path.endsWith('/withdraw')) return json(200, { ...candidates[0], status: 'withdrawn', withdrawnAt: '2026-12-05T10:00:00Z' });
     if (method === 'POST' && path === '/entrance-exam-registrations') {
@@ -71,6 +77,7 @@ function mount(permissions: string[], opts: Opts = {}) {
   );
   return calls;
 }
+const exports = (calls: ReturnType<typeof mount>) => calls.filter((c) => c.path.startsWith('/entrance-exam-registrations/export.csv'));
 const lists = (calls: ReturnType<typeof mount>) => calls.filter((c) => c.method === 'GET' && c.path.startsWith('/entrance-exam-registrations?'));
 
 describe('entrance exam registrations', () => {
@@ -243,6 +250,66 @@ describe('entrance exam registrations', () => {
     await screen.findByText('Diya Singh');
     expect(screen.getByRole('button', { name: 'Register applicants' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Withdraw/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('entrance exam registrations: Export CSV (A-35 d)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const stubUrls = () => {
+    const create = vi.fn((_b: Blob) => 'blob:x');
+    const revoke = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }));
+    return { create, revoke };
+  };
+
+  it('a read-only user exports what the list shows: the exam, status, search and sort, through the session, and the object URL is revoked', async () => {
+    const urls = stubUrls();
+    let release = () => {};
+    const calls = mount(perms(['view']), { exportHold: new Promise<void>((r) => (release = r)) });
+    await screen.findByText('Diya Singh');
+    await userEvent.selectOptions(screen.getByLabelText('Entrance exam'), await screen.findByRole('option', { name: 'Class 6 admission test' }));
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'withdrawn');
+    await userEvent.type(screen.getByRole('searchbox'), 'Diya');
+    await userEvent.click(screen.getByRole('button', { name: 'Applicant' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Applicant' }));
+    await waitFor(() => expect(lists(calls).some((c) => c.path.includes('q=Diya') && c.path.includes('sort=-applicant'))).toBe(true));
+    await userEvent.click(screen.getByRole('button', { name: /Export CSV/ }));
+    expect(await screen.findByRole('button', { name: /Exporting/ })).toBeDisabled();
+    release();
+    await waitFor(() => expect(urls.revoke).toHaveBeenCalledWith('blob:x'));
+    expect(exports(calls)).toHaveLength(1);
+    const sent = new URL(exports(calls)[0].path, 'http://x').searchParams;
+    expect(Object.fromEntries(sent)).toEqual({ entranceExamId: 'ee1', status: 'withdrawn', q: 'Diya', sort: '-applicant' });
+    expect(urls.create.mock.calls[0][0]).toMatchObject({ type: 'text/csv', size: 28 });
+    expect(screen.getByRole('button', { name: /Export CSV/ })).toBeEnabled();
+  });
+
+  it('says to narrow the list when there are more than 5000 candidates (422 export_too_large)', async () => {
+    const urls = stubUrls();
+    mount(MANAGER, { exportStatus: 422 });
+    await screen.findByText('Diya Singh');
+    await userEvent.click(screen.getByRole('button', { name: /Export CSV/ }));
+    expect(await screen.findByText(TOO_LARGE)).toBeInTheDocument();
+    expect(TOO_LARGE).toBe('Too many candidates to export; choose an exam or status first');
+    expect(urls.create).not.toHaveBeenCalled();
+  });
+
+  it('is not offered without the view permission (the route guard stops the screen)', async () => {
+    const calls = mount(['exm.entrance_exams.view']);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not available');
+    expect(screen.queryByRole('button', { name: /Export CSV/ })).not.toBeInTheDocument();
+    expect(exports(calls)).toHaveLength(0);
+  });
+
+  it('maps only the export parameters, only when set; the default sort is always sent', () => {
+    expect(exportParams({ sort: 'entranceExamCode,rollNumber', q: '', filters: {} }).toString()).toBe('sort=entranceExamCode%2CrollNumber');
+    expect(Object.fromEntries(exportParams({ sort: 'status', q: 'REG-1', filters: { entranceExamId: 'ee2', status: '', other: 'x' } }))).toEqual({ entranceExamId: 'ee2', q: 'REG-1', sort: 'status' });
+    expect(Object.fromEntries(exportParams({ sort: 'rollNumber', q: '', filters: { status: 'registered' } }))).toEqual({ status: 'registered', sort: 'rollNumber' });
+  });
+
+  it('names the file as the server says, or with the date when the header is missing', () => {
+    expect(exportFileName('attachment; filename="entrance-exam-candidates-2026-12-05.csv"')).toBe('entrance-exam-candidates-2026-12-05.csv');
+    expect(exportFileName(null, new Date('2026-12-06T08:00:00Z'))).toBe('entrance-exam-candidates-2026-12-06.csv');
   });
 });
 

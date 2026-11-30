@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { UserMinus } from 'lucide-react';
 import type { ColumnDef, CrudDescriptor } from '../../crud/descriptor';
 import { formatDate } from '../aca/structure';
+import { ExportCandidates } from './ExportCandidates';
 import { RegisterApplicants } from './RegisterApplicants';
 
 /**
@@ -107,4 +108,6 @@ export const entranceRegistrationsDescriptor: CrudDescriptor<EntranceCandidate> 
     label: 'Register applicants',
     render: (ctx) => createElement(RegisterApplicants, ctx),
   },
+  // A-35 (d): the candidates the list shows, as a CSV file.
+  toolbar: (list) => createElement(ExportCandidates, { list }),
 };
