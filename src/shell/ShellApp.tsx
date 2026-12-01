@@ -55,6 +55,7 @@ import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { examinationTypesDescriptor, examinationsDescriptor, gradeBandsDescriptor, gradeScalesDescriptor } from '../features/exm/masters';
 import { entranceExamMappingDescriptor, entranceExamsDescriptor } from '../features/exm/entrance';
+import { entranceRegistrationsDescriptor } from '../features/exm/registrations';
 
 function Gate() {
   const { status } = useAuth();
@@ -642,6 +643,14 @@ function Gate() {
             element={
               <RequirePermission path="/entrance-exam-mapping">
                 <ResourcePage descriptor={entranceExamMappingDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="entrance-exam-registrations"
+            element={
+              <RequirePermission path="/entrance-exam-registrations">
+                <ResourcePage descriptor={entranceRegistrationsDescriptor} />
               </RequirePermission>
             }
           />

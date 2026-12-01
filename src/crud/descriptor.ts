@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import type { CrudClient } from './client';
 /**
  * A master-data screen is described, not coded. The descriptor says what the resource is called, which permissions
  * guard it, which columns the table shows and which fields the form has; CrudPage does the rest (paging, sorting,
@@ -50,6 +51,25 @@ export interface RowAction<T> {
   confirm: (row: T) => { title: string; body: string };
   /** What to tell the person once it worked, from the server's answer. */
   success: (result: Record<string, unknown>) => string;
+  /** Icon before the label; a new-file icon when omitted. */
+  icon?: LucideIcon;
+  /** The action cannot be undone (a withdrawal): the confirm button is red. */
+  destructive?: boolean;
+}
+
+/** What the list shows right now: the sort, the search sent to the server and the filter values. */
+export interface ListQuery {
+  sort: string;
+  q: string;
+  filters: Record<string, string>;
+}
+
+/** What a custom "add" form gets from the page: clients for other endpoints, and the two ways to finish. */
+export interface CreateContext {
+  optionsClient: (endpoint: string) => CrudClient<Record<string, unknown> & { id: string }, never>;
+  /** Closes the sheet, tells the person `message` and reloads the list. */
+  done: (message: string) => void;
+  close: () => void;
 }
 
 /** A link in a row's Actions cell that opens another screen (no server call). Shown to people who hold `permission`, on rows `visible` accepts. */
@@ -105,6 +125,14 @@ export interface CrudDescriptor<T> {
    * field of the open form, for an extra that changes the record behind the form's back.
    */
   editExtra?: (row: T, form: { setValue: (key: string, value: string | number | boolean) => void }) => ReactNode;
+  /** Rows are never edited or deleted on this screen (only row actions change them), whatever the person may do. */
+  fixedRows?: boolean;
+  /** Label and value pairs shown in a read-only sheet when the first cell of a row is clicked. */
+  detail?: (row: T) => { label: string; value: string }[];
+  /** Replaces the fields form behind the add button, for a create that is not one record (a batch). */
+  customCreate?: { label: string; render: (ctx: CreateContext) => ReactNode };
+  /** Extra controls at the end of the search and filter row, given the list's current query (an export of what is shown). */
+  toolbar?: (list: ListQuery) => ReactNode;
 }
 
 export type FormValues = Record<string, string | number | boolean>;
