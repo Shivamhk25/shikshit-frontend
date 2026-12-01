@@ -7,7 +7,8 @@ import type { CrudClient } from './client';
  * search, side-sheet form, field errors, permission-aware controls, empty/error states).
  */
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox';
+/** `yearsMonths`: an age typed as years and months and sent as whole months (see `yearsMonths.ts`); `max` is in months. */
+export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox' | 'yearsMonths';
 
 export interface FieldDef {
   key: string;

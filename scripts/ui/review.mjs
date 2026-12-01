@@ -479,7 +479,7 @@ async function mockApi(page, signedIn, mfa) {
     }
     if (path === '/entrance-exam-mappings') {
       const e = new URL(route.request().url()).searchParams.get('entranceExamId');
-      const all = [{ id: 'em1', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c6', classCode: 'VI', className: 'Class 6', createdAt: '', updatedAt: '' }, { id: 'em2', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c7', classCode: 'VII', className: 'Class 7', createdAt: '', updatedAt: '' }];
+      const all = [{ id: 'em1', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c6', classCode: 'VI', className: 'Class 6', minAgeMonths: 126, maxAgeMonths: 137, ageOnDate: '2027-03-31', createdAt: '', updatedAt: '' }, { id: 'em2', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c7', classCode: 'VII', className: 'Class 7', minAgeMonths: null, maxAgeMonths: null, ageOnDate: null, createdAt: '', updatedAt: '' }];
       const items = e ? all.filter((m) => m.entranceExamId === e) : all;
       return json(200, { items, page: { number: 1, size: 25, total: items.length } });
     }
@@ -748,6 +748,7 @@ const screens = [
   { name: 'entrance-exam-registrations', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma' },
   { name: 'entrance-exam-registrations-add', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma', then: (p) => p.getByRole('button', { name: 'Register applicants' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entrance-exam-registrations-pick', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma', then: async (p) => { await p.getByRole('button', { name: 'Register applicants' }).click(); await p.getByLabel('Entrance exam *').selectOption('ee1'); await p.waitForSelector('text=Application rejected, cannot be registered'); } },
+  { name: 'entrance-exam-mapping-edit', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7', then: (p) => p.getByRole('button', { name: 'Edit Class 6 for Class 6 admission test' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [

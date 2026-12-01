@@ -1,6 +1,7 @@
 import { GitMerge } from 'lucide-react';
 import type { ColumnDef, CrudDescriptor, FormValues } from '../../crud/descriptor';
-import { intOrNull, orNull, text } from '../aca/structure';
+import { formatYearsMonths, monthsOrNull, toYearsMonths } from '../../crud/yearsMonths';
+import { formatDate, intOrNull, orNull, text } from '../aca/structure';
 import { examWhen } from './masters';
 
 /** Descriptors for EXM-03 Entrance exams and EXM-08 Entrance exam mapping (the classes each entrance exam is for). */
@@ -84,6 +85,19 @@ export interface EntranceExamMapping {
   classId: string;
   classCode: string;
   className: string;
+  /** Founder answer A-34: the age band, in completed months on `ageOnDate`. Both null means any age. */
+  minAgeMonths: number | null;
+  maxAgeMonths: number | null;
+  /** YYYY-MM-DD; set exactly when an age is. */
+  ageOnDate: string | null;
+}
+
+/** "3 y 6 m – 4 y 5 m on 31 Mar 2027", "At least 3 y on …", "At most 4 y 5 m on …", or "Any age". */
+export function ageRange(r: Pick<EntranceExamMapping, 'minAgeMonths' | 'maxAgeMonths' | 'ageOnDate'>): string {
+  const { minAgeMonths: min, maxAgeMonths: max } = r;
+  if (min === null && max === null) return 'Any age';
+  const band = min !== null && max !== null ? `${formatYearsMonths(min)} – ${formatYearsMonths(max)}` : min !== null ? `At least ${formatYearsMonths(min)}` : `At most ${formatYearsMonths(max!)}`;
+  return r.ageOnDate ? `${band} on ${formatDate(r.ageOnDate)}` : band;
 }
 
 /** Which classes take which entrance exam. Reached from the menu or from an exam's "Classes" link. */
@@ -105,12 +119,21 @@ export const entranceExamMappingDescriptor: CrudDescriptor<EntranceExamMapping> 
     { key: 'className', label: 'Class', sort: 'className' },
     { key: 'entranceExamTitle', label: 'Entrance exam' },
     { key: 'entranceExamCode', label: 'Exam code', sort: 'entranceExamCode' },
+    { key: 'age', label: 'Age', render: ageRange },
     { key: 'yearName', label: 'Academic year' },
   ] as ColumnDef<EntranceExamMapping>[],
   fields: [
     { key: 'entranceExamId', label: 'Entrance exam', kind: 'select', required: true, remote: { endpoint: '/entrance-exams', value: 'id', label: 'title', detail: 'code' } },
     { key: 'classId', label: 'Class', kind: 'select', required: true, hint: 'An active class. Applicants registered for it in the exam’s year take this exam.', remote: { endpoint: '/classes', value: 'id', label: 'name' } },
+    { key: 'minAgeMonths', label: 'Youngest age', kind: 'yearsMonths', max: 360, hint: 'Optional. Leave both ages empty for any age.' },
+    { key: 'maxAgeMonths', label: 'Oldest age', kind: 'yearsMonths', max: 360, hint: 'Optional. Not below the youngest age.' },
+    { key: 'ageOnDate', label: 'Age on', kind: 'date', hint: 'Age is counted in completed months on this date. Needed when an age is given.' },
   ],
-  toForm: (r): FormValues => ({ entranceExamId: r.entranceExamId, classId: r.classId }),
-  toInput: (v) => ({ entranceExamId: text(v.entranceExamId), classId: text(v.classId) }),
+  toForm: (r): FormValues => ({
+    entranceExamId: r.entranceExamId, classId: r.classId, minAgeMonths: toYearsMonths(r.minAgeMonths), maxAgeMonths: toYearsMonths(r.maxAgeMonths), ageOnDate: r.ageOnDate ?? '',
+  }),
+  // Update replaces every field, so the age fields are always sent, null when empty.
+  toInput: (v) => ({
+    entranceExamId: text(v.entranceExamId), classId: text(v.classId), minAgeMonths: monthsOrNull(v.minAgeMonths), maxAgeMonths: monthsOrNull(v.maxAgeMonths), ageOnDate: orNull(v.ageOnDate),
+  }),
 };

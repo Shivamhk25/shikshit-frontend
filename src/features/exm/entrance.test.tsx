@@ -13,8 +13,8 @@ const exams = [
   { id: 'ee2', code: 'EEX-000002', yearId: 'y2', yearName: '2027-28', title: 'Class 9 scholarship test', examDate: '2027-02-21', examCentre: null, startTime: '09:00', endTime: '10:00', maxMarks: 50, passingMarks: 20, instructions: null, classCount: 0 },
 ];
 const mappings = [
-  { id: 'm1', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c6', classCode: 'VI', className: 'Class 6' },
-  { id: 'm2', entranceExamId: 'ee2', entranceExamCode: 'EEX-000002', entranceExamTitle: 'Class 9 scholarship test', yearId: 'y2', yearName: '2027-28', classId: 'c9', classCode: 'IX', className: 'Class 9' },
+  { id: 'm1', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c6', classCode: 'VI', className: 'Class 6', minAgeMonths: 42, maxAgeMonths: 53, ageOnDate: '2027-03-31' },
+  { id: 'm2', entranceExamId: 'ee2', entranceExamCode: 'EEX-000002', entranceExamTitle: 'Class 9 scholarship test', yearId: 'y2', yearName: '2027-28', classId: 'c9', classCode: 'IX', className: 'Class 9', minAgeMonths: null, maxAgeMonths: null, ageOnDate: null },
 ];
 const options: Record<string, unknown[]> = {
   '/academic-years': [{ id: 'y1', name: '2026-27' }, { id: 'y2', name: '2027-28' }],
@@ -56,6 +56,22 @@ function mount(permissions: string[], at: string, opts: { refuse?: { field: stri
   return calls;
 }
 const posted = (calls: ReturnType<typeof mount>) => calls.find((c) => c.method === 'POST' && !c.path.startsWith('/auth'));
+const put = (calls: ReturnType<typeof mount>) => calls.find((c) => c.method === 'PUT');
+
+/** Types an age into the Years and Months boxes of the "Youngest age" or "Oldest age" group. */
+async function typeAge(sheet: HTMLElement, group: string, years: string, months: string) {
+  const g = within(within(sheet).getByRole('group', { name: group }));
+  if (years) await userEvent.type(g.getByLabelText('Years'), years);
+  if (months) await userEvent.type(g.getByLabelText('Months'), months);
+}
+async function openAddMapping(at = '/entrance-exam-mapping?entranceExamId=ee1', opts: Parameters<typeof mount>[2] = {}) {
+  const calls = mount(perms('entrance_exam_mapping'), at, opts);
+  await userEvent.click(await screen.findByRole('button', { name: 'Add class mapping' }));
+  const sheet = await screen.findByRole('dialog', { name: 'Add class mapping' });
+  await waitFor(() => expect(within(sheet).getByLabelText('Entrance exam *')).toHaveValue('ee1'));
+  await userEvent.selectOptions(within(sheet).getByLabelText('Class *'), await within(sheet).findByRole('option', { name: 'Class 7' }));
+  return { calls, sheet };
+}
 
 async function fillExam(sheet: HTMLElement) {
   await userEvent.type(within(sheet).getByLabelText('Title *'), 'Class 7 admission test');
@@ -126,7 +142,7 @@ describe('entrance exam mapping', () => {
     await userEvent.selectOptions(within(sheet).getByLabelText('Class *'), await within(sheet).findByRole('option', { name: 'Class 7' }));
     await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(posted(calls)).toBeDefined());
-    expect(posted(calls)).toMatchObject({ path: '/entrance-exam-mappings', body: { entranceExamId: 'ee1', classId: 'c7' } });
+    expect(posted(calls)).toMatchObject({ path: '/entrance-exam-mappings', body: { entranceExamId: 'ee1', classId: 'c7', minAgeMonths: null, maxAgeMonths: null, ageOnDate: null } });
   });
 
   it('shows a duplicate class refusal under the class', async () => {
@@ -137,6 +153,81 @@ describe('entrance exam mapping', () => {
     await userEvent.selectOptions(within(sheet).getByLabelText('Class *'), await within(sheet).findByRole('option', { name: 'Class 6' }));
     await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
     expect(await within(sheet).findByText('This class is already mapped to this entrance exam.')).toBeInTheDocument();
+  });
+
+  it('shows each class’s age band in the list', async () => {
+    mount(perms('entrance_exam_mapping', ['view']), '/entrance-exam-mapping');
+    expect(await screen.findByRole('columnheader', { name: 'Age' })).toBeInTheDocument();
+    expect(screen.getByText('3 y 6 m – 4 y 5 m on 31 Mar 2027')).toBeInTheDocument();
+    expect(screen.getByText('Any age')).toBeInTheDocument();
+  });
+
+  it('sends the youngest and oldest age as whole months with the date', async () => {
+    const { calls, sheet } = await openAddMapping();
+    expect(within(sheet).getByText('Age is counted in completed months on this date. Needed when an age is given.')).toBeInTheDocument();
+    await typeAge(sheet, 'Youngest age', '3', '6');
+    await typeAge(sheet, 'Oldest age', '4', '5');
+    await userEvent.type(within(sheet).getByLabelText('Age on'), '2027-03-31');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posted(calls)).toBeDefined());
+    expect(posted(calls)?.body).toEqual({ entranceExamId: 'ee1', classId: 'c7', minAgeMonths: 42, maxAgeMonths: 53, ageOnDate: '2027-03-31' });
+  });
+
+  it('does not send an age whose months are above 11, and says why under that age', async () => {
+    const { calls, sheet } = await openAddMapping();
+    await typeAge(sheet, 'Oldest age', '4', '12');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    const oldest = within(sheet).getByRole('group', { name: 'Oldest age' });
+    expect(await within(oldest).findByText('Months must be from 0 to 11.')).toBeInTheDocument();
+    expect(within(oldest).getByLabelText('Months')).toHaveAttribute('aria-invalid', 'true');
+    expect(posted(calls)).toBeUndefined();
+  });
+
+  it.each([
+    ['ageOnDate', 'Give the date the age is measured on.'],
+    ['maxAgeMonths', 'The oldest age must not be below the youngest age.'],
+    ['minAgeMonths', 'An age must be between 0 and 360 months.'],
+  ])('shows the server’s %s refusal on that field', async (field, message) => {
+    const { sheet } = await openAddMapping(undefined, { refuse: { field, message } });
+    await typeAge(sheet, 'Youngest age', '3', '6');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    expect(await within(sheet).findByText(message)).toBeInTheDocument();
+    if (field === 'ageOnDate') expect(within(sheet).getByLabelText('Age on')).toHaveAttribute('aria-invalid', 'true');
+    else {
+      const g = within(within(sheet).getByRole('group', { name: field === 'minAgeMonths' ? 'Youngest age' : 'Oldest age' }));
+      expect(g.getByText(message)).toBeInTheDocument();
+      expect(g.getByLabelText('Years')).toHaveAttribute('aria-invalid', 'true');
+    }
+  });
+
+  it('editing shows the stored age as years and months and always sends all three age fields', async () => {
+    const calls = mount(perms('entrance_exam_mapping'), '/entrance-exam-mapping');
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Class 6 for Class 6 admission test' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit class mapping' });
+    const youngest = within(within(sheet).getByRole('group', { name: 'Youngest age' }));
+    expect(youngest.getByLabelText('Years')).toHaveValue(3);
+    expect(youngest.getByLabelText('Months')).toHaveValue(6);
+    // Clearing every age and the date means any age again: the server is told so with nulls.
+    await userEvent.clear(youngest.getByLabelText('Years'));
+    await userEvent.clear(youngest.getByLabelText('Months'));
+    const oldest = within(within(sheet).getByRole('group', { name: 'Oldest age' }));
+    await userEvent.clear(oldest.getByLabelText('Years'));
+    await userEvent.clear(oldest.getByLabelText('Months'));
+    await userEvent.clear(within(sheet).getByLabelText('Age on'));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(put(calls)).toBeDefined());
+    expect(put(calls)).toMatchObject({ path: '/entrance-exam-mappings/m1', body: { entranceExamId: 'ee1', classId: 'c6', minAgeMonths: null, maxAgeMonths: null, ageOnDate: null } });
+  });
+
+  it('a Teacher (view only on entrance exams and the mapping) sees both screens with no add, edit or delete', async () => {
+    mount([...perms('entrance_exams', ['view']), ...perms('entrance_exam_mapping', ['view'])], '/entrance-exams');
+    expect(await screen.findByText('Class 6 admission test')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add entrance exam' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete)/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Classes Class 6 admission test (EEX-000001)' }));
+    expect(await screen.findByText('3 y 6 m – 4 y 5 m on 31 Mar 2027')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add class mapping' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete)/ })).not.toBeInTheDocument();
   });
 
   it('a view-only user sees the mapping but cannot add or change it', async () => {
