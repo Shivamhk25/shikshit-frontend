@@ -43,6 +43,7 @@ export const registry = defineRegistry([
   { screenId: 'capture_attendance', title: 'Capture attendance', permission: 'att.capture_attendance.view', module: 'att', parity: 'Both', web: { path: '/capture-attendance' }, mobile: { route: '/capture-attendance' } },
   { screenId: 'student_electives', title: 'Student electives', permission: 'stu.student_electives.view', module: 'stu', parity: 'Companion', web: { path: '/student-electives' }, mobile: { route: '/student-electives' } },
   { screenId: 'student_elective_changes', title: 'Elective change requests', permission: 'stu.student_elective_approvals.view', module: 'stu', parity: 'Companion', web: { path: '/student-elective-changes' }, mobile: { route: '/student-elective-changes' } },
+  { screenId: 'student_conduct', title: 'Student conduct', permission: 'stu.student_conduct.view', module: 'stu', parity: 'Companion', web: { path: '/student-conduct' }, mobile: { route: '/student-conduct' } },
   { screenId: 'student_pauses', title: 'Student pauses', permission: 'stu.student_pauses.view', module: 'stu', parity: 'Companion', web: { path: '/student-pauses' }, mobile: { route: '/student-pauses' } },
   { screenId: 'alumni', title: 'Alumni', permission: 'stu.alumni.view', module: 'stu', parity: 'Companion', web: { path: '/alumni' }, mobile: { route: '/alumni' } },
   { screenId: 'scope_assignments', title: 'Class assignments', permission: 'iam.scope_assignments.view', module: 'iam', parity: 'Web-only', web: { path: '/class-assignments' } },
