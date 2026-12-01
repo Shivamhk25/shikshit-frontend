@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IdCard, Loader2, Lock, Printer, Search, ShieldAlert, UserRound, UserSearch } from 'lucide-react';
+import { Download, IdCard, Loader2, Lock, Printer, Search, ShieldAlert, UserRound, UserSearch } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button, Card, PageHeader, cx } from '../../design-system';
 import { useAccessState } from '../../shell/AccessProvider';
 import { useAuth } from '../../shell/AuthProvider';
@@ -86,8 +87,26 @@ function Contact({ value, visible }: { value: string | null; visible: boolean })
   return value ? <>{value}</> : visible ? <span className="text-fg-muted">{contactText(value, visible)}</span> : <Hidden />;
 }
 
-function CardView({ card, photoUrl }: { card: IdentityCard; photoUrl: string | null }) {
+function CardView({ card, photoUrl, api }: { card: IdentityCard; photoUrl: string | null; api: ReturnType<typeof createIdentityApi> }) {
   const e = card.enrollment;
+  const [downloading, setDownloading] = useState(false);
+  const downloadPdf = async () => {
+    setDownloading(true);
+    try {
+      const url = URL.createObjectURL(await api.cardPdf(card.id));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `id-card-${card.registrationCode}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(err instanceof IdentityError ? err.message : 'The PDF could not be made.');
+    } finally {
+      setDownloading(false);
+    }
+  };
   return (
     <div data-testid="identity-card" className="space-y-6">
       <Card className="p-5 print:hidden sm:p-6">
@@ -149,10 +168,16 @@ function CardView({ card, photoUrl }: { card: IdentityCard; photoUrl: string | n
             <h3 className="font-display text-lg font-semibold text-fg">ID card preview</h3>
             <p className="text-sm text-fg-muted">Printing sends only the card to the printer.</p>
           </div>
-          <Button type="button" variant="secondary" onClick={() => window.print()}>
-            <Printer aria-hidden="true" className="size-4" />
-            Print ID card
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="secondary" onClick={() => void downloadPdf()} disabled={downloading}>
+              <Download aria-hidden="true" className="size-4" />
+              Download PDF
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => window.print()}>
+              <Printer aria-hidden="true" className="size-4" />
+              Print ID card
+            </Button>
+          </div>
         </div>
         <div className="mt-4 print:mt-0">
           <IdCardPaper card={card.idCard} photoUrl={photoUrl} />
@@ -313,7 +338,7 @@ export function StudentIdentityPage() {
               ) : null}
             </Card>
           ) : null}
-          {card.phase === 'ready' ? <CardView card={card.card} photoUrl={photo} /> : null}
+          {card.phase === 'ready' ? <CardView card={card.card} photoUrl={photo} api={api} /> : null}
         </section>
       </div>
     </div>
