@@ -60,7 +60,7 @@ const isPut = (c: Call) => c.method === 'PUT' && c.path === '/student-conduct-re
 
 describe('the conduct screen is registered', () => {
   it('has a web path, an icon and the permission the server uses', () => {
-    expect(registry.student_conduct).toMatchObject({ module: 'stu', permission: 'stu.student_conduct.view', parity: 'Web-only', web: { path: '/student-conduct' } });
+    expect(registry.student_conduct).toMatchObject({ module: 'stu', permission: 'stu.student_conduct.view', parity: 'Companion', web: { path: '/student-conduct' } });
     expect(NAV_ICONS.student_conduct).toBeDefined();
   });
 });
