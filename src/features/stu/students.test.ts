@@ -14,12 +14,12 @@ describe('student descriptors', () => {
     for (const d of all) expect(paths).toContain(d.endpoint);
   });
 
-  it('the phone reads students, enrollments and parents; guardians on their own and addresses stay on the web', () => {
-    for (const id of ['students', 'student_enrollments', 'student_guardians']) {
+  it('the phone reads students, enrollments and parents; addresses are a companion; guardians on their own stay on the web', () => {
+    for (const id of ['students', 'student_enrollments', 'student_guardians', 'student_addresses']) {
       expect(registry[id]).toMatchObject({ module: 'stu', parity: 'Companion' });
       expect(registry[id].mobile?.route).toBe(registry[id].web?.path);
     }
-    for (const id of ['guardians', 'student_addresses']) {
+    for (const id of ['guardians']) {
       expect(registry[id]).toMatchObject({ module: 'stu', parity: 'Web-only' });
       expect(registry[id].mobile).toBeUndefined();
     }
