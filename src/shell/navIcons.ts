@@ -1,5 +1,5 @@
 import {
-  ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarRange, ClipboardList,
+  ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, ShieldAlert, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarPlus, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, Rocket, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
   UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, NotebookPen, type LucideIcon,
@@ -43,8 +43,9 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   student_electives: ListChecks,
   attendance_insights: BarChart3,
   capture_attendance: UserCheck,
-  student_elective_changes: ClipboardCheck,
+  elective_changes: ClipboardCheck,
   student_pauses: CirclePause,
+  student_conduct: ShieldAlert,
   alumni: Award,
   scope_assignments: UserCheck,
   users: UserCog,
@@ -78,8 +79,11 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   school: School,
   my_child: UserRound,
   my_child_attendance: CalendarDays,
+  my_fees: Wallet,
   my_profile: UserRound,
   my_attendance: CalendarDays,
+  my_child_leave: CalendarPlus,
+  my_leave: CalendarPlus,
 };
 
 /** A line under each shortcut on the home page. */
@@ -120,7 +124,8 @@ export const NAV_BLURBS: Record<string, string> = {
   student_electives: 'Which subjects each student chose from the elective groups.',
   attendance_insights: 'Attendance rate, day by day, and who is below the threshold.',
   capture_attendance: 'Mark the attendance of a class section for a day.',
-  student_elective_changes: 'Requests to swap one elective subject for another.',
+  elective_changes: 'Requests to swap one elective subject for another.',
+  student_conduct: 'Merit and misconduct records on students.',
   student_pauses: 'Students who are away for a while and expected back.',
   alumni: 'Former students: graduates and those who moved to another school.',
   scope_assignments: 'Which class sections each teacher looks after.',
@@ -151,7 +156,10 @@ export const NAV_BLURBS: Record<string, string> = {
   entity_configs: 'Houses, leave reasons and other lists your institute keeps.',
   my_child: "Your child's class, roll number and school details.",
   my_child_attendance: 'Each day the school marked, month by month, and any absence reports.',
+  my_fees: 'What is owed, paying online, telling the school about a payment, and receipts.',
   my_profile: 'Your class, roll number and school details.',
   my_attendance: 'Each day the school marked you, month by month, and any absence reports.',
   daily_diary: 'What each class was taught today, its homework and a note for families.',
+  my_child_leave: 'Ask the school to excuse days away, and see what it decided.',
+  my_leave: 'Ask the school to excuse days away, and see what it decided.',
 };
