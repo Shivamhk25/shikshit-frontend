@@ -59,14 +59,14 @@ export interface RowLink<T> {
   href: (row: T) => string;
 }
 
-/** A filter above the table. A select sends its value as a query parameter; a toggle sends "true" when ticked. */
+/** A filter above the table. A select or date sends its value as a query parameter; a toggle sends "true" when ticked. */
 export interface FilterDef {
   key: string;
   label: string;
-  kind: 'select' | 'toggle';
+  kind: 'select' | 'toggle' | 'date';
   options?: { value: string; label: string }[];
-  /** Options loaded from another resource's list endpoint. */
-  remote?: { endpoint: string; value: string; label: string };
+  /** Options loaded from another resource's list endpoint; `detail` is shown in brackets after the label. */
+  remote?: { endpoint: string; value: string; label: string; detail?: string };
 }
 
 export interface CrudDescriptor<T> {
@@ -97,6 +97,8 @@ export interface CrudDescriptor<T> {
    * field of the open form, for an extra that changes the record behind the form's back.
    */
   editExtra?: (row: T, form: { setValue: (key: string, value: string | number | boolean) => void }) => ReactNode;
+  /** Plain words for the server's problem codes on save or delete (409 day_closed), instead of its detail text. */
+  errorMessages?: Record<string, string>;
 }
 
 export type FormValues = Record<string, string | number | boolean>;

@@ -24,6 +24,8 @@ export interface CaptureStudent {
   marked: boolean;
   earlyCheckout: boolean;
   note: string | null;
+  /** SLF-08: an approved leave request covers the day. Only a hint; the mark stays the teacher's (A-38). Absent from servers before SLF-08. */
+  onApprovedLeave?: boolean;
 }
 
 export interface CaptureSheet {

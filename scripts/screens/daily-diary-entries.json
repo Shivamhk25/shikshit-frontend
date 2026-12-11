@@ -1,0 +1,39 @@
+{
+  "name": "dailyDiary", "Type": "DailyDiaryEntry", "module": "aca", "screenId": "daily_diary", "title": "Daily diary", "singular": "diary entry",
+  "doc": "ACA-07 Daily diary", "endpoint": "/daily-diary-entries", "permission": "aca.daily_diary", "icon": "NotebookPen", "parity": "Companion", "mobileRoute": "/daily-diary-entries",
+  "blurb": "What each class was taught today, its homework and a note for families.",
+  "defaultSort": "-date", "searchPlaceholder": "Search by class, subject or homework", "label": "className",
+  "readOnly": [
+    { "key": "className", "type": "string" },
+    { "key": "subjectName", "type": "string | null" },
+    { "key": "teacherName", "type": "string | null" }
+  ],
+  "columns": [
+    { "key": "date", "label": "Date", "sort": "date" },
+    { "key": "className", "label": "Class section", "sort": "className" },
+    { "key": "subjectName", "label": "Subject", "sort": "subjectName", "render": "dash" },
+    { "key": "period", "label": "Period", "sort": "period", "render": "nullAs:All day" },
+    { "key": "homework", "label": "Homework" },
+    { "key": "homeworkDue", "label": "Homework due", "render": "dash" },
+    { "key": "teacherName", "label": "Written by", "render": "dash" }
+  ],
+  "fields": [
+    { "key": "classSectionId", "label": "Class section", "kind": "select", "required": true, "remote": { "endpoint": "/class-section-mappings", "value": "id", "label": "className", "detail": "sectionName" } },
+    { "key": "date", "label": "Date", "kind": "date", "required": true, "hint": "An entry can be changed or deleted only on this day." },
+    { "key": "subjectId", "label": "Subject", "kind": "select", "nullable": true, "remote": { "endpoint": "/subjects", "value": "id", "label": "name" } },
+    { "key": "period", "label": "Period", "kind": "number", "nullable": true, "min": 1, "max": 12, "hint": "Leave empty for the whole day." },
+    { "key": "taught", "label": "What was taught", "kind": "textarea", "nullable": true, "maxLength": 2000 },
+    { "key": "homework", "label": "Homework", "kind": "textarea", "required": true, "maxLength": 2000 },
+    { "key": "homeworkDue", "label": "Homework due", "kind": "date", "nullable": true, "hint": "Not before the entry's date." },
+    { "key": "familyNote", "label": "Note to families", "kind": "textarea", "nullable": true, "maxLength": 1000, "hint": "Parents and students see this." }
+  ],
+  "filters": [
+    { "key": "classSectionId", "label": "Class sections", "kind": "select", "remote": { "endpoint": "/class-section-mappings", "value": "id", "label": "className", "detail": "sectionName" } },
+    { "key": "date", "label": "Date", "kind": "date" }
+  ],
+  "errorMessages": { "day_closed": "Entries can only be changed on their own day." },
+  "review": { "order": 34, "rows": [
+    { "classSectionId": "m1", "className": "Class 5 A", "date": "2026-11-25", "subjectId": "sub1", "subjectName": "Mathematics", "period": 2, "taught": "Fractions: adding unlike denominators", "homework": "Exercise 4.2, questions 1 to 10", "homeworkDue": "2026-11-26", "familyNote": null, "teacherName": "Asha Verma" },
+    { "classSectionId": "m1", "className": "Class 5 A", "date": "2026-11-25", "subjectId": null, "subjectName": null, "period": null, "taught": null, "homework": "Bring a leaf for the science project", "homeworkDue": null, "familyNote": "Sports day practice on Friday.", "teacherName": "Asha Verma" }
+  ] }
+}
