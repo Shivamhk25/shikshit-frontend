@@ -132,6 +132,19 @@ export function NotificationBell({ api, enabled = true }: { api: NotificationsAp
               </ul>
             )}
           </div>
+          <div className="border-t border-line-subtle px-4 py-2">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full"
+              onClick={() => {
+                setOpen(false);
+                navigate('/notifications');
+              }}
+            >
+              See all notifications
+            </Button>
+          </div>
         </D.Content>
       </D.Portal>
     </D.Root>

@@ -89,6 +89,13 @@ describe('notification logic', () => {
 });
 
 describe('notifications bell', () => {
+  it('has a "See all notifications" link that opens the inbox page', async () => {
+    mount(server([note('a')]));
+    await userEvent.click(await screen.findByRole('button', { name: 'Notifications' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'See all notifications' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/notifications');
+  });
+
   it('shows the unread count on the bell and announces it', async () => {
     const s = server([note('a'), note('b'), note('c', { readAt: '2026-11-01T00:00:00Z' })]);
     mount(s);

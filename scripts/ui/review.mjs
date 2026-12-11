@@ -264,6 +264,7 @@ let alumniMode = 'ready';
 
 
 let approvalsEmpty = false;
+let notifMode = 'ready';
 let parentMode = false;
 // SLF follow-ups: a student account (personType student) that sees its own profile and attendance.
 let studentMode = false;
@@ -408,7 +409,12 @@ async function mockApi(page, signedIn, mfa) {
       if (rolloverMode === 'failed' && step === 'class_sections') return json(500, { code: 'internal', detail: 'Something went wrong. Please try again.' });
       return json(200, step === 'holidays' ? rollResult(step, { createdCount: 14, existingCount: 1, skippedCount: 3, reviewCount: 9 }) : step === 'terms' ? rollResult(step, { createdCount: 2, conflictCount: 1, items: rollPreviews.terms.items.slice(0, 1) }) : rollResult(step, { createdCount: step === 'make_current' ? 1 : 24, warnings: step === 'class_sections' ? ['2 mappings were copied without a room because the room no longer exists.'] : [] }));
     }
-    if (path === '/me/notifications') return json(200, { items: notifications, page: { number: 1, size: 10, total: notifications.length }, unreadCount: 3 });
+    if (path === '/me/notifications') {
+      if (notifMode === 'denied') return json(403, { code: 'read_only_visit', detail: 'Read-only visit.' });
+      if (notifMode === 'error') return json(500, { code: 'internal', detail: 'Something went wrong.' });
+      const items = notifMode === 'empty' ? [] : notifications;
+      return json(200, { items, page: { number: 1, size: 20, total: items.length }, unreadCount: items.filter((n) => !n.readAt).length });
+    }
     if (path.startsWith('/me/notifications/')) return route.fulfill({ status: 204 });
     if (path === '/approvals') return json(200, { items: approvalsEmpty ? [] : approvalInbox, page: { number: 1, size: 20, total: approvalsEmpty ? 0 : approvalInbox.length } });
     if (path === '/approvals/mine') return json(200, { items: approvalsEmpty ? [] : approvalMine, page: { number: 1, size: 20, total: approvalsEmpty ? 0 : approvalMine.length } });
@@ -718,6 +724,11 @@ const screens = [
   { name: 'handover-too-long', path: '/approvals?tab=handovers', signedIn: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /Hand over my approvals/ }).click(); await p.getByLabel(/^Ends/).fill(new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 16)); await p.getByRole('button', { name: 'Hand over', exact: true }).click(); await p.waitForSelector('text=Choose the colleague'); } },
   { name: 'handover-no-rights', path: '/approvals?tab=handovers', signedIn: true, denied: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /Hand over my approvals/ }).click(); await p.getByLabel(/^Colleague \*$/).fill('Ravi'); await p.waitForSelector('option:has-text("Ravi Nair")', { state: 'attached' }); await p.getByLabel('Colleague results').selectOption({ index: 1 }); await p.getByLabel(/^Ends/).fill(new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 16)); await p.getByRole('button', { name: 'Hand over', exact: true }).click(); await p.waitForSelector('text=only when you can decide some yourself'); } },
   { name: 'handover-end-confirm', path: '/approvals?tab=handovers', signedIn: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /End handover to Kavita Rao now/ }).click(); await p.waitForSelector('role=alertdialog'); } },
+  { name: 'notifications-page', path: '/notifications', signedIn: true, ready: 'text=Student import finished' },
+  { name: 'notifications-unread', path: '/notifications', signedIn: true, ready: 'text=Student import finished', then: async (p) => { await p.getByRole('button', { name: 'Unread', exact: true }).click(); await p.waitForSelector('text=Your password was reset'); } },
+  { name: 'notifications-empty', path: '/notifications', signedIn: true, notif: 'empty', ready: 'text=You are all caught up' },
+  { name: 'notifications-error', path: '/notifications', signedIn: true, notif: 'error', ready: 'text=We could not load your notifications' },
+  { name: 'notifications-denied', path: '/notifications', signedIn: true, notif: 'denied', ready: 'text=Notifications are not available here' },
   { name: 'approvals-empty', path: '/approvals', signedIn: true, empty: true, ready: 'text=Nothing is waiting for you' },
   { name: 'fee-categories', path: '/fee-categories', signedIn: true, ready: 'text=Tuition' },
   { name: 'fee-categories-add', path: '/fee-categories', signedIn: true, ready: 'text=Tuition', then: (p) => p.getByRole('button', { name: 'Add fee category' }).click().then(() => p.waitForSelector('role=dialog')) },
@@ -771,6 +782,7 @@ for (const s of screens) {
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     approvalsEmpty = Boolean(s.empty);
+    notifMode = s.notif ?? 'ready';
     parentMode = Boolean(s.parent);
     studentMode = Boolean(s.student);
     insightsMode = s.insights ?? 'ready';
