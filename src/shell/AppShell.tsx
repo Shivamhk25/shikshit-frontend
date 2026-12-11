@@ -195,7 +195,7 @@ function Layout() {
   const nav = useMemo(
     () =>
       access.phase === 'ready'
-        ? withParentScreens(withoutVisitScreens(buildNavigation(access.access, access.payload.workspace.navigation, registry, CLIENT), Boolean(access.payload.visit)), audience)
+        ? withParentScreens(withoutVisitScreens(buildNavigation(access.access, access.payload.workspace.navigation, registry, CLIENT), Boolean(access.payload.visit)), audience, { fees: access.access.hasModule('fee') })
         : [],
     [access, audience],
   );

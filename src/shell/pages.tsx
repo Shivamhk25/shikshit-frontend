@@ -29,7 +29,7 @@ export function HomePage() {
   const destinations = useMemo(
     () =>
       a.phase === 'ready'
-        ? flatten(withParentScreens(buildNavigation(a.access, a.payload.workspace.navigation, registry, CLIENT), audience)).filter((n) => n.screenId !== 'home' && n.screenId !== 'profile')
+        ? flatten(withParentScreens(buildNavigation(a.access, a.payload.workspace.navigation, registry, CLIENT), audience, { fees: a.access.hasModule('fee') })).filter((n) => n.screenId !== 'home' && n.screenId !== 'profile')
         : [],
     [a, audience],
   );

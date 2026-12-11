@@ -78,6 +78,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   school: School,
   my_child: UserRound,
   my_child_attendance: CalendarDays,
+  my_fees: Wallet,
   my_profile: UserRound,
   my_attendance: CalendarDays,
 };
@@ -152,6 +153,7 @@ export const NAV_BLURBS: Record<string, string> = {
   entity_configs: 'Houses, leave reasons and other lists your institute keeps.',
   my_child: "Your child's class, roll number and school details.",
   my_child_attendance: 'Each day the school marked, month by month, and any absence reports.',
+  my_fees: 'What is owed, paying online, telling the school about a payment, and receipts.',
   my_profile: 'Your class, roll number and school details.',
   my_attendance: 'Each day the school marked you, month by month, and any absence reports.',
 };
