@@ -31,6 +31,7 @@ import { ElectivesPage } from '../features/stu/ElectivesPage';
 import { AttendanceInsightsPage } from '../features/att/AttendanceInsightsPage';
 import { CaptureAttendancePage } from '../features/att/CaptureAttendancePage';
 import { ElectiveChangesPage } from '../features/stu/ElectiveChangesPage';
+import { ConductPage } from '../features/stu/ConductPage';
 import { PausesPage } from '../features/stu/PausesPage';
 import { AlumniPage } from '../features/stu/AlumniPage';
 import { addressesDescriptor, enrollmentsDescriptor, guardiansDescriptor, studentGuardiansDescriptor, studentsDescriptor } from '../features/stu/students';
@@ -55,6 +56,10 @@ import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
 import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
+import { MyFeesPage } from '../features/slf/MyFeesPage';
+import { MyDiaryPage } from '../features/slf/MyDiaryPage';
+import { MyHomeworkPage } from '../features/slf/MyHomeworkPage';
+import { MyChildLeavePage } from '../features/slf/MyChildLeavePage';
 import { MyProfilePage } from '../features/stf/MyProfilePage';
 
 function Gate() {
@@ -374,6 +379,14 @@ function Gate() {
             }
           />
           <Route
+            path="student-conduct"
+            element={
+              <RequirePermission path="/student-conduct">
+                <ConductPage />
+              </RequirePermission>
+            }
+          />
+          <Route
             path="student-pauses"
             element={
               <RequirePermission path="/student-pauses">
@@ -433,6 +446,10 @@ function Gate() {
           {/* Parent screens: not in the server menu; each page shows "not available" to an account with no linked child. */}
           <Route path="my-child" element={<MyChildProfilePage />} />
           <Route path="my-child/attendance" element={<MyChildAttendancePage />} />
+          <Route path="my-child/leave" element={<MyChildLeavePage />} />
+          <Route path="my-fees" element={<MyFeesPage />} />
+          <Route path="my-child/diary" element={<MyDiaryPage />} />
+          <Route path="my-child/homework" element={<MyHomeworkPage />} />
           {/* STF-02: not in the server menu; opened from the name in the sidebar. The page checks stf.my_profile.view. */}
           <Route path="my-profile" element={<MyProfilePage />} />
           <Route

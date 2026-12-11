@@ -179,6 +179,35 @@ describe('the student identity screen', () => {
     expect(print).toHaveBeenCalledOnce();
   });
 
+  it('downloads the ID card as a PDF named by the registration code', async () => {
+    const create = vi.fn(() => 'blob:card');
+    const revoke = vi.fn();
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
+    const clicked: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(this.download);
+    });
+    const calls = mount(VIEW, (p) => (p === '/student-identity/s1/card.pdf' ? { status: 200, body: '%PDF-1.4' } : undefined));
+    const user = userEvent.setup();
+    await user.type(await box(), 'Ash');
+    await user.click(await screen.findByRole('button', { name: /Asha Rao/ }));
+    await user.click(await screen.findByRole('button', { name: /Download PDF/ }));
+    await waitFor(() => expect(clicked).toEqual(['id-card-R-0001.pdf']));
+    expect(calls).toContain('/student-identity/s1/card.pdf');
+    expect(revoke).toHaveBeenCalledWith('blob:card');
+    click.mockRestore();
+  });
+
+  it('tells the person when the PDF cannot be made, using the server message', async () => {
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() });
+    mount(VIEW, (p) => (p === '/student-identity/s1/card.pdf' ? { status: 422, body: { code: 'pdf_unsupported_text', detail: 'The PDF cannot show these fields correctly: Name of student.' } } : undefined));
+    const user = userEvent.setup();
+    await user.type(await box(), 'Ash');
+    await user.click(await screen.findByRole('button', { name: /Asha Rao/ }));
+    await user.click(await screen.findByRole('button', { name: /Download PDF/ }));
+    expect(await screen.findByText(/cannot show these fields correctly: Name of student/)).toBeInTheDocument();
+  });
+
   it('explains when the role may not view this screen, and never calls the search', async () => {
     const calls = mount(['stu.students.view']);
     await waitFor(() => expect(screen.queryByText('Student identity')).toBeNull());
