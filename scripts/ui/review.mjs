@@ -30,6 +30,7 @@ const nav = [
   { screenId: 'student_identity', label: 'Student identity', order: 44 },
   { screenId: 'promotions', label: 'Promotions', order: 45 },
   { screenId: 'transfers', label: 'Transfers', order: 46 },
+  { screenId: 'student_conduct', label: 'Student conduct', order: 44 },
   { screenId: 'student_pauses', label: 'Pauses', order: 47 },
   { screenId: 'alumni', label: 'Alumni', order: 48 },
   { screenId: 'student_electives', label: 'Student electives', order: 49 },
@@ -66,7 +67,7 @@ const nav = [
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
 const permissions = ['adm.admission_insights.view', 'onb.workspace.view', 'onb.control_tower.view', 'onb.control_tower.edit', 'onb.golive.view', 'onb.golive.signoff', 'aca.academic_years.view', 'aca.classes.view', 'adm.enquiry.view', 'adm.enquiry.create', 'adm.enquiry.edit', 'adm.enquiry.delete', 'adm.enquiry_discussions.view', 'adm.enquiry_discussions.create', 'adm.enquiry_discussions.edit', 'adm.enquiry_discussions.delete', 'stu.students.view', 'stu.students.create', 'stu.students.edit', 'stu.students.delete', 'iam.users.view', 'iam.users.create', 'iam.users.edit', 'iam.scope_assignments.view', 'iam.scope_assignments.edit', 'iam.roles.view', 'iam.roles.create', 'iam.roles.edit', 'iam.roles.delete', 'iam.parent_links.view', 'iam.parent_links.create', 'iam.parent_links.edit', 'iam.parent_links.delete', 'iam.appearance.view', 'iam.appearance.manage', 'adm.student_registrations.view', 'adm.student_registrations.create', 'adm.student_registrations.edit', 'adm.student_registrations.delete', 'adm.admissions.view', 'adm.admissions.create', 'stu.student_promotions.view', 'stu.student_promotions.create', 'stu.student_promotions.edit', 'stu.student_promotions.delete', 'stu.student_identity.view', 'stu.student_transfers.view', 'stu.student_transfers.create', 'stu.student_transfers.edit', 'stu.student_transfers.delete', 'stu.student_pauses.view', 'stu.student_pauses.create', 'stu.student_pauses.edit', 'stu.alumni.view'];
-permissions.push('stu.student_electives.view', 'stu.student_electives.edit', 'stu.student_electives.delete', 'stu.student_elective_approvals.view', 'stu.student_elective_approvals.create', 'stu.student_elective_approvals.edit');
+permissions.push('stu.student_conduct.view', 'stu.student_conduct.create', 'stu.student_conduct.edit', 'stu.student_conduct.delete', 'stu.student_electives.view', 'stu.student_electives.edit', 'stu.student_electives.delete', 'stu.student_elective_approvals.view', 'stu.student_elective_approvals.create', 'stu.student_elective_approvals.edit');
 permissions.push('fee.fee_structures.view', 'fee.fee_structures.edit', 'fee.fee_collection.view', 'fee.fee_collection.create', 'fee.student_concessions.view', 'fee.student_concessions.create', 'fee.student_concessions.edit', 'fee.student_concessions.delete', 'fee.student_fee_elections.view', 'fee.student_fee_elections.create', 'fee.student_fee_elections.edit', 'fee.student_fee_elections.delete', 'fee.payments.view', 'fee.payment_refunds.view', 'fee.payment_refunds.create', 'fee.student_fee_collection_register.view', 'fee.fee_insights.view', 'fee.transport_fees.view', 'fee.transport_fees.create', 'fee.transport_fees.edit', 'fee.transport_fees.delete', 'fee.registration_payments.view', 'fee.registration_payments.create', 'fee.registration_payments.edit', 'fee.payment_declarations.view', 'fee.payment_declarations.edit', 'fee.payment_gateway_status.view', 'fee.payment_gateway_status.edit');
 permissions.push('fee.fee_schedules.view', 'fee.fee_schedules.create', 'fee.fee_schedules.edit', 'fee.fee_schedules.delete', 'fee.late_fee_rules.view', 'fee.late_fee_rules.create', 'fee.late_fee_rules.edit', 'fee.late_fee_rules.delete');
 permissions.push('att.attendance_insights.view');
@@ -259,6 +260,12 @@ const alumni = [
   alumniRow(3, { name: 'Gita Menon', lastClassName: 'Class 8', lastSectionName: 'B' }),
   alumniRow(4, { name: 'Manu Joshi', lastClassName: 'Class 7', lastSectionName: null, yearName: '2024-25', reason: 'other', reasonLabel: 'Other', exitDate: null }),
 ];
+const conduct = [
+  { id: 'k1', studentId: 's1', registrationCode: 'R-0002', studentName: 'Kabir Mehta', kind: 'misconduct', category: 'Late to class', severity: 'minor', happenedOn: '2026-11-10', description: 'Came in ten minutes after the bell, twice in one week.', actionTaken: 'Spoke to the student.', familyInformed: false, createdAt: '2026-11-10T04:00:00Z', updatedAt: '2026-11-10T04:00:00Z' },
+  { id: 'k2', studentId: 's2', registrationCode: 'R-0003', studentName: 'Meera Iyer', kind: 'merit', category: 'Sports', severity: 'major', happenedOn: '2026-11-05', description: 'Won gold at the inter-school relay.', actionTaken: null, familyInformed: true, createdAt: '2026-11-05T04:00:00Z', updatedAt: '2026-11-05T04:00:00Z' },
+  { id: 'k3', studentId: 's3', registrationCode: 'R-0004', studentName: 'Asha Rao', kind: 'misconduct', category: null, severity: 'moderate', happenedOn: '2026-10-28', description: null, actionTaken: 'Parents called in.', familyInformed: true, createdAt: '2026-10-28T04:00:00Z', updatedAt: '2026-10-28T04:00:00Z' },
+];
+let conductMode = 'ready';
 let pausesMode = 'ready';
 let alumniMode = 'ready';
 
@@ -509,6 +516,13 @@ async function mockApi(page, signedIn, mfa) {
     }
     if (path === '/admission-insights') return insightsMode === 'error' ? json(500, { code: 'internal', detail: 'The figures could not be loaded. Please try again.' }) : json(200, insightsMode === 'empty' ? emptyInsights : insights);
     if (path === '/enquiries') return json(200, { items: enquiries, page: { number: 1, size: 25, total: enquiries.length } });
+    if (path === '/student-conduct-records' && route.request().method() === 'GET') {
+      if (conductMode === 'error') return json(500, { code: 'internal', detail: 'The conduct records could not be loaded. Please try again.' });
+      const items = conductMode === 'empty' ? [] : conduct;
+      return json(200, { items, page: { number: 1, size: 25, total: items.length } });
+    }
+    if (path === '/student-conduct-records' && route.request().method() === 'POST') return json(201, conduct[0]);
+    if (path.startsWith('/student-conduct-records/')) return route.request().method() === 'DELETE' ? route.fulfill({ status: 204 }) : json(200, conduct[0]);
     if (path === '/student-pauses' && route.request().method() === 'GET') {
       if (pausesMode === 'error') return json(500, { code: 'internal', detail: 'The pauses could not be loaded. Please try again.' });
       const items = pausesMode === 'empty' ? [] : pauses;
@@ -653,6 +667,14 @@ const screens = [
   { name: 'elective-changes', path: '/student-elective-changes', signedIn: true, ready: 'text=Wants to study medicine' , then: (p) => p.waitForSelector('text=Too late in the term') },
   { name: 'elective-changes-cancel', path: '/student-elective-changes', signedIn: true, ready: 'text=Wants to study medicine', then: (p) => p.getByRole('button', { name: 'Cancel the request for Kabir Mehta' }).click().then(() => p.waitForSelector('role=alertdialog')) },
   { name: 'elective-changes-empty', path: '/student-elective-changes', signedIn: true, electives: 'empty', ready: 'text=No change requests yet' },
+  { name: 'conduct', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta' },
+  { name: 'conduct-add', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: 'Add conduct record' }).click().then(() => p.waitForSelector('role=dialog[name="Add conduct record"]')) },
+  { name: 'conduct-add-errors', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: async (p) => { await p.getByRole('button', { name: 'Add conduct record' }).click(); const d = p.getByRole('dialog', { name: 'Add conduct record' }); await d.getByRole('button', { name: 'Add record' }).click(); await d.getByText('Choose the student.').waitFor(); } },
+  { name: 'conduct-edit', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: /^Edit conduct record of Kabir Mehta/ }).click().then(() => p.waitForSelector('role=dialog[name="Edit conduct record"]')) },
+  { name: 'conduct-detail', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: /^View conduct record of Meera Iyer/ }).click().then(() => p.waitForSelector('[data-testid=conduct-detail]')) },
+  { name: 'conduct-delete-confirm', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: /^Delete conduct record of Kabir Mehta/ }).click().then(() => p.waitForSelector('role=alertdialog')) },
+  { name: 'conduct-empty', path: '/student-conduct', signedIn: true, conduct: 'empty', ready: 'text=No conduct records yet' },
+  { name: 'conduct-error', path: '/student-conduct', signedIn: true, conduct: 'error', ready: 'text=could not be loaded' },
   { name: 'pauses', path: '/student-pauses', signedIn: true, ready: 'text=Kabir Mehta' },
   { name: 'pauses-add', path: '/student-pauses', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: 'Pause a student' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'pauses-add-other-error', path: '/student-pauses', signedIn: true, ready: 'text=Kabir Mehta', then: async (p) => { await p.getByRole('button', { name: 'Pause a student' }).click(); const d = p.getByRole('dialog', { name: 'Pause a student' }); await d.getByRole('combobox', { name: 'Reason *' }).selectOption('other'); await d.getByRole('button', { name: 'Pause student' }).click(); await d.getByText('Tell us the reason when you choose Other.').waitFor(); } },
@@ -779,6 +801,7 @@ for (const s of screens) {
     transfersMode = s.transfers ?? 'ready';
     identityMode = s.identity ?? 'ready';
     electivesMode = s.electives ?? 'ready';
+    conductMode = s.conduct ?? 'ready';
     pausesMode = s.pauses ?? 'ready';
     alumniMode = s.alumni ?? 'ready';
     towerMode = s.tower ?? 'ready';
