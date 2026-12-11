@@ -321,6 +321,32 @@ function myCalendar(month) {
     summary: { marked: days.length, present: n('present'), absent: n('absent'), late: n('late'), excused: 0, halfDay: n('half_day'), holiday: 0 },
   };
 }
+// SLF-04: one week of Kabir's class diary (Tuesday and Thursday written); SLF-05: his homework in every state.
+const isoDay = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+function myDiary(weekOf) {
+  const d = new Date(`${weekOf ?? isoDay(0)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const day = (i) => new Date(d.getTime() + i * 864e5).toISOString().slice(0, 10);
+  const e = (id, o) => ({ id, subjectName: null, period: null, taught: null, homework: '', homeworkDue: null, familyNote: null, teacherName: null, ...o });
+  const entries = {
+    1: [
+      e('de1', { homework: 'Cover the new notebooks in brown paper.', familyNote: 'Sports day practice starts Thursday. Please send the white kit.', teacherName: 'Ms Anjali Rao' }),
+      e('de2', { subjectName: 'Mathematics', period: 2, taught: 'Fractions on a number line, and comparing fractions with the same denominator.', homework: 'Exercise 4.2, questions 1 to 6.', homeworkDue: day(3), teacherName: 'Mr Suresh Iyer' }),
+      e('de3', { subjectName: 'English', period: 4, taught: 'Read "The Kite" aloud and discussed new words.', homework: 'Write five sentences using the new words.', homeworkDue: day(2), teacherName: 'Ms Anjali Rao' }),
+    ],
+    3: [e('de4', { subjectName: 'Environmental Studies', period: 3, taught: 'Plants around us: leaves and their shapes.', homework: 'Bring three different leaves for the class chart.', homeworkDue: day(4), teacherName: 'Ms Farah Khan' })],
+  };
+  return { weekOf: day(0), days: Array.from({ length: 7 }, (_, i) => ({ date: day(i), entries: entries[i] ?? [] })) };
+}
+const myHomework = [
+  { id: 'as1', title: 'Essay: a rainy day in my town', subjectName: 'English', dueOn: isoDay(2), allowLate: true, allowChanges: true, submission: null, instructions: 'Write about 200 words. Describe what you saw, heard and smelled. Use at least three of this week\'s new words.' },
+  { id: 'as2', title: 'Exercise 4.2, fractions', subjectName: 'Mathematics', dueOn: isoDay(-1), allowLate: true, allowChanges: true, submission: null, instructions: 'Questions 1 to 6. Show each step.' },
+  { id: 'as3', title: 'Leaf chart', subjectName: 'Environmental Studies', dueOn: isoDay(-3), allowLate: false, allowChanges: true, submission: { status: 'submitted', submittedAt: new Date(Date.now() - 4 * 864e5).toISOString(), late: false, score: null, maxScore: 10, feedback: null, text: 'Neem, peepal and mango leaves, pressed and labelled.' }, instructions: null },
+  { id: 'as4', title: 'Map of the rivers of India', subjectName: 'Social Studies', dueOn: isoDay(-9), allowLate: true, allowChanges: false, submission: { status: 'reviewed', submittedAt: new Date(Date.now() - 8 * 864e5).toISOString(), late: true, score: 8, maxScore: 10, feedback: 'Neat labels. The Godavari should start in Maharashtra; check the source again.', text: 'Ganga, Yamuna, Godavari, Krishna, Narmada and Kaveri marked on the outline map.' }, instructions: 'Mark six rivers on the outline map and label their sources.' },
+];
+function myAssignments(status) {
+  return myHomework.filter((a) => (status === 'due' ? !a.submission : status === 'submitted' ? a.submission : true)).map(({ instructions: _, ...a }) => a);
+}
 let handoverDenied = false;
 const approval = (id, o) => ({ id, typeKey: 'fee.concession', typeTitle: 'Fee concession', subjectId: 's1', summary: '', amount: null, requesterId: 'u9', requesterName: 'Ravi Nair', status: 'pending', currentStep: 2, stepCount: 3, stepName: 'Principal', createdAt: ago(60 * 50), decidedAt: null, ...o });
 const approvalInbox = [
@@ -424,6 +450,9 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/fee-dues') return json(200, { currency: 'INR', items: myDues() });
     if (path === '/me/fee-payments') return json(200, { items: myPayments });
     if (path === '/me/fee-declarations') return json(200, { items: myDeclarations });
+    if (path === '/me/diary') return json(200, myDiary(new URL(route.request().url()).searchParams.get('weekOf')));
+    if (path === '/me/assignments') return json(200, { items: myAssignments(new URL(route.request().url()).searchParams.get('status')) });
+    if (path.startsWith('/me/assignments/')) return json(200, myHomework.find((a) => a.id === path.split('/')[3]) ?? myHomework[0]);
     if (path === '/me/access')
       return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
@@ -797,6 +826,10 @@ const screens = [
   { name: 'my-fees', path: '/my-fees', signedIn: true, parent: true, full: true, ready: 'text=Payments and receipts' },
   { name: 'my-fees-declare', path: '/my-fees', signedIn: true, parent: true, ready: 'text=Payments and receipts', then: (p) => p.getByRole('button', { name: 'I already paid: Term 2 tuition' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'my-profile-student', path: '/my-child', signedIn: true, student: true, sizes: ['phone'], ready: 'img[alt="Photo of Aarav Shah"]' },
+  { name: 'my-diary', path: '/my-child/diary', signedIn: true, parent: true, full: true, ready: 'text=Exercise 4.2, questions 1 to 6.' },
+  { name: 'my-homework', path: '/my-child/homework', signedIn: true, parent: true, ready: 'text=Essay: a rainy day in my town', then: (p) => p.getByRole('button', { name: 'All', exact: true }).click().then(() => p.waitForSelector('text=Map of the rivers of India')) },
+  { name: 'my-homework-submit', path: '/my-child/homework', signedIn: true, parent: true, ready: 'text=Exercise 4.2, fractions', then: (p) => p.getByRole('button', { name: /Exercise 4.2, fractions/ }).click().then(() => p.waitForSelector('text=This work will be marked late')) },
+  { name: 'my-homework-scored', path: '/my-child/homework', signedIn: true, parent: true, sizes: ['phone'], ready: 'text=Essay: a rainy day in my town', then: async (p) => { await p.getByRole('button', { name: 'All', exact: true }).click(); await p.getByRole('button', { name: /Map of the rivers/ }).click(); await p.waitForSelector('text=Neat labels.'); } },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
