@@ -60,6 +60,7 @@ import { MyFeesPage } from '../features/slf/MyFeesPage';
 import { MyDiaryPage } from '../features/slf/MyDiaryPage';
 import { MyHomeworkPage } from '../features/slf/MyHomeworkPage';
 import { MyChildLeavePage } from '../features/slf/MyChildLeavePage';
+import { MyProfilePage } from '../features/stf/MyProfilePage';
 
 function Gate() {
   const { status } = useAuth();
@@ -449,6 +450,8 @@ function Gate() {
           <Route path="my-fees" element={<MyFeesPage />} />
           <Route path="my-child/diary" element={<MyDiaryPage />} />
           <Route path="my-child/homework" element={<MyHomeworkPage />} />
+          {/* STF-02: not in the server menu; opened from the name in the sidebar. The page checks stf.my_profile.view. */}
+          <Route path="my-profile" element={<MyProfilePage />} />
           <Route
             path="fee-categories"
             element={

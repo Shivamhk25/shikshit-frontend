@@ -72,6 +72,7 @@ permissions.push('fee.fee_structures.view', 'fee.fee_structures.edit', 'fee.fee_
 permissions.push('fee.fee_schedules.view', 'fee.fee_schedules.create', 'fee.fee_schedules.edit', 'fee.fee_schedules.delete', 'fee.late_fee_rules.view', 'fee.late_fee_rules.create', 'fee.late_fee_rules.edit', 'fee.late_fee_rules.delete');
 permissions.push('att.attendance_insights.view');
 permissions.push('att.capture_attendance.view', 'att.capture_attendance.create', 'att.capture_attendance.edit');
+permissions.push('stf.my_workspace.view', 'stf.my_profile.view', 'stf.my_profile.edit', 'stf.my_profile.create', 'stf.my_profile.delete');
 permissions.push('ten.year_rollover.view', 'ten.year_rollover.create', 'ten.year_rollover.edit');
 permissions.push('fee.fee_category.view', 'fee.fee_category.create', 'fee.fee_category.edit', 'fee.fee_category.delete');
 permissions.push('fee.fee_types.view', 'fee.fee_types.create', 'fee.fee_types.edit', 'fee.fee_types.delete');
@@ -274,6 +275,10 @@ let approvalsEmpty = false;
 let parentMode = false;
 // SLF follow-ups: a student account (personType student) that sees its own profile and attendance.
 let studentMode = false;
+// STF-01 and STF-02: the staff workspace on Home, and My profile with documents.
+const staffWorkspace = { date: '2026-11-25', sections: [{ classSectionId: 'cs1', name: 'Class 5 A', students: 32, attendanceMarked: true }, { classSectionId: 'cs2', name: 'Class 6 B', students: 29, attendanceMarked: false }], approvalsWaiting: 3, absenceReports: { thisWeek: 2 }, notices: { unread: 1, latest: [{ id: 'n1', title: 'Staff meeting on Friday at 3 pm', createdAt: '2026-11-24T04:00:00Z' }, { id: 'n2', title: 'Term 2 timetable published', createdAt: '2026-11-22T04:00:00Z' }] } };
+const staffProfile = { userId: 'u1', legalName: 'Asha Verma', loginEmail: 'asha.verma@springfield.edu.in', roles: ['Teacher', 'Class teacher'], staffType: null, employeeCode: null, joinedOn: null, preferredName: 'Asha', personalPhone: '9810012345', personalEmail: null, address: '14 Park Street, Pune 411001', emergencyContacts: [{ name: 'Ravi Verma', relation: 'Spouse', phone: '9810098765' }] };
+const staffDocs = [{ id: 'd1', userId: 'u1', title: 'B.Ed. degree certificate', contentType: 'application/pdf', sizeBytes: 482000, uploadedAt: '2026-11-20T04:00:00Z', uploadedBy: 'Asha Verma' }, { id: 'd2', userId: 'u1', title: 'Aadhaar card', contentType: 'image/png', sizeBytes: 204800, uploadedAt: '2026-11-18T04:00:00Z', uploadedBy: 'Asha Verma' }];
 const myPhoto = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#c9b79c"/><circle cx="32" cy="26" r="12" fill="#8a7458"/><rect x="12" y="42" width="40" height="22" rx="11" fill="#8a7458"/></svg>');
 const studentProfile = { studentId: 'st1', name: 'Aarav Shah', registrationCode: 'STU-000231', relation: 'other', gender: 'male', dateOfBirth: '2011-07-14', admissionDate: '2019-04-02', status: 'active', enrollment: { yearName: '2026-27', className: 'Class 9', sectionName: 'B', rollNumber: '7' } };
 // SLF-01 / SLF-03: a parent account with two children; the calendar answers for whichever month is asked.
@@ -464,6 +469,9 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/children' && parentMode) return json(200, { items: myChildren });
     if (path.startsWith('/me/children/') && path.endsWith('/profile')) return json(200, studentMode ? studentProfile : myProfile);
     if (path.startsWith('/me/children/') && path.endsWith('/photo')) return json(200, { url: myPhoto, expiresAt: new Date(Date.now() + 3e5).toISOString() });
+    if (path === '/me/workspace') return json(200, staffWorkspace);
+    if (path === '/me/profile') return json(200, staffProfile);
+    if (path === '/me/documents') return json(200, { items: staffDocs });
     if (path === '/me/attendance-calendar') return json(200, myCalendar(new URL(route.request().url()).searchParams.get('month')));
     if (path === '/me/fee-dues') return json(200, { currency: 'INR', items: myDues() });
     if (path === '/me/fee-payments') return json(200, { items: myPayments });
@@ -474,7 +482,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/today') return json(200, myToday());
     if (path === '/me/leave-requests') return json(200, { items: studentMode ? [] : myLeave() });
     if (path === '/me/access')
-      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'stf'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
     if (rolloverMode !== 'off' && path === '/year-rollover/checklist') return json(200, rollChecklist());
     if (rolloverMode !== 'off' && path === '/year-rollover/history') return json(200, { items: rolloverMode === 'empty' ? [] : rollHistory, page: { number: 1, size: 25, total: rolloverMode === 'empty' ? 0 : rollHistory.length } });
@@ -855,6 +863,8 @@ const screens = [
   { name: 'my-homework', path: '/my-child/homework', signedIn: true, parent: true, ready: 'text=Essay: a rainy day in my town', then: (p) => p.getByRole('button', { name: 'All', exact: true }).click().then(() => p.waitForSelector('text=Map of the rivers of India')) },
   { name: 'my-homework-submit', path: '/my-child/homework', signedIn: true, parent: true, ready: 'text=Exercise 4.2, fractions', then: (p) => p.getByRole('button', { name: /Exercise 4.2, fractions/ }).click().then(() => p.waitForSelector('text=This work will be marked late')) },
   { name: 'my-homework-scored', path: '/my-child/homework', signedIn: true, parent: true, sizes: ['phone'], ready: 'text=Essay: a rainy day in my town', then: async (p) => { await p.getByRole('button', { name: 'All', exact: true }).click(); await p.getByRole('button', { name: /Map of the rivers/ }).click(); await p.waitForSelector('text=Neat labels.'); } },
+  { name: 'staff-home', path: '/', signedIn: true, ready: 'text=Your day' },
+  { name: 'my-profile', path: '/my-profile', signedIn: true, full: true, ready: 'text=B.Ed. degree certificate' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [

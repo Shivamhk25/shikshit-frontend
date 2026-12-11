@@ -12,6 +12,7 @@ import { TwoStepCard } from './mfa';
 import { useAudience } from '../features/slf/ChildProvider';
 import { withParentScreens } from '../features/slf/myChild';
 import { TodayView } from '../features/slf/TodayView';
+import { WorkspaceCards } from '../features/stf/WorkspaceCards';
 
 const CLIENT = { name: 'web', version: '0.1.0' } as const;
 
@@ -45,6 +46,7 @@ export function HomePage() {
         description={a.payload.tenant ? `${a.payload.tenant.name}. Everything you look after is one click away.` : 'Everything you look after is one click away.'}
       />
       <TodayView />
+      <WorkspaceCards />
       {destinations.length === 0 ? (
         <Card className="p-8 text-sm text-fg-muted">Your tools will appear here as your school turns them on.</Card>
       ) : (
