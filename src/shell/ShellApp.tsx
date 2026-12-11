@@ -31,6 +31,7 @@ import { ElectivesPage } from '../features/stu/ElectivesPage';
 import { AttendanceInsightsPage } from '../features/att/AttendanceInsightsPage';
 import { CaptureAttendancePage } from '../features/att/CaptureAttendancePage';
 import { ElectiveChangesPage } from '../features/stu/ElectiveChangesPage';
+import { ConductPage } from '../features/stu/ConductPage';
 import { PausesPage } from '../features/stu/PausesPage';
 import { AlumniPage } from '../features/stu/AlumniPage';
 import { addressesDescriptor, enrollmentsDescriptor, guardiansDescriptor, studentGuardiansDescriptor, studentsDescriptor } from '../features/stu/students';
@@ -56,6 +57,8 @@ import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
 import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
 import { MyFeesPage } from '../features/slf/MyFeesPage';
+import { MyDiaryPage } from '../features/slf/MyDiaryPage';
+import { MyHomeworkPage } from '../features/slf/MyHomeworkPage';
 import { MyChildLeavePage } from '../features/slf/MyChildLeavePage';
 
 function Gate() {
@@ -375,6 +378,14 @@ function Gate() {
             }
           />
           <Route
+            path="student-conduct"
+            element={
+              <RequirePermission path="/student-conduct">
+                <ConductPage />
+              </RequirePermission>
+            }
+          />
+          <Route
             path="student-pauses"
             element={
               <RequirePermission path="/student-pauses">
@@ -436,6 +447,8 @@ function Gate() {
           <Route path="my-child/attendance" element={<MyChildAttendancePage />} />
           <Route path="my-child/leave" element={<MyChildLeavePage />} />
           <Route path="my-fees" element={<MyFeesPage />} />
+          <Route path="my-child/diary" element={<MyDiaryPage />} />
+          <Route path="my-child/homework" element={<MyHomeworkPage />} />
           <Route
             path="fee-categories"
             element={

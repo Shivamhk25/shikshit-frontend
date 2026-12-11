@@ -30,12 +30,13 @@ const nav = [
   { screenId: 'student_identity', label: 'Student identity', order: 44 },
   { screenId: 'promotions', label: 'Promotions', order: 45 },
   { screenId: 'transfers', label: 'Transfers', order: 46 },
+  { screenId: 'student_conduct', label: 'Student conduct', order: 44 },
   { screenId: 'student_pauses', label: 'Pauses', order: 47 },
   { screenId: 'alumni', label: 'Alumni', order: 48 },
   { screenId: 'student_electives', label: 'Student electives', order: 49 },
   { screenId: 'attendance_insights', label: 'Attendance insights', order: 49 },
   { screenId: 'capture_attendance', label: 'Capture attendance', order: 49 },
-  { screenId: 'student_elective_changes', label: 'Elective change requests', order: 50 },
+  { screenId: 'elective_changes', label: 'Elective change requests', order: 50 },
   { screenId: 'scope_assignments', label: 'Class assignments', order: 60 },
   { screenId: 'users', label: 'Users', order: 61 },
   { screenId: 'roles', label: 'Roles', order: 62 },
@@ -66,7 +67,7 @@ const nav = [
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
 const permissions = ['adm.admission_insights.view', 'onb.workspace.view', 'onb.control_tower.view', 'onb.control_tower.edit', 'onb.golive.view', 'onb.golive.signoff', 'aca.academic_years.view', 'aca.classes.view', 'adm.enquiry.view', 'adm.enquiry.create', 'adm.enquiry.edit', 'adm.enquiry.delete', 'adm.enquiry_discussions.view', 'adm.enquiry_discussions.create', 'adm.enquiry_discussions.edit', 'adm.enquiry_discussions.delete', 'stu.students.view', 'stu.students.create', 'stu.students.edit', 'stu.students.delete', 'iam.users.view', 'iam.users.create', 'iam.users.edit', 'iam.scope_assignments.view', 'iam.scope_assignments.edit', 'iam.roles.view', 'iam.roles.create', 'iam.roles.edit', 'iam.roles.delete', 'iam.parent_links.view', 'iam.parent_links.create', 'iam.parent_links.edit', 'iam.parent_links.delete', 'iam.appearance.view', 'iam.appearance.manage', 'adm.student_registrations.view', 'adm.student_registrations.create', 'adm.student_registrations.edit', 'adm.student_registrations.delete', 'adm.admissions.view', 'adm.admissions.create', 'stu.student_promotions.view', 'stu.student_promotions.create', 'stu.student_promotions.edit', 'stu.student_promotions.delete', 'stu.student_identity.view', 'stu.student_transfers.view', 'stu.student_transfers.create', 'stu.student_transfers.edit', 'stu.student_transfers.delete', 'stu.student_pauses.view', 'stu.student_pauses.create', 'stu.student_pauses.edit', 'stu.alumni.view'];
-permissions.push('stu.student_electives.view', 'stu.student_electives.edit', 'stu.student_electives.delete', 'stu.student_elective_approvals.view', 'stu.student_elective_approvals.create', 'stu.student_elective_approvals.edit');
+permissions.push('stu.student_conduct.view', 'stu.student_conduct.create', 'stu.student_conduct.edit', 'stu.student_conduct.delete', 'stu.student_electives.view', 'stu.student_electives.edit', 'stu.student_electives.delete', 'stu.student_elective_approvals.view', 'stu.student_elective_approvals.create', 'stu.student_elective_approvals.edit');
 permissions.push('fee.fee_structures.view', 'fee.fee_structures.edit', 'fee.fee_collection.view', 'fee.fee_collection.create', 'fee.student_concessions.view', 'fee.student_concessions.create', 'fee.student_concessions.edit', 'fee.student_concessions.delete', 'fee.student_fee_elections.view', 'fee.student_fee_elections.create', 'fee.student_fee_elections.edit', 'fee.student_fee_elections.delete', 'fee.payments.view', 'fee.payment_refunds.view', 'fee.payment_refunds.create', 'fee.student_fee_collection_register.view', 'fee.fee_insights.view', 'fee.transport_fees.view', 'fee.transport_fees.create', 'fee.transport_fees.edit', 'fee.transport_fees.delete', 'fee.registration_payments.view', 'fee.registration_payments.create', 'fee.registration_payments.edit', 'fee.payment_declarations.view', 'fee.payment_declarations.edit', 'fee.payment_gateway_status.view', 'fee.payment_gateway_status.edit');
 permissions.push('fee.fee_schedules.view', 'fee.fee_schedules.create', 'fee.fee_schedules.edit', 'fee.fee_schedules.delete', 'fee.late_fee_rules.view', 'fee.late_fee_rules.create', 'fee.late_fee_rules.edit', 'fee.late_fee_rules.delete');
 permissions.push('att.attendance_insights.view');
@@ -259,6 +260,12 @@ const alumni = [
   alumniRow(3, { name: 'Gita Menon', lastClassName: 'Class 8', lastSectionName: 'B' }),
   alumniRow(4, { name: 'Manu Joshi', lastClassName: 'Class 7', lastSectionName: null, yearName: '2024-25', reason: 'other', reasonLabel: 'Other', exitDate: null }),
 ];
+const conduct = [
+  { id: 'k1', studentId: 's1', registrationCode: 'R-0002', studentName: 'Kabir Mehta', kind: 'misconduct', category: 'Late to class', severity: 'minor', happenedOn: '2026-11-10', description: 'Came in ten minutes after the bell, twice in one week.', actionTaken: 'Spoke to the student.', familyInformed: false, createdAt: '2026-11-10T04:00:00Z', updatedAt: '2026-11-10T04:00:00Z' },
+  { id: 'k2', studentId: 's2', registrationCode: 'R-0003', studentName: 'Meera Iyer', kind: 'merit', category: 'Sports', severity: 'major', happenedOn: '2026-11-05', description: 'Won gold at the inter-school relay.', actionTaken: null, familyInformed: true, createdAt: '2026-11-05T04:00:00Z', updatedAt: '2026-11-05T04:00:00Z' },
+  { id: 'k3', studentId: 's3', registrationCode: 'R-0004', studentName: 'Asha Rao', kind: 'misconduct', category: null, severity: 'moderate', happenedOn: '2026-10-28', description: null, actionTaken: 'Parents called in.', familyInformed: true, createdAt: '2026-10-28T04:00:00Z', updatedAt: '2026-10-28T04:00:00Z' },
+];
+let conductMode = 'ready';
 let pausesMode = 'ready';
 let alumniMode = 'ready';
 
@@ -331,6 +338,32 @@ function myCalendar(month) {
     absences: [{ code: 'ABS-000041', reason: 'Fever', firstDayAway: `${month}-09`, lastDayAway: `${month}-10`, stage: 'excused' }, { code: 'ABS-000044', reason: 'Family wedding', firstDayAway: `${month}-27`, lastDayAway: `${month}-27`, stage: 'reported' }],
     summary: { marked: days.length, present: n('present'), absent: n('absent'), late: n('late'), excused: 0, halfDay: n('half_day'), holiday: 0 },
   };
+}
+// SLF-04: one week of Kabir's class diary (Tuesday and Thursday written); SLF-05: his homework in every state.
+const isoDay = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+function myDiary(weekOf) {
+  const d = new Date(`${weekOf ?? isoDay(0)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const day = (i) => new Date(d.getTime() + i * 864e5).toISOString().slice(0, 10);
+  const e = (id, o) => ({ id, subjectName: null, period: null, taught: null, homework: '', homeworkDue: null, familyNote: null, teacherName: null, ...o });
+  const entries = {
+    1: [
+      e('de1', { homework: 'Cover the new notebooks in brown paper.', familyNote: 'Sports day practice starts Thursday. Please send the white kit.', teacherName: 'Ms Anjali Rao' }),
+      e('de2', { subjectName: 'Mathematics', period: 2, taught: 'Fractions on a number line, and comparing fractions with the same denominator.', homework: 'Exercise 4.2, questions 1 to 6.', homeworkDue: day(3), teacherName: 'Mr Suresh Iyer' }),
+      e('de3', { subjectName: 'English', period: 4, taught: 'Read "The Kite" aloud and discussed new words.', homework: 'Write five sentences using the new words.', homeworkDue: day(2), teacherName: 'Ms Anjali Rao' }),
+    ],
+    3: [e('de4', { subjectName: 'Environmental Studies', period: 3, taught: 'Plants around us: leaves and their shapes.', homework: 'Bring three different leaves for the class chart.', homeworkDue: day(4), teacherName: 'Ms Farah Khan' })],
+  };
+  return { weekOf: day(0), days: Array.from({ length: 7 }, (_, i) => ({ date: day(i), entries: entries[i] ?? [] })) };
+}
+const myHomework = [
+  { id: 'as1', title: 'Essay: a rainy day in my town', subjectName: 'English', dueOn: isoDay(2), allowLate: true, allowChanges: true, submission: null, instructions: 'Write about 200 words. Describe what you saw, heard and smelled. Use at least three of this week\'s new words.' },
+  { id: 'as2', title: 'Exercise 4.2, fractions', subjectName: 'Mathematics', dueOn: isoDay(-1), allowLate: true, allowChanges: true, submission: null, instructions: 'Questions 1 to 6. Show each step.' },
+  { id: 'as3', title: 'Leaf chart', subjectName: 'Environmental Studies', dueOn: isoDay(-3), allowLate: false, allowChanges: true, submission: { status: 'submitted', submittedAt: new Date(Date.now() - 4 * 864e5).toISOString(), late: false, score: null, maxScore: 10, feedback: null, text: 'Neem, peepal and mango leaves, pressed and labelled.' }, instructions: null },
+  { id: 'as4', title: 'Map of the rivers of India', subjectName: 'Social Studies', dueOn: isoDay(-9), allowLate: true, allowChanges: false, submission: { status: 'reviewed', submittedAt: new Date(Date.now() - 8 * 864e5).toISOString(), late: true, score: 8, maxScore: 10, feedback: 'Neat labels. The Godavari should start in Maharashtra; check the source again.', text: 'Ganga, Yamuna, Godavari, Krishna, Narmada and Kaveri marked on the outline map.' }, instructions: 'Mark six rivers on the outline map and label their sources.' },
+];
+function myAssignments(status) {
+  return myHomework.filter((a) => (status === 'due' ? !a.submission : status === 'submitted' ? a.submission : true)).map(({ instructions: _, ...a }) => a);
 }
 let handoverDenied = false;
 const approval = (id, o) => ({ id, typeKey: 'fee.concession', typeTitle: 'Fee concession', subjectId: 's1', summary: '', amount: null, requesterId: 'u9', requesterName: 'Ravi Nair', status: 'pending', currentStep: 2, stepCount: 3, stepName: 'Principal', createdAt: ago(60 * 50), decidedAt: null, ...o });
@@ -435,6 +468,9 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/fee-dues') return json(200, { currency: 'INR', items: myDues() });
     if (path === '/me/fee-payments') return json(200, { items: myPayments });
     if (path === '/me/fee-declarations') return json(200, { items: myDeclarations });
+    if (path === '/me/diary') return json(200, myDiary(new URL(route.request().url()).searchParams.get('weekOf')));
+    if (path === '/me/assignments') return json(200, { items: myAssignments(new URL(route.request().url()).searchParams.get('status')) });
+    if (path.startsWith('/me/assignments/')) return json(200, myHomework.find((a) => a.id === path.split('/')[3]) ?? myHomework[0]);
     if (path === '/me/today') return json(200, myToday());
     if (path === '/me/leave-requests') return json(200, { items: studentMode ? [] : myLeave() });
     if (path === '/me/access')
@@ -549,6 +585,13 @@ async function mockApi(page, signedIn, mfa) {
     }
     if (path === '/admission-insights') return insightsMode === 'error' ? json(500, { code: 'internal', detail: 'The figures could not be loaded. Please try again.' }) : json(200, insightsMode === 'empty' ? emptyInsights : insights);
     if (path === '/enquiries') return json(200, { items: enquiries, page: { number: 1, size: 25, total: enquiries.length } });
+    if (path === '/student-conduct-records' && route.request().method() === 'GET') {
+      if (conductMode === 'error') return json(500, { code: 'internal', detail: 'The conduct records could not be loaded. Please try again.' });
+      const items = conductMode === 'empty' ? [] : conduct;
+      return json(200, { items, page: { number: 1, size: 25, total: items.length } });
+    }
+    if (path === '/student-conduct-records' && route.request().method() === 'POST') return json(201, conduct[0]);
+    if (path.startsWith('/student-conduct-records/')) return route.request().method() === 'DELETE' ? route.fulfill({ status: 204 }) : json(200, conduct[0]);
     if (path === '/student-pauses' && route.request().method() === 'GET') {
       if (pausesMode === 'error') return json(500, { code: 'internal', detail: 'The pauses could not be loaded. Please try again.' });
       const items = pausesMode === 'empty' ? [] : pauses;
@@ -693,6 +736,14 @@ const screens = [
   { name: 'elective-changes', path: '/student-elective-changes', signedIn: true, ready: 'text=Wants to study medicine' , then: (p) => p.waitForSelector('text=Too late in the term') },
   { name: 'elective-changes-cancel', path: '/student-elective-changes', signedIn: true, ready: 'text=Wants to study medicine', then: (p) => p.getByRole('button', { name: 'Cancel the request for Kabir Mehta' }).click().then(() => p.waitForSelector('role=alertdialog')) },
   { name: 'elective-changes-empty', path: '/student-elective-changes', signedIn: true, electives: 'empty', ready: 'text=No change requests yet' },
+  { name: 'conduct', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta' },
+  { name: 'conduct-add', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: 'Add conduct record' }).click().then(() => p.waitForSelector('role=dialog[name="Add conduct record"]')) },
+  { name: 'conduct-add-errors', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: async (p) => { await p.getByRole('button', { name: 'Add conduct record' }).click(); const d = p.getByRole('dialog', { name: 'Add conduct record' }); await d.getByRole('button', { name: 'Add record' }).click(); await d.getByText('Choose the student.').waitFor(); } },
+  { name: 'conduct-edit', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: /^Edit conduct record of Kabir Mehta/ }).click().then(() => p.waitForSelector('role=dialog[name="Edit conduct record"]')) },
+  { name: 'conduct-detail', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: /^View conduct record of Meera Iyer/ }).click().then(() => p.waitForSelector('[data-testid=conduct-detail]')) },
+  { name: 'conduct-delete-confirm', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: /^Delete conduct record of Kabir Mehta/ }).click().then(() => p.waitForSelector('role=alertdialog')) },
+  { name: 'conduct-empty', path: '/student-conduct', signedIn: true, conduct: 'empty', ready: 'text=No conduct records yet' },
+  { name: 'conduct-error', path: '/student-conduct', signedIn: true, conduct: 'error', ready: 'text=could not be loaded' },
   { name: 'pauses', path: '/student-pauses', signedIn: true, ready: 'text=Kabir Mehta' },
   { name: 'pauses-add', path: '/student-pauses', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: 'Pause a student' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'pauses-add-other-error', path: '/student-pauses', signedIn: true, ready: 'text=Kabir Mehta', then: async (p) => { await p.getByRole('button', { name: 'Pause a student' }).click(); const d = p.getByRole('dialog', { name: 'Pause a student' }); await d.getByRole('combobox', { name: 'Reason *' }).selectOption('other'); await d.getByRole('button', { name: 'Pause student' }).click(); await d.getByText('Tell us the reason when you choose Other.').waitFor(); } },
@@ -800,6 +851,10 @@ const screens = [
   { name: 'my-leave-ask', path: '/my-child/leave', signedIn: true, parent: true, ready: 'text=Waiting for the school', then: (p) => p.getByRole('button', { name: 'Ask for leave' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'my-leave-empty', path: '/my-child/leave', signedIn: true, student: true, sizes: ['phone'], ready: 'text=No leave asked for yet.' },
   { name: 'my-profile-student', path: '/my-child', signedIn: true, student: true, sizes: ['phone'], ready: 'img[alt="Photo of Aarav Shah"]' },
+  { name: 'my-diary', path: '/my-child/diary', signedIn: true, parent: true, full: true, ready: 'text=Exercise 4.2, questions 1 to 6.' },
+  { name: 'my-homework', path: '/my-child/homework', signedIn: true, parent: true, ready: 'text=Essay: a rainy day in my town', then: (p) => p.getByRole('button', { name: 'All', exact: true }).click().then(() => p.waitForSelector('text=Map of the rivers of India')) },
+  { name: 'my-homework-submit', path: '/my-child/homework', signedIn: true, parent: true, ready: 'text=Exercise 4.2, fractions', then: (p) => p.getByRole('button', { name: /Exercise 4.2, fractions/ }).click().then(() => p.waitForSelector('text=This work will be marked late')) },
+  { name: 'my-homework-scored', path: '/my-child/homework', signedIn: true, parent: true, sizes: ['phone'], ready: 'text=Essay: a rainy day in my town', then: async (p) => { await p.getByRole('button', { name: 'All', exact: true }).click(); await p.getByRole('button', { name: /Map of the rivers/ }).click(); await p.waitForSelector('text=Neat labels.'); } },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
@@ -826,6 +881,7 @@ for (const s of screens) {
     transfersMode = s.transfers ?? 'ready';
     identityMode = s.identity ?? 'ready';
     electivesMode = s.electives ?? 'ready';
+    conductMode = s.conduct ?? 'ready';
     pausesMode = s.pauses ?? 'ready';
     alumniMode = s.alumni ?? 'ready';
     towerMode = s.tower ?? 'ready';

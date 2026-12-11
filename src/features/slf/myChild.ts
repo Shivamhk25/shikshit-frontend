@@ -159,6 +159,9 @@ export function pickChild(children: readonly MyChild[], storedId: string | null)
 
 export const MY_CHILD_PATH = '/my-child';
 export const MY_CHILD_ATTENDANCE_PATH = '/my-child/attendance';
+/** SLF-04 and SLF-05; the pages live in myStudy.ts, MyDiaryPage.tsx and MyHomeworkPage.tsx. */
+export const MY_CHILD_DIARY_PATH = '/my-child/diary';
+export const MY_CHILD_HOMEWORK_PATH = '/my-child/homework';
 /** SLF-07; the page lives in myFees.ts and MyFeesPage.tsx. */
 export const MY_CHILD_FEES_PATH = '/my-fees';
 /** SLF-08; the page lives in leave.ts and MyChildLeavePage.tsx. */
@@ -195,6 +198,8 @@ export function withParentScreens(nav: NavNode[], audience: Audience | null, opt
             { screenId: 'my_profile', label: 'My profile', target: MY_CHILD_PATH, children: [] },
             { screenId: 'my_attendance', label: 'My attendance', target: MY_CHILD_ATTENDANCE_PATH, children: [] },
             { screenId: 'my_leave', label: 'My leave', target: MY_CHILD_LEAVE_PATH, children: [] },
+            { screenId: 'my_diary', label: 'My diary', target: MY_CHILD_DIARY_PATH, children: [] },
+            { screenId: 'my_homework', label: 'My homework', target: MY_CHILD_HOMEWORK_PATH, children: [] },
           ],
         }
       : {
@@ -205,6 +210,8 @@ export function withParentScreens(nav: NavNode[], audience: Audience | null, opt
             { screenId: 'my_child', label: 'Child profile', target: MY_CHILD_PATH, children: [] },
             { screenId: 'my_child_attendance', label: 'Attendance', target: MY_CHILD_ATTENDANCE_PATH, children: [] },
             { screenId: 'my_child_leave', label: 'Leave', target: MY_CHILD_LEAVE_PATH, children: [] },
+            { screenId: 'my_child_diary', label: 'Diary', target: MY_CHILD_DIARY_PATH, children: [] },
+            { screenId: 'my_child_homework', label: 'Homework', target: MY_CHILD_HOMEWORK_PATH, children: [] },
             ...(opts.fees ? [{ screenId: 'my_fees', label: 'Fees', target: MY_CHILD_FEES_PATH, children: [] }] : []),
           ],
         };
