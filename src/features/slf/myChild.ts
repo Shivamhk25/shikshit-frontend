@@ -41,6 +41,8 @@ export interface MyAttendanceDay {
   earlyCheckout: boolean;
   /** The teacher's note on that day's mark, plain text; parents see it (A-35). */
   note: string | null;
+  /** SLF-08: leave covering the day (only on days with a mark); it never changes the mark (A-38). */
+  leave?: 'pending' | 'approved' | null;
 }
 
 export type AbsenceStage = 'reported' | 'excused' | 'not_excused';
@@ -162,6 +164,8 @@ export const MY_CHILD_DIARY_PATH = '/my-child/diary';
 export const MY_CHILD_HOMEWORK_PATH = '/my-child/homework';
 /** SLF-07; the page lives in myFees.ts and MyFeesPage.tsx. */
 export const MY_CHILD_FEES_PATH = '/my-fees';
+/** SLF-08; the page lives in leave.ts and MyChildLeavePage.tsx. */
+export const MY_CHILD_LEAVE_PATH = '/my-child/leave';
 
 /** Who the self-service pages are for: a parent looking at a linked child, or a student looking at themselves. */
 export type Audience = 'parent' | 'student';
@@ -193,6 +197,7 @@ export function withParentScreens(nav: NavNode[], audience: Audience | null, opt
           children: [
             { screenId: 'my_profile', label: 'My profile', target: MY_CHILD_PATH, children: [] },
             { screenId: 'my_attendance', label: 'My attendance', target: MY_CHILD_ATTENDANCE_PATH, children: [] },
+            { screenId: 'my_leave', label: 'My leave', target: MY_CHILD_LEAVE_PATH, children: [] },
             { screenId: 'my_diary', label: 'My diary', target: MY_CHILD_DIARY_PATH, children: [] },
             { screenId: 'my_homework', label: 'My homework', target: MY_CHILD_HOMEWORK_PATH, children: [] },
           ],
@@ -204,6 +209,7 @@ export function withParentScreens(nav: NavNode[], audience: Audience | null, opt
           children: [
             { screenId: 'my_child', label: 'Child profile', target: MY_CHILD_PATH, children: [] },
             { screenId: 'my_child_attendance', label: 'Attendance', target: MY_CHILD_ATTENDANCE_PATH, children: [] },
+            { screenId: 'my_child_leave', label: 'Leave', target: MY_CHILD_LEAVE_PATH, children: [] },
             { screenId: 'my_child_diary', label: 'Diary', target: MY_CHILD_DIARY_PATH, children: [] },
             { screenId: 'my_child_homework', label: 'Homework', target: MY_CHILD_HOMEWORK_PATH, children: [] },
             ...(opts.fees ? [{ screenId: 'my_fees', label: 'Fees', target: MY_CHILD_FEES_PATH, children: [] }] : []),

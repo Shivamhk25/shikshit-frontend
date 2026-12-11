@@ -36,8 +36,8 @@ describe('SLF-01 selected child and menu', () => {
     expect(withParentScreens(nav, null)).toBe(nav);
     const out = withParentScreens(nav, 'parent');
     expect(out.map((n) => n.screenId)).toEqual(['home', 'my_child_group', 'profile']);
-    expect(out[1].children.map((n) => n.target)).toEqual(['/my-child', '/my-child/attendance', '/my-child/diary', '/my-child/homework']);
-    expect(out[1].children.map((n) => n.label)).toEqual(['Child profile', 'Attendance', 'Diary', 'Homework']);
+    expect(out[1].children.map((n) => n.target)).toEqual(['/my-child', '/my-child/attendance', '/my-child/leave', '/my-child/diary', '/my-child/homework']);
+    expect(out[1].children.map((n) => n.label)).toEqual(['Child profile', 'Attendance', 'Leave', 'Diary', 'Homework']);
     expect(withParentScreens([], 'parent')[0].screenId).toBe('my_child_group');
   });
 
@@ -48,6 +48,7 @@ describe('SLF-01 selected child and menu', () => {
     expect(out[1].children.map((n) => [n.label, n.target])).toEqual([
       ['My profile', '/my-child'],
       ['My attendance', '/my-child/attendance'],
+      ['My leave', '/my-child/leave'],
       ['My diary', '/my-child/diary'],
       ['My homework', '/my-child/homework'],
     ]);

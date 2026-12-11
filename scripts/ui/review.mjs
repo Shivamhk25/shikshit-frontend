@@ -299,6 +299,24 @@ const myDeclarations = [
   { id: 'md1', ackNo: 'ACK-000142', studentId: 'k1', studentName: 'Kabir Mehta', scheduleName: 'Annual day costume', amount: 120000, paidOn: '2026-10-14', method: 'upi', reference: 'UTR 4521 8890', status: 'awaiting_review', decisionNote: null, receiptId: null, receiptNumber: null, createdAt: '2026-10-14T08:00:00Z' },
   { id: 'md2', ackNo: 'ACK-000097', studentId: 'k1', studentName: 'Kabir Mehta', scheduleName: 'Admission kit', amount: 350000, paidOn: '2026-06-02', method: 'bank_transfer', reference: 'NEFT 22019', status: 'accepted', decisionNote: null, receiptId: 'rc2', receiptNumber: 'RCP-000207', createdAt: '2026-06-02T08:00:00Z' },
 ];
+// SLF-02 Today and SLF-08 leave: Kabir's day, and his leave requests (one waiting a few days ahead, one decided each way).
+const isoDay = (n) => new Date(Date.now() + n * 864e5 + 5.5 * 36e5).toISOString().slice(0, 10);
+function myToday() {
+  return {
+    date: isoDay(0),
+    student: studentMode ? { id: 'st1', name: 'Aarav Shah', className: 'Class 9 B' } : { id: 'k1', name: 'Kabir Mehta', className: 'Class 5 A' },
+    attendance: { status: 'late', label: 'Late', tone: 'warning', note: 'Came in at 9:20 after the school bus broke down on the ring road.' },
+    fees: studentMode ? null : { currency: 'INR', overdueTotal: 1845000, nextDue: { scheduleName: 'Term 3 tuition', dueOn: isoDay(48), amount: 1750000 } },
+    notices: { unread: 2, latest: [{ id: 'nt1', title: 'Annual sports day: wear house colours on Friday', createdAt: ago(90) }, { id: 'nt2', title: 'Parent-teacher meeting moved to Saturday', createdAt: ago(60 * 26) }, { id: 'nt3', title: 'Winter uniform from 1 December', createdAt: ago(60 * 24 * 4) }] },
+    events: [{ date: isoDay(1), title: 'Guru Nanak Jayanti', kind: 'holiday' }, { date: isoDay(4), title: 'Annual sports day', kind: 'event' }, { date: isoDay(9), title: 'Science exhibition', kind: 'event' }],
+  };
+}
+const leaveRow = (id, code, from, to, reason, status, decisionNote = null) => ({ id, code, studentId: 'k1', studentName: 'Kabir Mehta', firstDayAway: isoDay(from), lastDayAway: isoDay(to), reason, status, decisionNote, requestedAt: ago(60 * 24 * Math.max(1, -from)), decidedAt: status === 'pending' ? null : ago(60 * 20) });
+const myLeave = () => [
+  leaveRow('lv1', 'ABS-000052', 3, 4, "Cousin's wedding in Jaipur", 'pending'),
+  leaveRow('lv2', 'ABS-000047', -6, -6, 'Fever, resting at home on the doctor’s advice', 'approved', 'Get well soon.'),
+  leaveRow('lv3', 'ABS-000039', -30, -28, 'Family trip', 'rejected', 'Unit tests are on these days. Please speak to the class teacher.'),
+];
 function myCalendar(month) {
   const [y, m] = month.split('-').map(Number);
   const last = new Date(y, m, 0).getDate();
@@ -308,7 +326,7 @@ function myCalendar(month) {
     const dow = new Date(y, m - 1, d).getDay();
     if (dow === 0 || dow === 6) continue;
     const k = d === 9 || d === 10 ? 'A' : d === 15 ? 'L' : d === 22 ? 'H' : 'P';
-    days.push({ date: `${month}-${String(d).padStart(2, '0')}`, statusName: st[k][0], shortName: k, category: st[k][1], color: st[k][2], earlyCheckout: d === 17, note: null });
+    days.push({ date: `${month}-${String(d).padStart(2, '0')}`, statusName: st[k][0], shortName: k, category: st[k][1], color: st[k][2], earlyCheckout: d === 17, note: null, leave: d === 9 || d === 10 ? 'approved' : null });
   }
   // Teacher notes on two marked days (whichever are weekdays this month), so "Notes from school" always shows.
   const noted = [days.find((x) => x.category === 'absent') ?? days[0], days.find((x) => x.category === 'late') ?? days[1]];
@@ -453,6 +471,8 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/diary') return json(200, myDiary(new URL(route.request().url()).searchParams.get('weekOf')));
     if (path === '/me/assignments') return json(200, { items: myAssignments(new URL(route.request().url()).searchParams.get('status')) });
     if (path.startsWith('/me/assignments/')) return json(200, myHomework.find((a) => a.id === path.split('/')[3]) ?? myHomework[0]);
+    if (path === '/me/today') return json(200, myToday());
+    if (path === '/me/leave-requests') return json(200, { items: studentMode ? [] : myLeave() });
     if (path === '/me/access')
       return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
@@ -825,6 +845,11 @@ const screens = [
   { name: 'my-child-attendance', path: '/my-child/attendance', signedIn: true, parent: true, full: true, ready: 'role=grid' },
   { name: 'my-fees', path: '/my-fees', signedIn: true, parent: true, full: true, ready: 'text=Payments and receipts' },
   { name: 'my-fees-declare', path: '/my-fees', signedIn: true, parent: true, ready: 'text=Payments and receipts', then: (p) => p.getByRole('button', { name: 'I already paid: Term 2 tuition' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'my-today', path: '/', signedIn: true, parent: true, full: true, ready: 'text=Attendance today' },
+  { name: 'my-today-student', path: '/', signedIn: true, student: true, sizes: ['phone'], ready: 'text=Attendance today' },
+  { name: 'my-leave', path: '/my-child/leave', signedIn: true, parent: true, full: true, ready: 'text=Waiting for the school' },
+  { name: 'my-leave-ask', path: '/my-child/leave', signedIn: true, parent: true, ready: 'text=Waiting for the school', then: (p) => p.getByRole('button', { name: 'Ask for leave' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'my-leave-empty', path: '/my-child/leave', signedIn: true, student: true, sizes: ['phone'], ready: 'text=No leave asked for yet.' },
   { name: 'my-profile-student', path: '/my-child', signedIn: true, student: true, sizes: ['phone'], ready: 'img[alt="Photo of Aarav Shah"]' },
   { name: 'my-diary', path: '/my-child/diary', signedIn: true, parent: true, full: true, ready: 'text=Exercise 4.2, questions 1 to 6.' },
   { name: 'my-homework', path: '/my-child/homework', signedIn: true, parent: true, ready: 'text=Essay: a rainy day in my town', then: (p) => p.getByRole('button', { name: 'All', exact: true }).click().then(() => p.waitForSelector('text=Map of the rivers of India')) },
