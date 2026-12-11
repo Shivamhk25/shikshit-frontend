@@ -31,6 +31,7 @@ import { ElectivesPage } from '../features/stu/ElectivesPage';
 import { AttendanceInsightsPage } from '../features/att/AttendanceInsightsPage';
 import { CaptureAttendancePage } from '../features/att/CaptureAttendancePage';
 import { ElectiveChangesPage } from '../features/stu/ElectiveChangesPage';
+import { ConductPage } from '../features/stu/ConductPage';
 import { PausesPage } from '../features/stu/PausesPage';
 import { AlumniPage } from '../features/stu/AlumniPage';
 import { addressesDescriptor, enrollmentsDescriptor, guardiansDescriptor, studentGuardiansDescriptor, studentsDescriptor } from '../features/stu/students';
@@ -372,6 +373,14 @@ function Gate() {
             element={
               <RequirePermission path="/transfers">
                 <TransferCertificatePage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="student-conduct"
+            element={
+              <RequirePermission path="/student-conduct">
+                <ConductPage />
               </RequirePermission>
             }
           />
