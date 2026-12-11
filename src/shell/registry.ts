@@ -35,7 +35,7 @@ export const registry = defineRegistry([
   { screenId: 'student_enrollments', title: 'Enrollments', permission: 'stu.students.view', module: 'stu', parity: 'Companion', web: { path: '/student-enrollments' }, mobile: { route: '/student-enrollments' } },
   { screenId: 'guardians', title: 'Guardians', permission: 'stu.students.view', module: 'stu', parity: 'Web-only', web: { path: '/guardians' } },
   { screenId: 'student_guardians', title: 'Student guardians', permission: 'stu.students.view', module: 'stu', parity: 'Companion', web: { path: '/student-guardians' }, mobile: { route: '/student-guardians' } },
-  { screenId: 'student_addresses', title: 'Student addresses', permission: 'stu.student_addresses.view', module: 'stu', parity: 'Web-only', web: { path: '/student-addresses' } },
+  { screenId: 'student_addresses', title: 'Student addresses', permission: 'stu.student_addresses.view', module: 'stu', parity: 'Companion', web: { path: '/student-addresses' }, mobile: { route: '/student-addresses' } },
   { screenId: 'student_identity', title: 'Student identity', permission: 'stu.student_identity.view', module: 'stu', parity: 'Companion', web: { path: '/student-identity' }, mobile: { route: '/student-identity' } },
   { screenId: 'promotions', title: 'Promotions', permission: 'stu.student_promotions.view', module: 'stu', parity: 'Web-only', web: { path: '/promotions' } },
   { screenId: 'transfers', title: 'Student transfers', permission: 'stu.student_transfers.view', module: 'stu', parity: 'Companion', web: { path: '/transfers' }, mobile: { route: '/transfers' } },
