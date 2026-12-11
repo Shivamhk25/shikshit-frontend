@@ -35,7 +35,7 @@ const nav = [
   { screenId: 'student_electives', label: 'Student electives', order: 49 },
   { screenId: 'attendance_insights', label: 'Attendance insights', order: 49 },
   { screenId: 'capture_attendance', label: 'Capture attendance', order: 49 },
-  { screenId: 'student_elective_changes', label: 'Elective change requests', order: 50 },
+  { screenId: 'elective_changes', label: 'Elective change requests', order: 50 },
   { screenId: 'scope_assignments', label: 'Class assignments', order: 60 },
   { screenId: 'users', label: 'Users', order: 61 },
   { screenId: 'roles', label: 'Roles', order: 62 },
