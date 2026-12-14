@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
  * search, side-sheet form, field errors, permission-aware controls, empty/error states).
  */
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'select' | 'checkbox';
+/** `decimal` is typed as text and checked before sending: at most `places` decimals (default 2), within `min`/`max`. */
+export type FieldKind = 'text' | 'textarea' | 'number' | 'decimal' | 'date' | 'datetime' | 'select' | 'checkbox';
 
 export interface FieldDef {
   key: string;
@@ -20,11 +21,26 @@ export interface FieldDef {
   max?: number;
   /** For `number`: the step (0.5 for half credits). */
   step?: number;
+  /** For `decimal`: how many decimal places are allowed (default 2). */
+  places?: number;
   /** For `select`: load the options from another resource's list endpoint instead of listing them here. */
-  remote?: { endpoint: string; value: string; label: string; /** Too many to load whole: the person searches instead (students, guardians). */ search?: boolean; /** A second field shown in brackets after the label, to tell two people with the same name apart. */ detail?: string; /** Searches shorter than this (but not empty) are not sent; the server refuses them. */ minChars?: number; /** The key on the edited row that holds the label of the current value, for lookups that have no single-record endpoint. */ currentLabel?: string };
+  remote?: { endpoint: string; value: string; label: string; /** Too many to load whole: the person searches instead (students, guardians). */ search?: boolean; /** A second field shown in brackets after the label, to tell two people with the same name apart. */ detail?: string; /** Searches shorter than this (but not empty) are not sent; the server refuses them. */ minChars?: number; /** The key on the edited row that holds the label of the current value, for lookups that have no single-record endpoint. */ currentLabel?: string } & RemoteExtras;
   /** The starting value of a new item. A function is called each time the form opens (for "now"). */
   defaultValue?: string | number | boolean | (() => string);
 }
+
+/**
+ * Extra ways to shape options loaded from another resource. `format` builds the label from the whole row ("Class 5 A").
+ * `sectionScoped` names a resource ("asg.assignments"): when every scope the person holds for it is a class section,
+ * only those class sections are offered (the option values must be class-section ids). The server checks it again.
+ */
+export interface RemoteExtras {
+  format?: (row: Record<string, unknown>) => string;
+  sectionScoped?: string;
+}
+
+/** The colour of a pill: green for live or done, amber for needs attention, blue for waiting, red for refused, grey for ended. */
+export type Tone = 'success' | 'warning' | 'info' | 'danger' | 'neutral';
 
 export interface ColumnDef<T> {
   key: string;
@@ -32,6 +48,8 @@ export interface ColumnDef<T> {
   /** Sort key sent to the API; omit when the column is not sortable. */
   sort?: string;
   render?: (row: T) => string;
+  /** Shows the cell as a pill of this tone (with `render` as its text), like the status column. */
+  tone?: (row: T) => Tone;
 }
 
 /**
@@ -59,14 +77,18 @@ export interface RowLink<T> {
   href: (row: T) => string;
 }
 
-/** A filter above the table. A select sends its value as a query parameter; a toggle sends "true" when ticked. */
+/**
+ * A filter above the table. A select sends its value as a query parameter; a toggle sends "true" when ticked; a date
+ * sends the day chosen (YYYY-MM-DD); a link filter is set only from the address bar by another screen and shows as a
+ * chip that clears it.
+ */
 export interface FilterDef {
   key: string;
   label: string;
-  kind: 'select' | 'toggle';
+  kind: 'select' | 'toggle' | 'date' | 'link';
   options?: { value: string; label: string }[];
-  /** Options loaded from another resource's list endpoint. */
-  remote?: { endpoint: string; value: string; label: string };
+  /** Options loaded from another resource's list endpoint; `detail` is shown in brackets after the label. */
+  remote?: { endpoint: string; value: string; label: string; detail?: string } & RemoteExtras;
 }
 
 export interface CrudDescriptor<T> {
@@ -97,6 +119,8 @@ export interface CrudDescriptor<T> {
    * field of the open form, for an extra that changes the record behind the form's back.
    */
   editExtra?: (row: T, form: { setValue: (key: string, value: string | number | boolean) => void }) => ReactNode;
+  /** Plain words for the server's problem codes on save or delete (409 day_closed), instead of its detail text. */
+  errorMessages?: Record<string, string>;
 }
 
 export type FormValues = Record<string, string | number | boolean>;
@@ -106,4 +130,34 @@ export function blankValues(fields: FieldDef[]): FormValues {
   const out: FormValues = {};
   for (const f of fields) out[f.key] = (typeof f.defaultValue === 'function' ? f.defaultValue() : f.defaultValue) ?? (f.kind === 'checkbox' ? false : '');
   return out;
+}
+
+/** Why a `decimal` field's value cannot be sent, or null when it can (empty is allowed unless the field is required). */
+export function decimalError(f: FieldDef, raw: string | number | boolean | undefined): string | null {
+  const v = String(raw ?? '').trim();
+  if (v === '') return f.required ? `Enter the ${f.label.toLowerCase()}.` : null;
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(v)) return 'Enter a number, for example 8.5.';
+  const places = f.places ?? 2;
+  if ((v.split('.')[1] ?? '').length > places) return places === 0 ? 'Enter a whole number.' : `Use at most ${places} decimal places.`;
+  const n = Number(v);
+  if (f.min !== undefined && n < f.min) return `Enter ${f.min} or more.`;
+  if (f.max !== undefined && n > f.max) return `Enter ${f.max} or less.`;
+  return null;
+}
+
+/** Field errors found before anything is sent (decimal fields only; the server checks everything again). */
+export function checkFields(fields: FieldDef[], values: FormValues): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of fields) {
+    if (f.kind !== 'decimal') continue;
+    const e = decimalError(f, values[f.key]);
+    if (e) out[f.key] = e;
+  }
+  return out;
+}
+
+/** A decimal form value as the number to send, or null when it was left empty. */
+export function decimalValue(v: string | number | boolean | undefined): number | null {
+  const s = String(v ?? '').trim();
+  return s === '' ? null : Number(s);
 }
