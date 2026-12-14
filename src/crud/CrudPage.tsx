@@ -169,14 +169,6 @@ function FilterControl({ filter, value, options, onChange }: { filter: FilterDef
       </button>
     );
   }
-  if (filter.kind === 'date') {
-    return (
-      <label className="flex items-center gap-2 text-sm text-fg-muted">
-        {filter.label}
-        <input type="date" className={FILTER_CONTROL} value={value} onChange={(e) => onChange(e.target.value)} />
-      </label>
-    );
-  }
   return (
     <select aria-label={filter.label} className={FILTER_CONTROL} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{`All ${filter.label.toLowerCase()}`}</option>
