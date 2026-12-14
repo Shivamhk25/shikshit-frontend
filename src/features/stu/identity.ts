@@ -126,6 +126,16 @@ export function createIdentityApi(session: Session) {
     if (!res.ok) throw await failure(res);
     return (await res.json()) as T;
   };
+  const getBlob = async (path: string): Promise<Blob> => {
+    let res: Response;
+    try {
+      res = await session.fetch(`${API_BASE}${path}`);
+    } catch {
+      throw new IdentityError(0, 'Cannot reach the server. Check your connection.');
+    }
+    if (!res.ok) throw await failure(res);
+    return res.blob();
+  };
   return {
     search: async (term: string) => (await get<{ items: IdentityMatch[] }>(searchPath(term))).items,
     card: (studentId: string) => get<IdentityCard>(`/student-identity/${encodeURIComponent(studentId)}`),
@@ -138,6 +148,8 @@ export function createIdentityApi(session: Session) {
         return null;
       }
     },
+    /** Download the identity card as a PDF (registration code as filename). */
+    cardPdf: (studentId: string) => getBlob(`/student-identity/${encodeURIComponent(studentId)}/card.pdf`),
   };
 }
 export type IdentityApi = ReturnType<typeof createIdentityApi>;
