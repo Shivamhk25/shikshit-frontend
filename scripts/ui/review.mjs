@@ -377,6 +377,7 @@ function myAssignments(status) {
   return myHomework.filter((a) => (status === 'due' ? !a.submission : status === 'submitted' ? a.submission : true)).map(({ instructions: _, ...a }) => a);
 }
 let handoverDenied = false;
+let approvalsForbidden = false;
 const approval = (id, o) => ({ id, typeKey: 'fee.concession', typeTitle: 'Fee concession', subjectId: 's1', summary: '', amount: null, requesterId: 'u9', requesterName: 'Ravi Nair', status: 'pending', currentStep: 2, stepCount: 3, stepName: 'Principal', createdAt: ago(60 * 50), decidedAt: null, ...o });
 const approvalInbox = [
   approval('ap1', { summary: 'Sibling concession for Kabir Kumar, Class 5 A, term 2', amount: 12500 }),
@@ -549,7 +550,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/today') return json(200, myToday());
     if (path === '/me/leave-requests') return json(200, { items: studentMode ? [] : myLeave() });
     if (path === '/me/access')
-      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'stf'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'stf'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: ['fee.concession', 'student.transfer'] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
     if (rolloverMode !== 'off' && path === '/year-rollover/checklist') return json(200, rollChecklist());
     if (rolloverMode !== 'off' && path === '/year-rollover/history') return json(200, { items: rolloverMode === 'empty' ? [] : rollHistory, page: { number: 1, size: 25, total: rolloverMode === 'empty' ? 0 : rollHistory.length } });
@@ -566,6 +567,7 @@ async function mockApi(page, signedIn, mfa) {
       return json(200, { items, page: { number: 1, size: 20, total: items.length }, unreadCount: items.filter((n) => !n.readAt).length });
     }
     if (path.startsWith('/me/notifications/')) return route.fulfill({ status: 204 });
+    if (path === '/approvals' && approvalsForbidden) return json(403, { code: 'permission_denied', detail: 'No access.' });
     if (path === '/approvals') return json(200, { items: approvalsEmpty ? [] : approvalInbox, page: { number: 1, size: 20, total: approvalsEmpty ? 0 : approvalInbox.length } });
     if (path === '/approvals/mine') return json(200, { items: approvalsEmpty ? [] : approvalMine, page: { number: 1, size: 20, total: approvalsEmpty ? 0 : approvalMine.length } });
     if (path === '/approvals/delegations' && route.request().method() === 'POST') return handoverDenied ? json(403, { code: 'forbidden', detail: 'Not allowed.' }) : json(201, handoversGiven[0]);
@@ -890,6 +892,10 @@ const screens = [
   { name: 'handover-too-long', path: '/approvals?tab=handovers', signedIn: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /Hand over my approvals/ }).click(); await p.getByLabel(/^Ends/).fill(new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 16)); await p.getByRole('button', { name: 'Hand over', exact: true }).click(); await p.waitForSelector('text=Choose the colleague'); } },
   { name: 'handover-no-rights', path: '/approvals?tab=handovers', signedIn: true, denied: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /Hand over my approvals/ }).click(); await p.getByLabel(/^Colleague \*$/).fill('Ravi'); await p.waitForSelector('option:has-text("Ravi Nair")', { state: 'attached' }); await p.getByLabel('Colleague results').selectOption({ index: 1 }); await p.getByLabel(/^Ends/).fill(new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 16)); await p.getByRole('button', { name: 'Hand over', exact: true }).click(); await p.waitForSelector('text=only when you can decide some yourself'); } },
   { name: 'handover-end-confirm', path: '/approvals?tab=handovers', signedIn: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /End handover to Kavita Rao now/ }).click(); await p.waitForSelector('role=alertdialog'); } },
+  { name: 'approvals-bulk-selected', path: '/approvals', signedIn: true, ready: 'text=Late fee waiver', then: async (p) => { await p.getByRole('checkbox', { name: /Kabir Kumar/ }).check(); await p.getByRole('checkbox', { name: /Ishaan Verma/ }).check(); await p.waitForSelector('text=2 selected'); } },
+  { name: 'approvals-bulk-confirm', path: '/approvals', signedIn: true, ready: 'text=Late fee waiver', then: async (p) => { await p.getByRole('checkbox', { name: /Kabir Kumar/ }).check(); await p.getByRole('button', { name: 'Approve 1' }).click(); await p.waitForSelector('role=alertdialog'); } },
+  { name: 'approvals-type-filter', path: '/approvals', signedIn: true, ready: 'text=Late fee waiver', then: async (p) => { await p.getByRole('button', { name: /^Transfer certificate 1$/ }).click(); await p.waitForSelector('text=Ishaan Verma'); } },
+  { name: 'approvals-not-permitted', path: '/approvals', signedIn: true, forbidden: true, ready: 'text=You do not have access to approvals' },
   { name: 'notifications-page', path: '/notifications', signedIn: true, ready: 'text=Student import finished' },
   { name: 'notifications-unread', path: '/notifications', signedIn: true, ready: 'text=Student import finished', then: async (p) => { await p.getByRole('button', { name: 'Unread', exact: true }).click(); await p.waitForSelector('text=Your password was reset'); } },
   { name: 'notifications-empty', path: '/notifications', signedIn: true, notif: 'empty', ready: 'text=You are all caught up' },
@@ -996,6 +1002,7 @@ for (const s of screens) {
     asgMode = s.asg ?? 'off';
     towerMode = s.tower ?? 'ready';
     handoverDenied = Boolean(s.denied);
+    approvalsForbidden = Boolean(s.forbidden);
     await mockApi(page, s.signedIn, s.mfa);
     await page.goto(BASE + s.path);
     await page.waitForSelector(s.ready);
