@@ -61,9 +61,10 @@ function remoteLabel(r: { label: string } & RemoteExtras, row: Record<string, un
 }
 
 /** Options from a list, less the class sections the person may not use (see `RemoteExtras.sectionScoped`). */
-function remoteOptions(r: { value: string; label: string } & RemoteExtras, items: Record<string, unknown>[], limitFor: (resource: string) => Set<string> | null) {
+function remoteOptions(r: { value: string; label: string; detail?: string } & RemoteExtras, items: Record<string, unknown>[], limitFor: (resource: string) => Set<string> | null) {
   const limit = r.sectionScoped ? limitFor(r.sectionScoped) : null;
-  return items.filter((row) => !limit || limit.has(String(row[r.value]))).map((row) => ({ value: String(row[r.value]), label: remoteLabel(r, row) }));
+  const detail = (row: Record<string, unknown>) => (r.detail && row[r.detail] ? ` (${String(row[r.detail])})` : '');
+  return items.filter((row) => !limit || limit.has(String(row[r.value]))).map((row) => ({ value: String(row[r.value]), label: `${remoteLabel(r, row)}${detail(row)}` }));
 }
 
 function searchRemote(client: OptionsClient, f: FieldDef, q: string): Promise<PickerOption[]> {
