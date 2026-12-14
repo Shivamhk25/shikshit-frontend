@@ -20,6 +20,7 @@ export const registry = defineRegistry([
   { screenId: 'school_divisions', title: 'School divisions', permission: 'aca.school_divisions.view', module: 'aca', parity: 'Companion', web: { path: '/school-divisions' }, mobile: { route: '/school-divisions' } },
   { screenId: 'campuses', title: 'Campuses', permission: 'aca.campuses.view', module: 'aca', parity: 'Companion', web: { path: '/campuses' }, mobile: { route: '/campuses' } },
   { screenId: 'holidays', title: 'Holidays', permission: 'aca.holiday_calendars.view', module: 'aca', parity: 'Companion', web: { path: '/holidays' }, mobile: { route: '/holidays' } },
+  { screenId: 'academic_year_calendar', title: 'Year calendar', permission: 'aca.academic_year_calendar.view', module: 'aca', parity: 'Both', web: { path: '/academic-year-calendar' }, mobile: { route: '/academic-year-calendar' } },
   { screenId: 'calendar_events', title: 'Academic calendar', permission: 'aca.academic_calendars.view', module: 'aca', parity: 'Companion', web: { path: '/calendar-events' }, mobile: { route: '/calendar-events' } },
   { screenId: 'elective_groups', title: 'Elective groups', permission: 'aca.elective_groups.view', module: 'aca', parity: 'Companion', web: { path: '/elective-groups' }, mobile: { route: '/elective-groups' } },
   { screenId: 'class_section_mappings', title: 'Class sections', permission: 'aca.class_section_mappings.view', module: 'aca', parity: 'Companion', web: { path: '/class-section-mappings' }, mobile: { route: '/class-section-mappings' } },
