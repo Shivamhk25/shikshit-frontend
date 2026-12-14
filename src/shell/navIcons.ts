@@ -1,5 +1,5 @@
 import {
-  ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, ShieldAlert, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarPlus, CalendarRange, ClipboardList,
+  ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, ShieldAlert, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, Rocket, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
   UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, NotebookPen, Inbox, ChartColumn, type LucideIcon,
@@ -22,6 +22,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   campuses: MapPin,
   holidays: Sun,
   calendar_events: CalendarDays,
+  academic_year_calendar: CalendarCheck,
   elective_groups: GitBranch,
   class_section_mappings: Grid3x3,
   subject_class_mappings: ListChecks,
@@ -97,6 +98,7 @@ export const NAV_BLURBS: Record<string, string> = {
   rooms: 'Classrooms, labs and halls, with their capacity.',
   academic_years: 'The years your school runs, and which one is current.',
   academic_terms: 'The terms inside each academic year.',
+  academic_year_calendar: 'Terms, holidays, events and exams of a year, month by month.',
   year_rollover: 'Set up the next academic year from the one that is ending.',
   classes: 'The classes your school teaches, in order.',
   sections: 'The sections a class is divided into.',

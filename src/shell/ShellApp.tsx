@@ -20,6 +20,7 @@ import { InsightsPage } from '../features/adm/InsightsPage';
 import { enquiriesDescriptor } from '../features/adm/enquiries';
 import { AdmissionsPage } from '../features/adm/AdmissionsPage';
 import { PromotionsPage } from '../features/stu/PromotionsPage';
+import { YearCalendarPage } from '../features/aca/YearCalendarPage';
 import { YearRolloverPage } from '../features/ten/YearRolloverPage';
 import { enquiriesWithRegister, registrationsDescriptor } from '../features/adm/registrations';
 import { TransferCertificatePage } from '../features/stu/TransferCertificatePage';
@@ -220,6 +221,14 @@ function Gate() {
             element={
               <RequirePermission path="/holidays">
                 <ResourcePage descriptor={holidaysDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="academic-year-calendar"
+            element={
+              <RequirePermission path="/academic-year-calendar">
+                <YearCalendarPage />
               </RequirePermission>
             }
           />

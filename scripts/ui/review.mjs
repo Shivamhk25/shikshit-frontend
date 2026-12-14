@@ -67,6 +67,7 @@ const nav = [
   { screenId: 'assignment_submissions', label: 'Assignment submissions', order: 53 },
   { screenId: 'assignment_insights', label: 'Assignment insights', order: 53 },
   { screenId: 'daily_diary', label: 'Daily diary', order: 34 },
+  { screenId: 'academic_year_calendar', label: 'Year calendar', order: 30 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
@@ -77,6 +78,7 @@ permissions.push('fee.fee_schedules.view', 'fee.fee_schedules.create', 'fee.fee_
 permissions.push('att.attendance_insights.view');
 permissions.push('att.capture_attendance.view', 'att.capture_attendance.create', 'att.capture_attendance.edit');
 permissions.push('stf.my_workspace.view', 'stf.my_profile.view', 'stf.my_profile.edit', 'stf.my_profile.create', 'stf.my_profile.delete');
+permissions.push('aca.academic_year_calendar.view');
 permissions.push('ten.year_rollover.view', 'ten.year_rollover.create', 'ten.year_rollover.edit');
 permissions.push('fee.fee_category.view', 'fee.fee_category.create', 'fee.fee_category.edit', 'fee.fee_category.delete');
 permissions.push('fee.fee_types.view', 'fee.fee_types.create', 'fee.fee_types.edit', 'fee.fee_types.delete');
@@ -351,7 +353,6 @@ function myCalendar(month) {
   };
 }
 // SLF-04: one week of Kabir's class diary (Tuesday and Thursday written); SLF-05: his homework in every state.
-const isoDay = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 function myDiary(weekOf) {
   const d = new Date(`${weekOf ?? isoDay(0)}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -471,6 +472,29 @@ function asgRoute(path, json) {
   return null;
 }
 
+// Academic year calendar (ACA-02)
+let calendarMode = 'off';
+const calEntry = (kind, id, title, subtype, start, end) => ({ kind, id, title, subtype, startDate: start, endDate: end });
+const calAll = (m) => [
+  calEntry('term', 't1', 'Term 2', null, `${m}-01`, `${m}-28`),
+  calEntry('holiday', 'h1', 'Diwali break', 'public', `${m}-08`, `${m}-12`),
+  calEntry('event', 'e1', 'Annual day', 'event', `${m}-20`, `${m}-20`),
+  calEntry('exam', 'x1', 'Mid-term exams', 'exam', `${m}-23`, `${m}-27`),
+  calEntry('holiday', 'h2', 'Children\'s Day', 'regional', `${m}-14`, `${m}-14`),
+];
+function calendarRoute(path, url, json) {
+  if (path === '/academic-years') return json(200, { items: [{ id: 'y1', name: '2026-27', startDate: '2026-04-01', endDate: '2027-03-31', isCurrent: true }], page: { number: 1, size: 200, total: 1 } });
+  if (path !== '/academic-year-calendar/overview') return null;
+  if (calendarMode === 'denied') return json(403, { code: 'forbidden' });
+  if (calendarMode === 'error') return json(500, { code: 'internal' });
+  const kind = url.searchParams.get('kind');
+  const month = url.searchParams.get('month') ?? '2026-11';
+  const inMonth = calendarMode === 'empty' ? [] : calAll(month);
+  const counts = { terms: inMonth.filter((e) => e.kind === 'term').length, holidays: inMonth.filter((e) => e.kind === 'holiday').length, events: inMonth.filter((e) => e.kind === 'event').length, exams: inMonth.filter((e) => e.kind === 'exam').length };
+  const items = inMonth.filter((e) => !kind || e.kind === kind).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  return json(200, { yearId: 'y1', yearName: '2026-27', startDate: '2026-04-01', endDate: '2027-03-31', from: `${month}-01`, to: `${month}-28`, counts, items, page: { number: 1, size: 200, total: items.length } });
+}
+
 // Year rollover (TEN-01)
 let rolloverMode = 'off';
 const rollYear = (id, code, name, start, end, cur) => ({ id, code, name, startDate: start, endDate: end, isCurrent: cur, status: 'active' });
@@ -541,6 +565,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/profile') return json(200, staffProfile);
     if (path === '/me/documents') return json(200, { items: staffDocs });
     if (path === '/me/attendance-calendar') return json(200, myCalendar(new URL(route.request().url()).searchParams.get('month')));
+    if (calendarMode !== 'off') { const r = calendarRoute(path, new URL(route.request().url()), json); if (r) return r; }
     if (path === '/me/fee-dues') return json(200, { currency: 'INR', items: myDues() });
     if (path === '/me/fee-payments') return json(200, { items: myPayments });
     if (path === '/me/fee-declarations') return json(200, { items: myDeclarations });
@@ -969,11 +994,21 @@ const screens = [
   { name: 'my-profile', path: '/my-profile', signedIn: true, full: true, ready: 'text=B.Ed. degree certificate' },
   { name: 'daily-diary-entries', path: '/daily-diary-entries', signedIn: true, ready: 'text=Class 5 A' },
   { name: 'daily-diary-entries-add', path: '/daily-diary-entries', signedIn: true, ready: 'text=Class 5 A', then: (p) => p.getByRole('button', { name: 'Add diary entry' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'year-calendar', full: true, path: '/academic-year-calendar', signedIn: true, calendar: 'ready', sizes: ['desktop', 'phone', 'tablet', 'narrow', 'wide'], ready: 'role=grid' },
+  { name: 'year-calendar-day', path: '/academic-year-calendar', signedIn: true, calendar: 'ready', ready: 'role=grid', then: (p) => p.getByRole('button', { name: /^10, .*Holiday: Diwali break/ }).click().then(() => p.waitForSelector('li:has-text("Diwali break")')) },
+  { name: 'year-calendar-list', path: '/academic-year-calendar', signedIn: true, calendar: 'ready', ready: 'role=grid', then: async (p) => { await p.getByRole('button', { name: 'List' }).click(); await p.getByRole('button', { name: /^Exams/ }).click(); await p.waitForSelector('text=Mid-term exams'); } },
+  { name: 'year-calendar-empty', path: '/academic-year-calendar', signedIn: true, calendar: 'empty', ready: 'text=Nothing is planned in' },
+  { name: 'year-calendar-error', path: '/academic-year-calendar', signedIn: true, calendar: 'error', ready: 'text=The calendar could not be loaded' },
+  { name: 'year-calendar-denied', path: '/academic-year-calendar', signedIn: true, calendar: 'denied', ready: 'text=You do not have access to the academic year calendar' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
   { name: 'desktop', width: 1440, height: 900 },
   { name: 'phone', width: 390, height: 844 },
+  // Only for scenarios that name them in `sizes`: the 360, 768 and 1280 px checks of a screen.
+  { name: 'narrow', width: 360, height: 800, only: true },
+  { name: 'tablet', width: 768, height: 1024, only: true },
+  { name: 'wide', width: 1280, height: 800, only: true },
 ];
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
@@ -983,7 +1018,7 @@ const only = process.env.UI_ONLY ? new RegExp(process.env.UI_ONLY) : null;
 for (const s of screens) {
   if (only && !only.test(s.name)) continue;
   for (const size of sizes) {
-    if (s.sizes && !s.sizes.includes(size.name)) continue;
+    if (s.sizes ? !s.sizes.includes(size.name) : size.only) continue;
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     approvalsEmpty = Boolean(s.empty);
@@ -993,6 +1028,7 @@ for (const s of screens) {
     insightsMode = s.insights ?? 'ready';
     promoMode = s.promo ?? 'off';
     rolloverMode = s.rollover ?? 'off';
+    calendarMode = s.calendar ?? 'off';
     transfersMode = s.transfers ?? 'ready';
     identityMode = s.identity ?? 'ready';
     electivesMode = s.electives ?? 'ready';
