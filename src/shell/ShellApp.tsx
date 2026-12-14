@@ -57,6 +57,7 @@ import { submissionsDescriptor } from '../features/asg/submissions';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
+import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
 import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
 import { MyFeesPage } from '../features/slf/MyFeesPage';
@@ -447,6 +448,8 @@ function Gate() {
             }
           />
           <Route path="approvals" element={<ApprovalsPage />} />
+          {/* The signed-in user's own notifications: no permission, not in the server menu (opened from the bell). */}
+          <Route path="notifications" element={<NotificationsPage />} />
           {/* Parent screens: not in the server menu; each page shows "not available" to an account with no linked child. */}
           <Route path="my-child" element={<MyChildProfilePage />} />
           <Route path="my-child/attendance" element={<MyChildAttendancePage />} />
