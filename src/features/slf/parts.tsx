@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { RefreshCw, ShieldOff, ToggleLeft, type LucideIcon } from 'lucide-react';
-import { Button, Card } from '../../design-system';
+import { Button, Card, cx } from '../../design-system';
 import { useAudience, useMyChildren } from './ChildProvider';
 import { MyChildError, type MyChild } from './myChild';
 
@@ -87,4 +87,19 @@ export function WithChild({ children }: { children: (child: MyChild) => ReactNod
       </section>
     );
   return <>{children(s.selected)}</>;
+}
+
+export type PillTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+
+const PILL_TONE: Record<PillTone, string> = {
+  success: 'border-success-line bg-success-bg text-success',
+  warning: 'border-warning-line bg-warning-bg text-warning',
+  danger: 'border-danger-line bg-danger-bg text-danger',
+  info: 'border-info-line bg-info-bg text-info',
+  neutral: 'border-line bg-subtle text-fg-muted',
+};
+
+/** A status as a pill: a word and a tone, never colour alone. */
+export function Pill({ tone, children }: { tone: PillTone; children: string }) {
+  return <span className={cx('inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-sm font-medium', PILL_TONE[tone])}>{children}</span>;
 }
