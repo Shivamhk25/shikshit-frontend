@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, FilePlus, Inbox, Pencil, Plus, Search, Trash2, UserCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FilePlus, Inbox, Pencil, Plus, Search, Trash2, UserCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Card, ConfirmDialog, Input, PageHeader, Sheet } from '../design-system';
 import { useAccessState } from '../shell/AccessProvider';
 import { ApiError, type CrudClient } from './client';
 import { SearchPicker, type PickerOption } from './SearchPicker';
-import { blankValues, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type RowAction } from './descriptor';
+import { blankValues, checkFields, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type RemoteExtras, type RowAction, type Tone } from './descriptor';
+import { sectionLimit } from './scope';
 
 const PAGE_SIZE = 25;
 
@@ -27,11 +28,19 @@ const STATUS_TONE: Record<string, string> = {
   rejected: 'border-danger-line bg-danger-bg text-danger',
 };
 
+const TONE: Record<Tone, string> = {
+  success: 'border-success-line bg-success-bg text-success',
+  warning: 'border-warning-line bg-warning-bg text-warning',
+  info: 'border-info-line bg-info-bg text-info',
+  danger: 'border-danger-line bg-danger-bg text-danger',
+  neutral: 'border-line bg-subtle text-fg-muted',
+};
+
 /** A status column reads as a small pill: green for live, amber for on hold, grey for everything that has ended. */
-function StatusBadge({ value, label }: { value: string; label?: string }) {
+function StatusBadge({ value, label, tone }: { value: string; label?: string; tone?: Tone }) {
   const text = label ?? (value ? value[0].toUpperCase() + value.slice(1) : '—');
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_TONE[value] ?? 'border-line bg-subtle text-fg-muted'}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${tone ? TONE[tone] : (STATUS_TONE[value] ?? TONE.neutral)}`}>
       <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
       {text}
     </span>
@@ -43,8 +52,20 @@ type OptionsClient = (endpoint: string) => CrudClient<Record<string, unknown> & 
 const toOption = (f: FieldDef, row: Record<string, unknown>): PickerOption => {
   const r = f.remote!;
   const detail = r.detail && row[r.detail] ? ` (${String(row[r.detail])})` : '';
-  return { value: String(row[r.value]), label: `${String(row[r.label])}${detail}` };
+  return { value: String(row[r.value]), label: `${remoteLabel(r, row)}${detail}` };
 };
+
+/** The label of an option loaded from another resource. */
+function remoteLabel(r: { label: string } & RemoteExtras, row: Record<string, unknown>): string {
+  return r.format ? r.format(row) : String(row[r.label]);
+}
+
+/** Options from a list, less the class sections the person may not use (see `RemoteExtras.sectionScoped`). */
+function remoteOptions(r: { value: string; label: string; detail?: string } & RemoteExtras, items: Record<string, unknown>[], limitFor: (resource: string) => Set<string> | null) {
+  const limit = r.sectionScoped ? limitFor(r.sectionScoped) : null;
+  const detail = (row: Record<string, unknown>) => (r.detail && row[r.detail] ? ` (${String(row[r.detail])})` : '');
+  return items.filter((row) => !limit || limit.has(String(row[r.value]))).map((row) => ({ value: String(row[r.value]), label: `${remoteLabel(r, row)}${detail(row)}` }));
+}
 
 function searchRemote(client: OptionsClient, f: FieldDef, q: string): Promise<PickerOption[]> {
   if (q && q.length < (f.remote!.minChars ?? 0)) return Promise.resolve([]);
@@ -72,19 +93,21 @@ export function FieldControl({ field, value, error, onChange, options }: { field
       </label>
     );
   }
-  if (field.kind === 'text' || field.kind === 'number' || field.kind === 'date' || field.kind === 'datetime') {
+  if (field.kind === 'text' || field.kind === 'number' || field.kind === 'decimal' || field.kind === 'date' || field.kind === 'datetime') {
     return (
       <Input
         label={field.required ? `${field.label} *` : field.label}
         type={field.kind === 'number' ? 'number' : field.kind === 'date' ? 'date' : field.kind === 'datetime' ? 'datetime-local' : 'text'}
+        inputMode={field.kind === 'decimal' ? 'decimal' : undefined}
+        autoComplete={field.kind === 'decimal' ? 'off' : undefined}
         step={field.step}
         value={String(value)}
         onChange={(e) => onChange(e.target.value)}
         error={error}
         hint={field.hint}
         maxLength={field.maxLength}
-        min={field.min}
-        max={field.max}
+        min={field.kind === 'decimal' ? undefined : field.min}
+        max={field.kind === 'decimal' ? undefined : field.max}
       />
     );
   }
@@ -124,8 +147,9 @@ export function FieldControl({ field, value, error, onChange, options }: { field
 
 const FILTER_CONTROL = 'h-10 rounded-md border border-line bg-surface px-3 text-sm text-fg shadow-soft hover:border-line-strong focus-visible:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle';
 
-/** One filter above the table: a labelled select, or a tick box that narrows the list when ticked. */
+/** One filter above the table: a labelled select or date, or a tick box that narrows the list when ticked. */
 function FilterControl({ filter, value, options, onChange }: { filter: FilterDef; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  if (filter.kind === 'date') return <input type="date" aria-label={filter.label} className={FILTER_CONTROL} value={value} onChange={(e) => onChange(e.target.value)} />;
   if (filter.kind === 'toggle') {
     return (
       <label className="flex h-10 items-center gap-2 text-sm text-fg">
@@ -134,9 +158,22 @@ function FilterControl({ filter, value, options, onChange }: { filter: FilterDef
       </label>
     );
   }
+  if (filter.kind === 'link') {
+    // Set only by a link from another screen (no list of names to pick from); shown while it narrows the list.
+    if (!value) return null;
+    return (
+      <button type="button" onClick={() => onChange('')} className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-subtle px-3 text-sm text-fg hover:border-line-strong focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle">
+        {`${filter.label}: chosen on the previous screen`}
+        <span className="sr-only">, select to clear</span>
+        <X aria-hidden="true" className="size-4" />
+      </button>
+    );
+  }
   return (
     <select aria-label={filter.label} className={FILTER_CONTROL} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{`All ${filter.label.toLowerCase()}`}</option>
+      {/* A link from another screen may choose a value whose name is not loaded (yet); say so instead of showing "All". */}
+      {value && !options.some((o) => o.value === value) ? <option value={value}>Chosen on the previous screen</option> : null}
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
@@ -170,6 +207,7 @@ export function CrudPage<T extends { id: string }>({
   const access = useAccessState();
   const [urlParams] = useSearchParams();
   const can = (code: string) => access.phase === 'ready' && access.access.can(code);
+  const limitFor = useCallback((resource: string) => (access.phase === 'ready' ? sectionLimit(access.access, resource) : null), [access]);
   const canCreate = can(d.permissions.create);
   const canEdit = can(d.permissions.edit);
   const canDelete = can(d.permissions.delete);
@@ -208,10 +246,10 @@ export function CrudPage<T extends { id: string }>({
       if (!src || src.search || remote[f.key]) return;
       optionsClient(src.endpoint)
         .list({ page: 1, pageSize: 200, sort: undefined })
-        .then((r) => setRemote((prev) => ({ ...prev, [f.key]: r.items.map((row) => ({ value: String(row[src.value]), label: String(row[src.label]) })) })))
+        .then((r) => setRemote((prev) => ({ ...prev, [f.key]: remoteOptions(src, r.items, limitFor) })))
         .catch(() => setRemote((prev) => ({ ...prev, [f.key]: [] })));
     });
-  }, [editing, optionsClient, d.fields, remote]);
+  }, [editing, optionsClient, d.fields, remote, limitFor]);
 
   // Filters whose options come from another resource (the class filter) load once, when the page opens.
   useEffect(() => {
@@ -221,10 +259,10 @@ export function CrudPage<T extends { id: string }>({
       if (!src) return;
       optionsClient(src.endpoint)
         .list({ page: 1, pageSize: 200, sort: undefined })
-        .then((r) => setFilterOptions((prev) => ({ ...prev, [f.key]: r.items.map((row) => ({ value: String(row[src.value]), label: String(row[src.label]) })) })))
+        .then((r) => setFilterOptions((prev) => ({ ...prev, [f.key]: remoteOptions(src, r.items, limitFor) })))
         .catch(() => setFilterOptions((prev) => ({ ...prev, [f.key]: [] })));
     });
-  }, [optionsClient, d.filters]);
+  }, [optionsClient, d.filters, limitFor]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -271,9 +309,12 @@ export function CrudPage<T extends { id: string }>({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing) return;
-    setSaving(true);
-    setFieldErrors({});
     setFormError('');
+    // decimals are checked here, so a mistyped score is pointed out before anything is sent
+    const early = checkFields(d.fields, values);
+    setFieldErrors(early);
+    if (Object.keys(early).length > 0) return;
+    setSaving(true);
     try {
       const input = d.toInput(values);
       if (editing.mode === 'create') await client.create(input);
@@ -284,7 +325,9 @@ export function CrudPage<T extends { id: string }>({
       setEditing(null);
       await load();
     } catch (err) {
-      if (err instanceof ApiError && Object.keys(err.fields).length > 0) setFieldErrors(err.fields);
+      const known = err instanceof ApiError ? d.errorMessages?.[err.code] : undefined;
+      if (known) setFormError(known);
+      else if (err instanceof ApiError && Object.keys(err.fields).length > 0) setFieldErrors(err.fields);
       else setFormError(err instanceof ApiError ? err.message : 'Something went wrong.');
     } finally {
       setSaving(false);
@@ -302,7 +345,7 @@ export function CrudPage<T extends { id: string }>({
       if (rows.length === 1 && page > 1) setPage(page - 1);
       else await load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'Something went wrong.');
+      setFormError(err instanceof ApiError ? (d.errorMessages?.[err.code] ?? err.message) : 'Something went wrong.');
     } finally {
       setSaving(false);
     }
@@ -434,7 +477,9 @@ export function CrudPage<T extends { id: string }>({
                 <tr key={row.id} className="border-b border-line-subtle transition-colors last:border-0 hover:bg-canvas">
                   {cols.map((c, i) => (
                     <td key={c.key} className={i === 0 ? 'whitespace-nowrap px-5 py-3.5 font-medium text-fg' : 'px-5 py-3.5 text-fg-muted'}>
-                      {c.key === 'status' ? (
+                      {c.tone ? (
+                        <StatusBadge value={String((row as Record<string, unknown>)[c.key] ?? '')} label={c.render ? c.render(row) : undefined} tone={c.tone(row)} />
+                      ) : c.key === 'status' ? (
                         <StatusBadge value={String((row as Record<string, unknown>).status ?? '')} label={c.render ? c.render(row) : undefined} />
                       ) : c.render ? (
                         c.render(row)
