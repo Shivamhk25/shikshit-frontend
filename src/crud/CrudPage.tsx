@@ -61,9 +61,10 @@ function remoteLabel(r: { label: string } & RemoteExtras, row: Record<string, un
 }
 
 /** Options from a list, less the class sections the person may not use (see `RemoteExtras.sectionScoped`). */
-function remoteOptions(r: { value: string; label: string } & RemoteExtras, items: Record<string, unknown>[], limitFor: (resource: string) => Set<string> | null) {
+function remoteOptions(r: { value: string; label: string; detail?: string } & RemoteExtras, items: Record<string, unknown>[], limitFor: (resource: string) => Set<string> | null) {
   const limit = r.sectionScoped ? limitFor(r.sectionScoped) : null;
-  return items.filter((row) => !limit || limit.has(String(row[r.value]))).map((row) => ({ value: String(row[r.value]), label: remoteLabel(r, row) }));
+  const detail = (row: Record<string, unknown>) => (r.detail && row[r.detail] ? ` (${String(row[r.detail])})` : '');
+  return items.filter((row) => !limit || limit.has(String(row[r.value]))).map((row) => ({ value: String(row[r.value]), label: `${remoteLabel(r, row)}${detail(row)}` }));
 }
 
 function searchRemote(client: OptionsClient, f: FieldDef, q: string): Promise<PickerOption[]> {
@@ -146,8 +147,9 @@ export function FieldControl({ field, value, error, onChange, options }: { field
 
 const FILTER_CONTROL = 'h-10 rounded-md border border-line bg-surface px-3 text-sm text-fg shadow-soft hover:border-line-strong focus-visible:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle';
 
-/** One filter above the table: a labelled select, or a tick box that narrows the list when ticked. */
+/** One filter above the table: a labelled select or date, or a tick box that narrows the list when ticked. */
 function FilterControl({ filter, value, options, onChange }: { filter: FilterDef; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  if (filter.kind === 'date') return <input type="date" aria-label={filter.label} className={FILTER_CONTROL} value={value} onChange={(e) => onChange(e.target.value)} />;
   if (filter.kind === 'toggle') {
     return (
       <label className="flex h-10 items-center gap-2 text-sm text-fg">
@@ -331,7 +333,9 @@ export function CrudPage<T extends { id: string }>({
       setEditing(null);
       await load();
     } catch (err) {
-      if (err instanceof ApiError && Object.keys(err.fields).length > 0) setFieldErrors(err.fields);
+      const known = err instanceof ApiError ? d.errorMessages?.[err.code] : undefined;
+      if (known) setFormError(known);
+      else if (err instanceof ApiError && Object.keys(err.fields).length > 0) setFieldErrors(err.fields);
       else setFormError(err instanceof ApiError ? err.message : 'Something went wrong.');
     } finally {
       setSaving(false);
@@ -349,7 +353,7 @@ export function CrudPage<T extends { id: string }>({
       if (rows.length === 1 && page > 1) setPage(page - 1);
       else await load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'Something went wrong.');
+      setFormError(err instanceof ApiError ? (d.errorMessages?.[err.code] ?? err.message) : 'Something went wrong.');
     } finally {
       setSaving(false);
     }

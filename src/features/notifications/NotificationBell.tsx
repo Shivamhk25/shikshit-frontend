@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as D from '@radix-ui/react-dialog';
 import { Bell, BellOff, CheckCheck, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button, cx } from '../../design-system';
-import { badgeText, relativeTime, safeLink, unreadSentence } from './logic';
+import { OPEN_NOTIFICATIONS_EVENT, badgeText, relativeTime, safeLink, unreadSentence } from './logic';
 import type { NotificationsApi } from './notificationsApi';
 import { useNotifications } from './useNotifications';
 
@@ -20,7 +20,19 @@ export function NotificationBell({ api, enabled = true }: { api: NotificationsAp
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState(false);
-  if (!enabled || n.blocked) return null;
+  const { refresh } = n;
+  const shown = enabled && !n.blocked;
+  useEffect(() => {
+    if (!shown) return;
+    const show = () => {
+      setPhone(onPhone());
+      setOpen(true);
+      void refresh();
+    };
+    window.addEventListener(OPEN_NOTIFICATIONS_EVENT, show);
+    return () => window.removeEventListener(OPEN_NOTIFICATIONS_EVENT, show);
+  }, [shown, refresh]);
+  if (!shown) return null;
 
   const badge = badgeText(n.unreadCount);
   const choose = (id: string, link: string | null) => {

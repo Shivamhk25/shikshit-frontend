@@ -87,8 +87,8 @@ export interface FilterDef {
   label: string;
   kind: 'select' | 'toggle' | 'date' | 'link';
   options?: { value: string; label: string }[];
-  /** Options loaded from another resource's list endpoint. */
-  remote?: { endpoint: string; value: string; label: string } & RemoteExtras;
+  /** Options loaded from another resource's list endpoint; `detail` is shown in brackets after the label. */
+  remote?: { endpoint: string; value: string; label: string; detail?: string } & RemoteExtras;
 }
 
 export interface CrudDescriptor<T> {
@@ -119,6 +119,8 @@ export interface CrudDescriptor<T> {
    * field of the open form, for an extra that changes the record behind the form's back.
    */
   editExtra?: (row: T, form: { setValue: (key: string, value: string | number | boolean) => void }) => ReactNode;
+  /** Plain words for the server's problem codes on save or delete (409 day_closed), instead of its detail text. */
+  errorMessages?: Record<string, string>;
 }
 
 export type FormValues = Record<string, string | number | boolean>;
