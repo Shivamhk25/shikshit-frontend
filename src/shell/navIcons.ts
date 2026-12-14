@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, ShieldAlert, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarPlus, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, Rocket, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, NotebookPen, Inbox, type LucideIcon,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, NotebookPen, Inbox, ChartColumn, type LucideIcon,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -76,6 +76,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   entity_configs: ListChecks,
   assignments: NotebookPen,
   assignment_submissions: Inbox,
+  assignment_insights: ChartColumn,
   daily_diary: NotebookPen,
   profile: UserRound,
   school: School,
@@ -158,6 +159,7 @@ export const NAV_BLURBS: Record<string, string> = {
   entity_configs: 'Houses, leave reasons and other lists your institute keeps.',
   assignments: 'Homework, classwork and projects set for each class section.',
   assignment_submissions: 'Work students handed in, whether it was late, and its score.',
+  assignment_insights: 'How much set work comes back, on time and scored, by class, subject and teacher.',
   my_child: "Your child's class, roll number and school details.",
   my_child_attendance: 'Each day the school marked, month by month, and any absence reports.',
   my_fees: 'What is owed, paying online, telling the school about a payment, and receipts.',

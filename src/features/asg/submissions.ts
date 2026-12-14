@@ -1,6 +1,6 @@
 import { decimalValue, type CrudDescriptor, type FormValues, type Tone } from '../../crud/descriptor';
 import { formatDate } from '../adm/dates';
-import { formatScore, sectionLabel, todayInIndia } from './assignments';
+import { INSIGHT_FILTERS, formatScore, sectionLabel, todayInIndia } from './assignments';
 
 export interface AssignmentSubmission {
   id: string;
@@ -72,6 +72,7 @@ export const submissionsDescriptor: CrudDescriptor<AssignmentSubmission> = {
     { key: 'stage', label: 'Stages', kind: 'select', options: STAGES },
     { key: 'classSectionId', label: 'Classes', kind: 'select', remote: { endpoint: '/class-section-mappings', value: 'id', label: 'className', format: sectionLabel, sectionScoped: 'asg.assignment_submissions' } },
     { key: 'late', label: 'Late only', kind: 'toggle' },
+    ...INSIGHT_FILTERS,
   ],
   fields: [
     {

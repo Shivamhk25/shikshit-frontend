@@ -1,4 +1,4 @@
-import { decimalValue, type CrudDescriptor, type FormValues, type Tone } from '../../crud/descriptor';
+import { decimalValue, type CrudDescriptor, type FilterDef, type FormValues, type Tone } from '../../crud/descriptor';
 import { formatDate } from '../adm/dates';
 
 export interface Assignment {
@@ -42,6 +42,18 @@ export const LIFECYCLES = [
 const STATUSES = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
+];
+
+/**
+ * The filters assignment insights (ASG-01) sends with its drill-down links, so the list shows exactly what a figure
+ * counted. Shared by the assignments and submissions lists.
+ */
+export const INSIGHT_FILTERS: FilterDef[] = [
+  { key: 'yearId', label: 'Academic years', kind: 'select', remote: { endpoint: '/academic-years', value: 'id', label: 'name' } },
+  { key: 'subjectId', label: 'Subjects', kind: 'select', remote: { endpoint: '/subjects', value: 'id', label: 'name' } },
+  { key: 'dueFrom', label: 'Due from', kind: 'date' },
+  { key: 'dueTo', label: 'Due to', kind: 'date' },
+  { key: 'counted', label: 'Counted in insights', kind: 'toggle' },
 ];
 
 const labelOf = (list: { value: string; label: string }[], v: string | null) => list.find((t) => t.value === v)?.label ?? '—';
@@ -98,6 +110,9 @@ export const assignmentsDescriptor: CrudDescriptor<Assignment> = {
     { key: 'assignmentType', label: 'Types', kind: 'select', options: ASSIGNMENT_TYPES },
     { key: 'status', label: 'Statuses', kind: 'select', options: STATUSES },
     { key: 'classSectionId', label: 'Classes', kind: 'select', remote: { endpoint: '/class-section-mappings', value: 'id', label: 'className', format: sectionLabel, sectionScoped: 'asg.assignments' } },
+    ...INSIGHT_FILTERS,
+    // Insights links a teacher's row here; only the assignments list takes a teacher.
+    { key: 'teacherId', label: 'Teacher', kind: 'link' },
   ],
   rowLinks: [
     { key: 'submissions', label: 'Submissions', permission: 'asg.assignment_submissions.view', href: (r) => `/assignment-submissions?q=${encodeURIComponent(r.code)}` },
