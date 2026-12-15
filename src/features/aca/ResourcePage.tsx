@@ -12,5 +12,7 @@ export function ResourcePage<T extends { id: string }>({ descriptor }: { descrip
   const optionsClient = useCallback((endpoint: string) => createCrudClient<Record<string, unknown> & { id: string }, never>(session, API_BASE, endpoint), [session]);
   // Keyed by resource: moving from one resource's page to another's (a row link, the menu) starts a fresh page, so the
   // first one's sort, filters and rows are not sent to or shown for the second.
+  // Keyed by endpoint: moving between two descriptor screens (a scale's "Bands" link, the menu) starts a fresh page
+  // instead of carrying over the previous screen's sort, filters and open form.
   return <CrudPage key={descriptor.endpoint} descriptor={descriptor} client={client} optionsClient={optionsClient} />;
 }
