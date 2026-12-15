@@ -137,6 +137,7 @@ export function CaptureAttendancePage() {
                       <td className="px-5 py-3">
                         <span className="font-medium text-fg">{s.name}</span> <span className="text-fg-muted">{s.registrationCode}</span>
                         {!s.marked && !marks[s.studentId] ? <span className="ml-2 text-xs text-fg-subtle">default</span> : null}
+                        {s.onApprovedLeave ? <span className="ml-2 inline-flex whitespace-nowrap rounded-full border border-info-line bg-info-bg px-2 py-0.5 text-xs font-medium text-info">On approved leave</span> : null}
                       </td>
                       <td className="px-5 py-3">
                         <div role="radiogroup" aria-label={`Mark for ${s.name}`} className="flex flex-wrap gap-1.5">
