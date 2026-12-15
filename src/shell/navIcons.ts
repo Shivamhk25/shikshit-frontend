@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, ShieldAlert, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarPlus, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, Rocket, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, NotebookPen, Inbox, ChartColumn, Route, BusFront, type LucideIcon, ScrollText, Printer, FileSpreadsheet, FilePenLine, GitMerge,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, BadgeCheck, NotebookPen, Inbox, ChartColumn, Route, BusFront, type LucideIcon, ScrollText, Printer, FileSpreadsheet, FilePenLine, GitMerge,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -77,6 +77,9 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   attendance_registers: ClipboardList,
   attendance_statuses: ListChecks,
   entity_configs: ListChecks,
+  duty_types: BadgeCheck,
+  duty_rosters: CalendarClock,
+  duty_assignments: UserCheck,
   transport_stops: MapPin,
   transport_routes: Route,
   transport_vehicles: Bus,
@@ -171,6 +174,9 @@ export const NAV_BLURBS: Record<string, string> = {
   attendance_registers: 'The attendance sheet of each class section for each day.',
   attendance_statuses: 'The marks teachers use on attendance registers, such as Present and Late.',
   entity_configs: 'Houses, leave reasons and other lists your institute keeps.',
+  duty_types: 'Kinds of staff duty, such as gate, bus or lunch duty, with their usual times.',
+  duty_rosters: 'When each duty repeats: every day, on a weekday or on a day of the month.',
+  duty_assignments: 'Who is on which duty on which day.',
   transport_stops: 'Places where school buses and vans pick up and drop students.',
   transport_routes: 'The roads each bus or van takes, how far and how long.',
   transport_vehicles: 'The school\'s buses and vans, owned or hired.',

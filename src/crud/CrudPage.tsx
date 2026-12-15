@@ -8,7 +8,9 @@ import { useAccessState } from '../shell/AccessProvider';
 import { ApiError, type CrudClient } from './client';
 import { PlaceholderField } from './PlaceholderField';
 import { SearchPicker, type PickerOption } from './SearchPicker';
-import { blankValues, checkFields, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type OptionsClient, type RemoteExtras, type RowAction, type Tone } from './descriptor';
+import { OrderedPicker } from './OrderedPicker';
+import { decodePicked, encodePicked } from './orderedList';
+import { blankValues, checkFields, isShown, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type OptionsClient, type RemoteExtras, type RowAction, type Tone } from './descriptor';
 import { sectionLimit } from './scope';
 import { joinYearsMonths, yearsMonthsErrors, yearsMonthsParts } from './yearsMonths';
 
@@ -30,6 +32,9 @@ const STATUS_TONE: Record<string, string> = {
   under_review: 'border-warning-line bg-warning-bg text-warning',
   accepted: 'border-success-line bg-success-bg text-success',
   rejected: 'border-danger-line bg-danger-bg text-danger',
+  scheduled: 'border-info-line bg-info-bg text-info',
+  done: 'border-success-line bg-success-bg text-success',
+  missed: 'border-danger-line bg-danger-bg text-danger',
 };
 
 const TONE: Record<Tone, string> = {
@@ -54,7 +59,7 @@ function StatusBadge({ value, label, tone }: { value: string; label?: string; to
 const toOption = (f: FieldDef, row: Record<string, unknown>): PickerOption => {
   const r = f.remote!;
   const detail = r.detail && row[r.detail] ? ` (${String(row[r.detail])})` : '';
-  return { value: String(row[r.value]), label: `${remoteLabel(r, row)}${detail}` };
+  return { value: String(row[r.value]), label: `${remoteLabel(r, row)}${detail}`, name: remoteLabel(r, row) };
 };
 
 /** The label of an option loaded from another resource. */
@@ -381,8 +386,9 @@ export function CrudPage<T extends { id: string }>({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing) return;
-    // An age that cannot be turned into whole months is never sent (the server would only see a wrong number).
-    const local = yearsMonthsErrors(d.fields, values);
+    // An age that cannot be turned into whole months is never sent (the server would only see a wrong number), nor a
+    // form that breaks the screen's own rules.
+    const local = { ...yearsMonthsErrors(d.fields, values), ...(d.validate?.(values) ?? {}) };
     if (Object.keys(local).length > 0) {
       setFieldErrors(local);
       setFormError('');
@@ -581,6 +587,7 @@ export function CrudPage<T extends { id: string }>({
                       ) : (
                         String((row as Record<string, unknown>)[c.key] ?? '—')
                       )}
+                      {c.badge?.(row) ? <span className="ml-2 inline-flex items-center whitespace-nowrap rounded-full border border-info-line bg-info-bg px-2 py-0.5 text-xs font-medium text-info">{c.badge(row)}</span> : null}
                     </td>
                   ))}
                   {showActions ? (
@@ -666,8 +673,20 @@ export function CrudPage<T extends { id: string }>({
         <Sheet open title={editing.mode === 'create' ? `Add ${d.singular}` : `Edit ${d.singular}`} onClose={close}>
           <form onSubmit={(e) => void submit(e)} className="flex flex-1 flex-col gap-4" noValidate>
             {editing.mode === 'edit' && d.editExtra ? d.editExtra(editing.row as T, { setValue: (key, value) => setValues((prev) => ({ ...prev, [key]: value })) }) : null}
-            {d.fields.map((f) =>
-              f.remote?.search && optionsClient ? (
+            {d.fields.filter((f) => isShown(f, values)).map((f) =>
+              f.kind === 'orderedList' && f.remote && optionsClient ? (
+                <OrderedPicker
+                  key={f.key}
+                  label={f.label}
+                  required={f.required}
+                  hint={f.hint}
+                  error={fieldErrors[f.key]}
+                  value={decodePicked(values[f.key])}
+                  onChange={(list) => setValues((prev) => ({ ...prev, [f.key]: encodePicked(list) }))}
+                  search={(q) => searchRemote(optionsClient, f, q)}
+                  max={f.maxItems ?? 50}
+                />
+              ) : f.remote?.search && optionsClient ? (
                 <SearchPicker
                   key={f.key}
                   label={f.label}

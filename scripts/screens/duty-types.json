@@ -1,0 +1,41 @@
+{
+  "name": "dutyTypes", "Type": "DutyType", "module": "aca", "screenId": "duty_types", "title": "Duty types", "singular": "duty type",
+  "doc": "ACA-25 Duty Types", "endpoint": "/duty-types", "permission": "aca.duty_types", "icon": "BadgeCheck", "parity": "Companion", "mobileRoute": "/duty-types",
+  "blurb": "Kinds of staff duty, such as gate, bus or lunch duty, with their usual times.",
+  "defaultSort": "displayOrder", "searchPlaceholder": "Search by code or name", "label": "name",
+  "consts": { "STAFF_TYPES": [
+    { "value": "teaching", "label": "Teaching staff" }, { "value": "non_teaching", "label": "Non-teaching staff" }, { "value": "any", "label": "Anyone" } ] },
+  "columns": [
+    { "key": "code", "label": "Code", "sort": "code" },
+    { "key": "name", "label": "Name", "sort": "name" },
+    { "key": "staffType", "label": "For", "sort": "staffType", "render": "options:STAFF_TYPES" },
+    { "key": "startTime", "label": "Time", "sort": "startTime", "render": "js:r.startTime ? `${r.startTime}–${r.endTime ?? ''}` : '—'" },
+    { "key": "staffNeeded", "label": "Staff needed" },
+    { "key": "status", "label": "Status", "render": "active" }
+  ],
+  "fields": [
+    { "key": "code", "label": "Code", "kind": "text", "required": true, "maxLength": 20, "hint": "Short and unique, for example GATE." },
+    { "key": "name", "label": "Name", "kind": "text", "required": true, "maxLength": 100 },
+    { "key": "staffType", "label": "For", "kind": "select", "required": true, "enum": [{ "value": "teaching" }, { "value": "non_teaching" }, { "value": "any" }], "optionsConst": "STAFF_TYPES", "hint": "Who may take this duty." },
+    { "key": "startTime", "label": "Starts", "kind": "time", "nullable": true, "hint": "Optional. Fill in both start and end, or leave both empty." },
+    { "key": "endTime", "label": "Ends", "kind": "time", "nullable": true },
+    { "key": "staffNeeded", "label": "Staff needed", "kind": "number", "required": true, "min": 1, "max": 100, "default": 1, "hint": "How many people the duty needs at a time." },
+    { "key": "needsFreePeriod", "label": "Needs a free period (the person on duty has no class at that time)", "kind": "checkbox", "default": false },
+    { "key": "displayOrder", "label": "Display order", "kind": "number", "min": 0, "max": 100000, "default": 0 },
+    { "key": "description", "label": "Description", "kind": "textarea", "nullable": true, "maxLength": 500 },
+    { "key": "status", "label": "Status", "kind": "select", "required": true, "default": "active", "enum": [{ "value": "active" }, { "value": "inactive" }],
+      "options": [{ "value": "active", "label": "Active" }, { "value": "inactive", "label": "Inactive" }] }
+  ],
+  "rules": [
+    { "kind": "together", "keys": ["startTime", "endTime"], "message": "Fill in both start and end, or leave both empty." },
+    { "kind": "after", "key": "endTime", "than": "startTime", "message": "End after the start time." }
+  ],
+  "filters": [
+    { "key": "staffType", "label": "For", "kind": "select", "options": [{ "value": "teaching", "label": "Teaching staff" }, { "value": "non_teaching", "label": "Non-teaching staff" }, { "value": "any", "label": "Anyone" }] },
+    { "key": "status", "label": "Status", "kind": "select", "options": [{ "value": "active", "label": "Active" }, { "value": "inactive", "label": "Inactive" }] }
+  ],
+  "review": { "order": 34, "rows": [
+    { "code": "GATE", "name": "Morning gate duty", "staffType": "any", "startTime": "07:30", "endTime": "08:10", "staffNeeded": 2, "needsFreePeriod": false, "displayOrder": 1, "description": "Greet students at the main gate.", "status": "active" },
+    { "code": "LUNCH", "name": "Lunch hall duty", "staffType": "teaching", "startTime": "12:30", "endTime": "13:10", "staffNeeded": 3, "needsFreePeriod": true, "displayOrder": 2, "description": null, "status": "active" }
+  ] }
+}

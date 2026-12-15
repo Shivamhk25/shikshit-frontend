@@ -57,6 +57,9 @@ import { submissionsDescriptor } from '../features/asg/submissions';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
+import { dutyTypesDescriptor } from '../features/aca/dutyTypes';
+import { dutyRostersDescriptor } from '../features/aca/dutyRosters';
+import { dutyAssignmentsDescriptor } from '../features/aca/dutyAssignments';
 import { transportStopsDescriptor } from '../features/trn/transportStops';
 import { transportRoutesDescriptor } from '../features/trn/transportRoutes';
 import { transportVehiclesDescriptor } from '../features/trn/transportVehicles';
@@ -635,6 +638,30 @@ function Gate() {
             element={
               <RequirePermission path="/entity-configs">
                 <ResourcePage descriptor={entityConfigsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="duty-types"
+            element={
+              <RequirePermission path="/duty-types">
+                <ResourcePage descriptor={dutyTypesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="duty-rosters"
+            element={
+              <RequirePermission path="/duty-rosters">
+                <ResourcePage descriptor={dutyRostersDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="duty-assignments"
+            element={
+              <RequirePermission path="/duty-assignments">
+                <ResourcePage descriptor={dutyAssignmentsDescriptor} />
               </RequirePermission>
             }
           />

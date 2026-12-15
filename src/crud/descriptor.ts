@@ -7,9 +7,11 @@ import type { CrudClient } from './client';
  * search, side-sheet form, field errors, permission-aware controls, empty/error states).
  */
 
+// `orderedList` is an ordered, de-duplicated list of records picked from `remote` (with `search`); its form value is the
+// JSON text made by crud/orderedList.ts.
 /** `yearsMonths`: an age typed as years and months and sent as whole months (see `yearsMonths.ts`); `max` is in months. */
 /** `decimal` is typed as text and checked before sending: at most `places` decimals (default 2), within `min`/`max`. */
-export type FieldKind = 'text' | 'textarea' | 'number' | 'decimal' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox' | 'custom' | 'yearsMonths';
+export type FieldKind = 'text' | 'textarea' | 'number' | 'decimal' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox' | 'custom' | 'yearsMonths' | 'orderedList';
 
 /** Builds a client for another resource, for lookups. */
 export type OptionsClient = (endpoint: string) => CrudClient<Record<string, unknown> & { id: string }, never>;
@@ -41,12 +43,16 @@ export interface FieldDef {
   max?: number;
   /** For `number`: the step (0.5 for half credits). */
   step?: number;
+  /** For `orderedList`: the most records the list may hold. */
+  maxItems?: number;
   /** For `decimal`: how many decimal places are allowed (default 2). */
   places?: number;
   /** For `select`: load the options from another resource's list endpoint instead of listing them here. */
   remote?: { endpoint: string; value: string; label: string; /** Too many to load whole: the person searches instead (students, guardians). */ search?: boolean; /** A second field shown in brackets after the label, to tell two people with the same name apart. */ detail?: string; /** Searches shorter than this (but not empty) are not sent; the server refuses them. */ minChars?: number; /** The key on the edited row that holds the label of the current value, for lookups that have no single-record endpoint. */ currentLabel?: string } & RemoteExtras;
   /** The starting value of a new item. A function is called each time the form opens (for "now"). */
   defaultValue?: string | number | boolean | (() => string);
+  /** Show the field only while another field of the form has this value (a weekday only for weekly rosters). */
+  showWhen?: { key: string; equals: string };
   /** For `text` and `textarea`: the text may use {{placeholders}}; the list shows under the field and a click inserts one. */
   placeholders?: PlaceholderSource;
   /** For `custom`: the hand-written editor (an ordered list, a set of tick boxes). A list is kept as one comma-joined string. */
@@ -90,6 +96,8 @@ export interface ColumnDef<T> {
   /** Sort key sent to the API; omit when the column is not sortable. */
   sort?: string;
   render?: (row: T) => string;
+  /** A small pill after the cell text ("From roster"); nothing when it returns null. */
+  badge?: (row: T) => string | null;
   /** Richer content for the cell (pills); `render` stays the plain-text version. */
   cell?: (row: T) => ReactNode;
   /** Shows the cell as a pill of this tone (with `render` as its text), like the status column. */
@@ -180,6 +188,8 @@ export interface CrudDescriptor<T> {
   toForm: (row: T) => FormValues;
   /** Maps form values to the request body. */
   toInput: (values: FormValues) => Record<string, unknown>;
+  /** Checks run before saving; a message per field key stops the save and nothing is sent. The server checks again. */
+  validate?: (values: FormValues) => Record<string, string>;
   /** Filters shown beside the search box; their values are sent with every list request. */
   filters?: FilterDef[];
   /** Extra buttons in each row's Actions cell. */
@@ -205,6 +215,8 @@ export interface CrudDescriptor<T> {
 
 export type FormValues = Record<string, string | number | boolean>;
 
+/** Whether a field is on the form right now (see `FieldDef.showWhen`). */
+export const isShown = (f: FieldDef, values: FormValues): boolean => !f.showWhen || String(values[f.showWhen.key] ?? '') === f.showWhen.equals;
 /** A list form value (`custom` editors keep ids or codes as one comma-joined string) and back. */
 export const splitList = (v: string | number | boolean | undefined): string[] => String(v ?? '').split(',').filter(Boolean);
 export const joinList = (items: readonly string[]): string => items.join(',');
