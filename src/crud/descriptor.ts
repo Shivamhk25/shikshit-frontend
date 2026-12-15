@@ -90,6 +90,8 @@ export interface ColumnDef<T> {
   /** Sort key sent to the API; omit when the column is not sortable. */
   sort?: string;
   render?: (row: T) => string;
+  /** Richer content for the cell (pills); `render` stays the plain-text version. */
+  cell?: (row: T) => ReactNode;
   /** Shows the cell as a pill of this tone (with `render` as its text), like the status column. */
   tone?: (row: T) => Tone;
 }

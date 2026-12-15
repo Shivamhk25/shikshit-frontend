@@ -574,6 +574,8 @@ export function CrudPage<T extends { id: string }>({
                         <StatusBadge value={String((row as Record<string, unknown>)[c.key] ?? '')} label={c.render ? c.render(row) : undefined} tone={c.tone(row)} />
                       ) : c.key === 'status' ? (
                         <StatusBadge value={String((row as Record<string, unknown>).status ?? '')} label={c.render ? c.render(row) : undefined} />
+                      ) : c.cell ? (
+                        c.cell(row)
                       ) : c.render ? (
                         c.render(row)
                       ) : (
@@ -624,7 +626,10 @@ export function CrudPage<T extends { id: string }>({
                         </Button>
                       ) : null}
                       {canDelete ? (
-                        <Button size="sm" variant="ghost" className="hover:text-danger" onClick={() => setDeleting(row)} aria-label={`Delete ${d.label(row)}`}>
+                        <Button size="sm" variant="ghost" className="hover:text-danger" onClick={() => {
+                            setFormError('');
+                            setDeleting(row);
+                          }} aria-label={`Delete ${d.label(row)}`}>
                           <Trash2 aria-hidden="true" className="size-3.5" />
                           Delete
                         </Button>

@@ -1,3 +1,4 @@
+import { BusFront, ListOrdered } from 'lucide-react';
 import { ApiError } from '../../crud/client';
 import type { CrudDescriptor, FormValues } from '../../crud/descriptor';
 import { distanceProblem, formatKm, kmToMetres, metresToKm } from './distance';
@@ -74,6 +75,11 @@ export const transportRoutesDescriptor: CrudDescriptor<TransportRoute> = {
         { value: 'inactive', label: 'Inactive' },
       ],
     },
+  ],
+  // Hand-offs to the route's stops (in stop-number order) and to the vehicles that run it, filtered on this route.
+  rowLinks: [
+    { key: 'stops', label: 'Stops', icon: ListOrdered, permission: 'trn.transport_route_stop_mappings.view', href: (r) => `/transport-route-stop-mappings?routeId=${encodeURIComponent(r.id)}` },
+    { key: 'vehicles', label: 'Vehicles', icon: BusFront, permission: 'trn.transport_route_vehicle_mappings.view', href: (r) => `/transport-route-vehicle-mappings?routeId=${encodeURIComponent(r.id)}` },
   ],
   filters: [
     { key: 'runs', label: 'Runs', kind: 'select', options: [
