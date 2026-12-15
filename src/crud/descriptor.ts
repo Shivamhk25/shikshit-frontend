@@ -35,6 +35,8 @@ export interface FieldDef {
   /** For an optional `select`: what the empty choice reads (default "—"), for example "All classes". */
   emptyLabel?: string;
   maxLength?: number;
+  /** For `text`: upper-case what is typed (registration numbers, codes stored in capitals). */
+  upperCase?: boolean;
   min?: number;
   max?: number;
   /** For `number`: the step (0.5 for half credits). */
