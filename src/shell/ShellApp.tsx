@@ -66,6 +66,8 @@ import { MyHomeworkPage } from '../features/slf/MyHomeworkPage';
 import { MyChildLeavePage } from '../features/slf/MyChildLeavePage';
 import { MyProfilePage } from '../features/stf/MyProfilePage';
 import { dailyDiaryDescriptor } from '../features/aca/dailyDiary';
+import { certificateTemplatesDescriptor } from '../features/crt/certificateTemplates';
+import { printTemplatesDescriptor } from '../features/crt/printTemplates';
 
 function Gate() {
   const { status } = useAuth();
@@ -636,6 +638,14 @@ function Gate() {
             }
           />
           <Route
+            path="certificate-templates"
+            element={
+              <RequirePermission path="/certificate-templates">
+                <ResourcePage descriptor={certificateTemplatesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
             path="assignment-insights"
             element={
               <RequirePermission path="/assignment-insights">
@@ -656,6 +666,14 @@ function Gate() {
             element={
               <RequirePermission path="/daily-diary-entries">
                 <ResourcePage descriptor={dailyDiaryDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="print-templates"
+            element={
+              <RequirePermission path="/print-templates">
+                <ResourcePage descriptor={printTemplatesDescriptor} />
               </RequirePermission>
             }
           />
