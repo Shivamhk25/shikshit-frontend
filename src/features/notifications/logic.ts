@@ -40,3 +40,10 @@ export function badgeText(count: number): string {
 export function unreadSentence(count: number): string {
   return count === 0 ? 'No unread notifications' : count === 1 ? '1 unread notification' : `${count} unread notifications`;
 }
+
+/** Asks the header's bell to open its panel (the Today view's "See all notices"); there is no separate inbox page. */
+export const OPEN_NOTIFICATIONS_EVENT = 'shikshit:open-notifications';
+
+export function openNotifications(): void {
+  window.dispatchEvent(new Event(OPEN_NOTIFICATIONS_EVENT));
+}
