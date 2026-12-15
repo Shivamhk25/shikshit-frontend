@@ -31,6 +31,7 @@ import { ElectivesPage } from '../features/stu/ElectivesPage';
 import { AttendanceInsightsPage } from '../features/att/AttendanceInsightsPage';
 import { CaptureAttendancePage } from '../features/att/CaptureAttendancePage';
 import { ElectiveChangesPage } from '../features/stu/ElectiveChangesPage';
+import { ConductPage } from '../features/stu/ConductPage';
 import { PausesPage } from '../features/stu/PausesPage';
 import { AlumniPage } from '../features/stu/AlumniPage';
 import { addressesDescriptor, enrollmentsDescriptor, guardiansDescriptor, studentGuardiansDescriptor, studentsDescriptor } from '../features/stu/students';
@@ -50,9 +51,21 @@ import { FeeInsightsPage } from '../features/fee/FeeInsightsPage';
 import { FeeCollectionPage } from '../features/fee/FeeCollectionPage';
 import { FeeStructuresPage } from '../features/fee/FeeStructuresPage';
 import { studentAbsencesDescriptor } from '../features/att/studentAbsences';
+import { assignmentsDescriptor } from '../features/asg/assignments';
+import { AssignmentInsightsPage } from '../features/asg/AssignmentInsightsPage';
+import { submissionsDescriptor } from '../features/asg/submissions';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
+import { NotificationsPage } from '../features/notifications/NotificationsPage';
+import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
+import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
+import { MyFeesPage } from '../features/slf/MyFeesPage';
+import { MyDiaryPage } from '../features/slf/MyDiaryPage';
+import { MyHomeworkPage } from '../features/slf/MyHomeworkPage';
+import { MyChildLeavePage } from '../features/slf/MyChildLeavePage';
+import { MyProfilePage } from '../features/stf/MyProfilePage';
+import { dailyDiaryDescriptor } from '../features/aca/dailyDiary';
 import { certificateTemplatesDescriptor } from '../features/crt/certificateTemplates';
 import { printTemplatesDescriptor } from '../features/crt/printTemplates';
 import { reportCardTemplatesDescriptor } from '../features/crt/reportCardTemplates';
@@ -374,6 +387,14 @@ function Gate() {
             }
           />
           <Route
+            path="student-conduct"
+            element={
+              <RequirePermission path="/student-conduct">
+                <ConductPage />
+              </RequirePermission>
+            }
+          />
+          <Route
             path="student-pauses"
             element={
               <RequirePermission path="/student-pauses">
@@ -430,6 +451,17 @@ function Gate() {
             }
           />
           <Route path="approvals" element={<ApprovalsPage />} />
+          {/* The signed-in user's own notifications: no permission, not in the server menu (opened from the bell). */}
+          <Route path="notifications" element={<NotificationsPage />} />
+          {/* Parent screens: not in the server menu; each page shows "not available" to an account with no linked child. */}
+          <Route path="my-child" element={<MyChildProfilePage />} />
+          <Route path="my-child/attendance" element={<MyChildAttendancePage />} />
+          <Route path="my-child/leave" element={<MyChildLeavePage />} />
+          <Route path="my-fees" element={<MyFeesPage />} />
+          <Route path="my-child/diary" element={<MyDiaryPage />} />
+          <Route path="my-child/homework" element={<MyHomeworkPage />} />
+          {/* STF-02: not in the server menu; opened from the name in the sidebar. The page checks stf.my_profile.view. */}
+          <Route path="my-profile" element={<MyProfilePage />} />
           <Route
             path="fee-categories"
             element={
@@ -599,10 +631,42 @@ function Gate() {
             }
           />
           <Route
+            path="assignments"
+            element={
+              <RequirePermission path="/assignments">
+                <ResourcePage descriptor={assignmentsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
             path="certificate-templates"
             element={
               <RequirePermission path="/certificate-templates">
                 <ResourcePage descriptor={certificateTemplatesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="assignment-insights"
+            element={
+              <RequirePermission path="/assignment-insights">
+                <AssignmentInsightsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="assignment-submissions"
+            element={
+              <RequirePermission path="/assignment-submissions">
+                <ResourcePage descriptor={submissionsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="daily-diary-entries"
+            element={
+              <RequirePermission path="/daily-diary-entries">
+                <ResourcePage descriptor={dailyDiaryDescriptor} />
               </RequirePermission>
             }
           />

@@ -23,6 +23,13 @@ describe('gen_screen.mjs', () => {
     expect(readFileSync(join(out, 'rooms.descriptor.test.ts'), 'utf8')).toBe(readFileSync('src/features/aca/rooms.descriptor.test.ts', 'utf8'));
   });
 
+  it('regenerates the daily diary screen exactly (read-only keys, remote and date filters, error words)', () => {
+    const out = mkdtempSync(join(tmpdir(), 'gen-screen-'));
+    execFileSync('node', ['scripts/gen_screen.mjs', 'scripts/screens/daily-diary-entries.json', '--out', out], { cwd: process.cwd() });
+    expect(readFileSync(join(out, 'dailyDiary.ts'), 'utf8')).toBe(readFileSync('src/features/aca/dailyDiary.ts', 'utf8'));
+    expect(readFileSync(join(out, 'dailyDiary.descriptor.test.ts'), 'utf8')).toBe(readFileSync('src/features/aca/dailyDiary.descriptor.test.ts', 'utf8'));
+  });
+
   it('is idempotent: a second run into the same folder writes the same files', () => {
     const out = mkdtempSync(join(tmpdir(), 'gen-screen-'));
     const run = () => execFileSync('node', ['scripts/gen_screen.mjs', 'scripts/screens/rooms.json', '--out', out], { cwd: process.cwd() }).toString();
