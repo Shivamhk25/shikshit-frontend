@@ -57,6 +57,7 @@ import { submissionsDescriptor } from '../features/asg/submissions';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
+import { examinationTypesDescriptor, examinationsDescriptor, gradeBandsDescriptor, gradeScalesDescriptor } from '../features/exm/masters';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
 import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
@@ -683,6 +684,38 @@ function Gate() {
             element={
               <RequirePermission path="/report-card-templates">
                 <ResourcePage descriptor={reportCardTemplatesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="examination-types"
+            element={
+              <RequirePermission path="/examination-types">
+                <ResourcePage descriptor={examinationTypesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="grade-scales"
+            element={
+              <RequirePermission path="/grade-scales">
+                <ResourcePage descriptor={gradeScalesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="grade-scales/bands"
+            element={
+              <RequirePermission path="/grade-scales">
+                <ResourcePage descriptor={gradeBandsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="examinations"
+            element={
+              <RequirePermission path="/examinations">
+                <ResourcePage descriptor={examinationsDescriptor} />
               </RequirePermission>
             }
           />

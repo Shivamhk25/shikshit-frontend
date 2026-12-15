@@ -8,7 +8,7 @@ import type { CrudClient } from './client';
  */
 
 /** `decimal` is typed as text and checked before sending: at most `places` decimals (default 2), within `min`/`max`. */
-export type FieldKind = 'text' | 'textarea' | 'number' | 'decimal' | 'date' | 'datetime' | 'select' | 'checkbox' | 'custom';
+export type FieldKind = 'text' | 'textarea' | 'number' | 'decimal' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox' | 'custom';
 
 /** Builds a client for another resource, for lookups. */
 export type OptionsClient = (endpoint: string) => CrudClient<Record<string, unknown> & { id: string }, never>;
@@ -118,6 +118,8 @@ export interface RowLink<T> {
   permission: string;
   visible?: (row: T) => boolean;
   href: (row: T) => string;
+  /** Icon before the label; a person-with-tick when omitted. */
+  icon?: LucideIcon;
 }
 
 /**
@@ -132,6 +134,8 @@ export interface FilterDef {
   options?: { value: string; label: string }[];
   /** Options loaded from another resource's list endpoint; `detail` is shown in brackets after the label. */
   remote?: { endpoint: string; value: string; label: string; detail?: string } & RemoteExtras;
+  /** A new item starts with this filter's value in the form field of the same key (bands added inside one grade scale). */
+  prefill?: boolean;
 }
 
 export interface CrudDescriptor<T> {

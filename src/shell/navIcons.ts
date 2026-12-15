@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, ShieldAlert, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarPlus, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, Rocket, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, NotebookPen, Inbox, ChartColumn, type LucideIcon, ScrollText, Printer, FileSpreadsheet,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, NotebookPen, Inbox, ChartColumn, type LucideIcon, ScrollText, Printer, FileSpreadsheet, FilePenLine,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -77,6 +77,9 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   attendance_registers: ClipboardList,
   attendance_statuses: ListChecks,
   entity_configs: ListChecks,
+  examination_types: ListOrdered,
+  grade_scales: Award,
+  examinations: FilePenLine,
   assignments: NotebookPen,
   assignment_submissions: Inbox,
   assignment_insights: ChartColumn,
@@ -160,6 +163,9 @@ export const NAV_BLURBS: Record<string, string> = {
   attendance_registers: 'The attendance sheet of each class section for each day.',
   attendance_statuses: 'The marks teachers use on attendance registers, such as Present and Late.',
   entity_configs: 'Houses, leave reasons and other lists your institute keeps.',
+  examination_types: 'Kinds of examination, such as unit tests and term exams, and their weightage.',
+  grade_scales: 'Grades and the percentage bands that earn them.',
+  examinations: 'Each paper: class, subject, date, time and marks.',
   assignments: 'Homework, classwork and projects set for each class section.',
   assignment_submissions: 'Work students handed in, whether it was late, and its score.',
   assignment_insights: 'How much set work comes back, on time and scored, by class, subject and teacher.',
