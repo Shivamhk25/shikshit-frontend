@@ -30,12 +30,13 @@ const nav = [
   { screenId: 'student_identity', label: 'Student identity', order: 44 },
   { screenId: 'promotions', label: 'Promotions', order: 45 },
   { screenId: 'transfers', label: 'Transfers', order: 46 },
+  { screenId: 'student_conduct', label: 'Student conduct', order: 44 },
   { screenId: 'student_pauses', label: 'Pauses', order: 47 },
   { screenId: 'alumni', label: 'Alumni', order: 48 },
   { screenId: 'student_electives', label: 'Student electives', order: 49 },
   { screenId: 'attendance_insights', label: 'Attendance insights', order: 49 },
   { screenId: 'capture_attendance', label: 'Capture attendance', order: 49 },
-  { screenId: 'student_elective_changes', label: 'Elective change requests', order: 50 },
+  { screenId: 'elective_changes', label: 'Elective change requests', order: 50 },
   { screenId: 'scope_assignments', label: 'Class assignments', order: 60 },
   { screenId: 'users', label: 'Users', order: 61 },
   { screenId: 'roles', label: 'Roles', order: 62 },
@@ -65,15 +66,29 @@ const nav = [
   { screenId: 'transport_stops', label: 'Transport stops', order: 66 },
   { screenId: 'transport_routes', label: 'Transport routes', order: 67 },
   { screenId: 'transport_vehicles', label: 'Transport vehicles', order: 68 },
+  { screenId: 'examination_types', label: 'Examination types', order: 53 },
+  { screenId: 'grade_scales', label: 'Grade scales', order: 53 },
+  { screenId: 'examinations', label: 'Examinations', order: 53 },
+  { screenId: 'entrance_exams', label: 'Entrance exams', order: 53 },
+  { screenId: 'entrance_exam_mapping', label: 'Entrance exam mapping', order: 53 },
+  { screenId: 'entrance_exam_registrations', label: 'Entrance exam registrations', order: 53 },
+  { screenId: 'assignments', label: 'Assignments', order: 53 },
+  { screenId: 'assignment_submissions', label: 'Assignment submissions', order: 53 },
+  { screenId: 'assignment_insights', label: 'Assignment insights', order: 53 },
+  { screenId: 'daily_diary', label: 'Daily diary', order: 34 },
+  { screenId: 'certificate_templates', label: 'Certificate templates', order: 66 },
+  { screenId: 'print_templates', label: 'Print templates', order: 67 },
+  { screenId: 'report_card_templates', label: 'Report card templates', order: 68 },
   { screenId: 'approvals', label: 'Approvals', order: 70 },
   { screenId: 'profile', label: 'Profile', order: 90 },
 ];
 const permissions = ['adm.admission_insights.view', 'onb.workspace.view', 'onb.control_tower.view', 'onb.control_tower.edit', 'onb.golive.view', 'onb.golive.signoff', 'aca.academic_years.view', 'aca.classes.view', 'adm.enquiry.view', 'adm.enquiry.create', 'adm.enquiry.edit', 'adm.enquiry.delete', 'adm.enquiry_discussions.view', 'adm.enquiry_discussions.create', 'adm.enquiry_discussions.edit', 'adm.enquiry_discussions.delete', 'stu.students.view', 'stu.students.create', 'stu.students.edit', 'stu.students.delete', 'iam.users.view', 'iam.users.create', 'iam.users.edit', 'iam.scope_assignments.view', 'iam.scope_assignments.edit', 'iam.roles.view', 'iam.roles.create', 'iam.roles.edit', 'iam.roles.delete', 'iam.parent_links.view', 'iam.parent_links.create', 'iam.parent_links.edit', 'iam.parent_links.delete', 'iam.appearance.view', 'iam.appearance.manage', 'adm.student_registrations.view', 'adm.student_registrations.create', 'adm.student_registrations.edit', 'adm.student_registrations.delete', 'adm.admissions.view', 'adm.admissions.create', 'stu.student_promotions.view', 'stu.student_promotions.create', 'stu.student_promotions.edit', 'stu.student_promotions.delete', 'stu.student_identity.view', 'stu.student_transfers.view', 'stu.student_transfers.create', 'stu.student_transfers.edit', 'stu.student_transfers.delete', 'stu.student_pauses.view', 'stu.student_pauses.create', 'stu.student_pauses.edit', 'stu.alumni.view'];
-permissions.push('stu.student_electives.view', 'stu.student_electives.edit', 'stu.student_electives.delete', 'stu.student_elective_approvals.view', 'stu.student_elective_approvals.create', 'stu.student_elective_approvals.edit');
+permissions.push('stu.student_conduct.view', 'stu.student_conduct.create', 'stu.student_conduct.edit', 'stu.student_conduct.delete', 'stu.student_electives.view', 'stu.student_electives.edit', 'stu.student_electives.delete', 'stu.student_elective_approvals.view', 'stu.student_elective_approvals.create', 'stu.student_elective_approvals.edit');
 permissions.push('fee.fee_structures.view', 'fee.fee_structures.edit', 'fee.fee_collection.view', 'fee.fee_collection.create', 'fee.student_concessions.view', 'fee.student_concessions.create', 'fee.student_concessions.edit', 'fee.student_concessions.delete', 'fee.student_fee_elections.view', 'fee.student_fee_elections.create', 'fee.student_fee_elections.edit', 'fee.student_fee_elections.delete', 'fee.payments.view', 'fee.payment_refunds.view', 'fee.payment_refunds.create', 'fee.student_fee_collection_register.view', 'fee.fee_insights.view', 'fee.transport_fees.view', 'fee.transport_fees.create', 'fee.transport_fees.edit', 'fee.transport_fees.delete', 'fee.registration_payments.view', 'fee.registration_payments.create', 'fee.registration_payments.edit', 'fee.payment_declarations.view', 'fee.payment_declarations.edit', 'fee.payment_gateway_status.view', 'fee.payment_gateway_status.edit');
 permissions.push('fee.fee_schedules.view', 'fee.fee_schedules.create', 'fee.fee_schedules.edit', 'fee.fee_schedules.delete', 'fee.late_fee_rules.view', 'fee.late_fee_rules.create', 'fee.late_fee_rules.edit', 'fee.late_fee_rules.delete');
 permissions.push('att.attendance_insights.view');
 permissions.push('att.capture_attendance.view', 'att.capture_attendance.create', 'att.capture_attendance.edit');
+permissions.push('stf.my_workspace.view', 'stf.my_profile.view', 'stf.my_profile.edit', 'stf.my_profile.create', 'stf.my_profile.delete');
 permissions.push('ten.year_rollover.view', 'ten.year_rollover.create', 'ten.year_rollover.edit');
 permissions.push('fee.fee_category.view', 'fee.fee_category.create', 'fee.fee_category.edit', 'fee.fee_category.delete');
 permissions.push('fee.fee_types.view', 'fee.fee_types.create', 'fee.fee_types.edit', 'fee.fee_types.delete');
@@ -81,10 +96,14 @@ permissions.push('fee.concession_types.view', 'fee.concession_types.create', 'fe
 permissions.push('att.student_absences.view', 'att.student_absences.create', 'att.student_absences.edit', 'att.student_absences.delete');
 permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
 permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
+permissions.push('crt.certificate_templates.view', 'crt.certificate_templates.create', 'crt.certificate_templates.edit', 'crt.certificate_templates.delete', 'crt.print_templates.view', 'crt.print_templates.create', 'crt.print_templates.edit', 'crt.print_templates.delete');
+permissions.push('crt.report_card_templates.view', 'crt.report_card_templates.create', 'crt.report_card_templates.edit', 'crt.report_card_templates.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
 permissions.push('trn.transport_stops.view', 'trn.transport_stops.create', 'trn.transport_stops.edit', 'trn.transport_stops.delete');
 permissions.push('trn.transport_routes.view', 'trn.transport_routes.create', 'trn.transport_routes.edit', 'trn.transport_routes.delete');
 permissions.push('trn.transport_vehicles.view', 'trn.transport_vehicles.create', 'trn.transport_vehicles.edit', 'trn.transport_vehicles.delete');
+permissions.push(...['examination_types', 'grade_scales', 'examinations', 'entrance_exams', 'entrance_exam_mapping', 'entrance_exam_registrations'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `exm.${r}.${a}`)));
+permissions.push('aca.daily_diary.view', 'aca.daily_diary.create', 'aca.daily_diary.edit', 'aca.daily_diary.delete');
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
 const students = [
@@ -248,7 +267,7 @@ const attInsights = { from: '2026-11-01', to: '2026-11-07', threshold: 75, regis
 // Capture attendance (ATT-01)
 const capStatuses = [{ id: 'p', code: 'P', name: 'Present', category: 'present', color: '#2E7D32', isDefault: true }, { id: 'a', code: 'A', name: 'Absent', category: 'absent', color: '#C62828', isDefault: false }, { id: 'l', code: 'L', name: 'Late', category: 'late', color: '#ED6C02', isDefault: false }];
 const capSheet = { year: { id: 'y1', name: '2026-27' }, class: { id: 'c5', name: 'Class 5' }, section: { id: 'sa', name: 'Section A' }, date: '2026-07-01', register: null, statuses: capStatuses, locked: false, locksAt: '2026-07-01T18:29:00Z', editable: true,
-  students: [['s1', 'Asha Rao', 'R-0001', '1'], ['s2', 'Kabir Mehta', 'R-0002', '2'], ['s3', 'Meera Iyer', 'R-0003', '3']].map(([studentId, name, registrationCode, rollNumber]) => ({ studentId, name, registrationCode, rollNumber, statusId: 'p', marked: false, earlyCheckout: false, note: null })) };
+  students: [['s1', 'Asha Rao', 'R-0001', '1'], ['s2', 'Kabir Mehta', 'R-0002', '2'], ['s3', 'Meera Iyer', 'R-0003', '3']].map(([studentId, name, registrationCode, rollNumber]) => ({ studentId, name, registrationCode, rollNumber, statusId: 'p', marked: false, earlyCheckout: false, note: null, onApprovedLeave: studentId === 's3' })) };
 const capOpen = async (p) => { await p.getByLabel('Academic year').selectOption({ index: 1 }); await p.getByLabel('Class', { exact: true }).selectOption({ index: 1 }); await p.getByRole('combobox', { name: 'Section' }).selectOption({ index: 1 }); await p.getByRole('button', { name: 'Show students' }).click(); await p.waitForSelector('text=Kabir Mehta'); };
 // Student pauses (STU-09) and Alumni (STU-10)
 const pause = (n, status, o) => ({ id: `p${n}`, student: { id: `s${n}`, name: 'Asha Rao', registrationCode: `R-000${n}` }, className: 'Class 5', sectionName: 'A', yearName: '2026-27', pausedFrom: '2026-11-03', days: status === 'cancelled' ? null : 20, expectedBack: '2026-12-15', overdue: false, reason: 'illness', reasonNote: null, status, endedOn: status === 'ended' ? '2026-11-23' : null, closeNote: null, figures: { owed: { status: 'not_tracked', note: 'Fee dues are not tracked yet' }, missed: { status: 'not_tracked', note: 'Attendance is not tracked yet' } }, createdAt: '2026-11-03T04:00:00Z', updatedAt: '2026-11-03T04:00:00Z', ...o });
@@ -265,13 +284,119 @@ const alumni = [
   alumniRow(3, { name: 'Gita Menon', lastClassName: 'Class 8', lastSectionName: 'B' }),
   alumniRow(4, { name: 'Manu Joshi', lastClassName: 'Class 7', lastSectionName: null, yearName: '2024-25', reason: 'other', reasonLabel: 'Other', exitDate: null }),
 ];
+const conduct = [
+  { id: 'k1', studentId: 's1', registrationCode: 'R-0002', studentName: 'Kabir Mehta', kind: 'misconduct', category: 'Late to class', severity: 'minor', happenedOn: '2026-11-10', description: 'Came in ten minutes after the bell, twice in one week.', actionTaken: 'Spoke to the student.', familyInformed: false, createdAt: '2026-11-10T04:00:00Z', updatedAt: '2026-11-10T04:00:00Z' },
+  { id: 'k2', studentId: 's2', registrationCode: 'R-0003', studentName: 'Meera Iyer', kind: 'merit', category: 'Sports', severity: 'major', happenedOn: '2026-11-05', description: 'Won gold at the inter-school relay.', actionTaken: null, familyInformed: true, createdAt: '2026-11-05T04:00:00Z', updatedAt: '2026-11-05T04:00:00Z' },
+  { id: 'k3', studentId: 's3', registrationCode: 'R-0004', studentName: 'Asha Rao', kind: 'misconduct', category: null, severity: 'moderate', happenedOn: '2026-10-28', description: null, actionTaken: 'Parents called in.', familyInformed: true, createdAt: '2026-10-28T04:00:00Z', updatedAt: '2026-10-28T04:00:00Z' },
+];
+let conductMode = 'ready';
 let pausesMode = 'ready';
 let alumniMode = 'ready';
 let transportMode = 'ready';
 
 
 let approvalsEmpty = false;
+let notifMode = 'ready';
+let parentMode = false;
+// SLF follow-ups: a student account (personType student) that sees its own profile and attendance.
+let studentMode = false;
+// STF-01 and STF-02: the staff workspace on Home, and My profile with documents.
+const staffWorkspace = { date: '2026-11-25', sections: [{ classSectionId: 'cs1', name: 'Class 5 A', students: 32, attendanceMarked: true }, { classSectionId: 'cs2', name: 'Class 6 B', students: 29, attendanceMarked: false }], approvalsWaiting: 3, absenceReports: { thisWeek: 2 }, notices: { unread: 1, latest: [{ id: 'n1', title: 'Staff meeting on Friday at 3 pm', createdAt: '2026-11-24T04:00:00Z' }, { id: 'n2', title: 'Term 2 timetable published', createdAt: '2026-11-22T04:00:00Z' }] } };
+const staffProfile = { userId: 'u1', legalName: 'Asha Verma', loginEmail: 'asha.verma@springfield.edu.in', roles: ['Teacher', 'Class teacher'], staffType: null, employeeCode: null, joinedOn: null, preferredName: 'Asha', personalPhone: '9810012345', personalEmail: null, address: '14 Park Street, Pune 411001', emergencyContacts: [{ name: 'Ravi Verma', relation: 'Spouse', phone: '9810098765' }] };
+const staffDocs = [{ id: 'd1', userId: 'u1', title: 'B.Ed. degree certificate', contentType: 'application/pdf', sizeBytes: 482000, uploadedAt: '2026-11-20T04:00:00Z', uploadedBy: 'Asha Verma' }, { id: 'd2', userId: 'u1', title: 'Aadhaar card', contentType: 'image/png', sizeBytes: 204800, uploadedAt: '2026-11-18T04:00:00Z', uploadedBy: 'Asha Verma' }];
+const myPhoto = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#c9b79c"/><circle cx="32" cy="26" r="12" fill="#8a7458"/><rect x="12" y="42" width="40" height="22" rx="11" fill="#8a7458"/></svg>');
+const studentProfile = { studentId: 'st1', name: 'Aarav Shah', registrationCode: 'STU-000231', relation: 'other', gender: 'male', dateOfBirth: '2011-07-14', admissionDate: '2019-04-02', status: 'active', enrollment: { yearName: '2026-27', className: 'Class 9', sectionName: 'B', rollNumber: '7' } };
+// SLF-01 / SLF-03: a parent account with two children; the calendar answers for whichever month is asked.
+const myChildren = [
+  { studentId: 'k1', name: 'Kabir Mehta', registrationCode: 'STU-000101', relation: 'mother' },
+  { studentId: 'k2', name: 'Meera Mehta', registrationCode: 'STU-000102', relation: 'mother' },
+];
+const myProfile = { ...myChildren[0], gender: 'male', dateOfBirth: '2016-03-01', admissionDate: '2021-04-05', status: 'active', enrollment: { yearName: '2026-27', className: 'Class 5', sectionName: 'A', rollNumber: '12' } };
+// SLF-07: what Kabir owes (one fee overdue, one due later, one paid up) and his payments and declarations.
+function myDues() {
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  return [
+    { scheduleId: 'fs1', scheduleName: 'Term 2 tuition', dueDate: day(-12), yearName: '2026-27', totalDue: 1845000 },
+    { scheduleId: 'fs2', scheduleName: 'Term 3 tuition', dueDate: day(48), yearName: '2026-27', totalDue: 1750000 },
+    { scheduleId: 'fs3', scheduleName: 'Term 1 tuition', dueDate: day(-90), yearName: '2026-27', totalDue: 0 },
+  ];
+}
+const myPayments = [
+  { id: 'mp1', ref: 'GW-4F2A9C01B7E3D655', studentId: 'k1', studentName: 'Kabir Mehta', scheduleName: 'Term 1 tuition', amount: 1750000, status: 'paid', checkoutUrl: null, failureReason: null, paidAt: '2026-07-08T05:42:00Z', receiptId: 'rc1', receiptNumber: 'RCP-000318', createdAt: '2026-07-08T05:40:00Z' },
+  { id: 'mp2', ref: 'GW-91C0D2E4F6A8B013', studentId: 'k1', studentName: 'Kabir Mehta', scheduleName: 'Term 2 tuition', amount: 1845000, status: 'failed', checkoutUrl: null, failureReason: 'The bank declined the card.', paidAt: null, receiptId: null, receiptNumber: null, createdAt: '2026-11-02T10:15:00Z' },
+];
+const myDeclarations = [
+  { id: 'md1', ackNo: 'ACK-000142', studentId: 'k1', studentName: 'Kabir Mehta', scheduleName: 'Annual day costume', amount: 120000, paidOn: '2026-10-14', method: 'upi', reference: 'UTR 4521 8890', status: 'awaiting_review', decisionNote: null, receiptId: null, receiptNumber: null, createdAt: '2026-10-14T08:00:00Z' },
+  { id: 'md2', ackNo: 'ACK-000097', studentId: 'k1', studentName: 'Kabir Mehta', scheduleName: 'Admission kit', amount: 350000, paidOn: '2026-06-02', method: 'bank_transfer', reference: 'NEFT 22019', status: 'accepted', decisionNote: null, receiptId: 'rc2', receiptNumber: 'RCP-000207', createdAt: '2026-06-02T08:00:00Z' },
+];
+// SLF-02 Today and SLF-08 leave: Kabir's day, and his leave requests (one waiting a few days ahead, one decided each way).
+const isoDay = (n) => new Date(Date.now() + n * 864e5 + 5.5 * 36e5).toISOString().slice(0, 10);
+function myToday() {
+  return {
+    date: isoDay(0),
+    student: studentMode ? { id: 'st1', name: 'Aarav Shah', className: 'Class 9 B' } : { id: 'k1', name: 'Kabir Mehta', className: 'Class 5 A' },
+    attendance: { status: 'late', label: 'Late', tone: 'warning', note: 'Came in at 9:20 after the school bus broke down on the ring road.' },
+    fees: studentMode ? null : { currency: 'INR', overdueTotal: 1845000, nextDue: { scheduleName: 'Term 3 tuition', dueOn: isoDay(48), amount: 1750000 } },
+    notices: { unread: 2, latest: [{ id: 'nt1', title: 'Annual sports day: wear house colours on Friday', createdAt: ago(90) }, { id: 'nt2', title: 'Parent-teacher meeting moved to Saturday', createdAt: ago(60 * 26) }, { id: 'nt3', title: 'Winter uniform from 1 December', createdAt: ago(60 * 24 * 4) }] },
+    events: [{ date: isoDay(1), title: 'Guru Nanak Jayanti', kind: 'holiday' }, { date: isoDay(4), title: 'Annual sports day', kind: 'event' }, { date: isoDay(9), title: 'Science exhibition', kind: 'event' }],
+  };
+}
+const leaveRow = (id, code, from, to, reason, status, decisionNote = null) => ({ id, code, studentId: 'k1', studentName: 'Kabir Mehta', firstDayAway: isoDay(from), lastDayAway: isoDay(to), reason, status, decisionNote, requestedAt: ago(60 * 24 * Math.max(1, -from)), decidedAt: status === 'pending' ? null : ago(60 * 20) });
+const myLeave = () => [
+  leaveRow('lv1', 'ABS-000052', 3, 4, "Cousin's wedding in Jaipur", 'pending'),
+  leaveRow('lv2', 'ABS-000047', -6, -6, 'Fever, resting at home on the doctor’s advice', 'approved', 'Get well soon.'),
+  leaveRow('lv3', 'ABS-000039', -30, -28, 'Family trip', 'rejected', 'Unit tests are on these days. Please speak to the class teacher.'),
+];
+function myCalendar(month) {
+  const [y, m] = month.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const st = { P: ['Present', 'present', '#177D53'], A: ['Absent', 'absent', '#CE272F'], L: ['Late', 'late', '#E7C99A'], H: ['Half day', 'half_day', '#1B63ED'] };
+  const days = [];
+  for (let d = 1; d <= last; d++) {
+    const dow = new Date(y, m - 1, d).getDay();
+    if (dow === 0 || dow === 6) continue;
+    const k = d === 9 || d === 10 ? 'A' : d === 15 ? 'L' : d === 22 ? 'H' : 'P';
+    days.push({ date: `${month}-${String(d).padStart(2, '0')}`, statusName: st[k][0], shortName: k, category: st[k][1], color: st[k][2], earlyCheckout: d === 17, note: null, leave: d === 9 || d === 10 ? 'approved' : null });
+  }
+  // Teacher notes on two marked days (whichever are weekdays this month), so "Notes from school" always shows.
+  const noted = [days.find((x) => x.category === 'absent') ?? days[0], days.find((x) => x.category === 'late') ?? days[1]];
+  noted[0].note = 'Fever, parent called the class teacher in the morning.';
+  noted[1].note = 'Came in at 9:20 after the school bus broke down on the ring road.';
+  const n = (c) => days.filter((x) => x.category === c).length;
+  return {
+    studentId: 'k1', month, days,
+    absences: [{ code: 'ABS-000041', reason: 'Fever', firstDayAway: `${month}-09`, lastDayAway: `${month}-10`, stage: 'excused' }, { code: 'ABS-000044', reason: 'Family wedding', firstDayAway: `${month}-27`, lastDayAway: `${month}-27`, stage: 'reported' }],
+    summary: { marked: days.length, present: n('present'), absent: n('absent'), late: n('late'), excused: 0, halfDay: n('half_day'), holiday: 0 },
+  };
+}
+// SLF-04: one week of Kabir's class diary (Tuesday and Thursday written); SLF-05: his homework in every state.
+const isoDay = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+function myDiary(weekOf) {
+  const d = new Date(`${weekOf ?? isoDay(0)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const day = (i) => new Date(d.getTime() + i * 864e5).toISOString().slice(0, 10);
+  const e = (id, o) => ({ id, subjectName: null, period: null, taught: null, homework: '', homeworkDue: null, familyNote: null, teacherName: null, ...o });
+  const entries = {
+    1: [
+      e('de1', { homework: 'Cover the new notebooks in brown paper.', familyNote: 'Sports day practice starts Thursday. Please send the white kit.', teacherName: 'Ms Anjali Rao' }),
+      e('de2', { subjectName: 'Mathematics', period: 2, taught: 'Fractions on a number line, and comparing fractions with the same denominator.', homework: 'Exercise 4.2, questions 1 to 6.', homeworkDue: day(3), teacherName: 'Mr Suresh Iyer' }),
+      e('de3', { subjectName: 'English', period: 4, taught: 'Read "The Kite" aloud and discussed new words.', homework: 'Write five sentences using the new words.', homeworkDue: day(2), teacherName: 'Ms Anjali Rao' }),
+    ],
+    3: [e('de4', { subjectName: 'Environmental Studies', period: 3, taught: 'Plants around us: leaves and their shapes.', homework: 'Bring three different leaves for the class chart.', homeworkDue: day(4), teacherName: 'Ms Farah Khan' })],
+  };
+  return { weekOf: day(0), days: Array.from({ length: 7 }, (_, i) => ({ date: day(i), entries: entries[i] ?? [] })) };
+}
+const myHomework = [
+  { id: 'as1', title: 'Essay: a rainy day in my town', subjectName: 'English', dueOn: isoDay(2), allowLate: true, allowChanges: true, submission: null, instructions: 'Write about 200 words. Describe what you saw, heard and smelled. Use at least three of this week\'s new words.' },
+  { id: 'as2', title: 'Exercise 4.2, fractions', subjectName: 'Mathematics', dueOn: isoDay(-1), allowLate: true, allowChanges: true, submission: null, instructions: 'Questions 1 to 6. Show each step.' },
+  { id: 'as3', title: 'Leaf chart', subjectName: 'Environmental Studies', dueOn: isoDay(-3), allowLate: false, allowChanges: true, submission: { status: 'submitted', submittedAt: new Date(Date.now() - 4 * 864e5).toISOString(), late: false, score: null, maxScore: 10, feedback: null, text: 'Neem, peepal and mango leaves, pressed and labelled.' }, instructions: null },
+  { id: 'as4', title: 'Map of the rivers of India', subjectName: 'Social Studies', dueOn: isoDay(-9), allowLate: true, allowChanges: false, submission: { status: 'reviewed', submittedAt: new Date(Date.now() - 8 * 864e5).toISOString(), late: true, score: 8, maxScore: 10, feedback: 'Neat labels. The Godavari should start in Maharashtra; check the source again.', text: 'Ganga, Yamuna, Godavari, Krishna, Narmada and Kaveri marked on the outline map.' }, instructions: 'Mark six rivers on the outline map and label their sources.' },
+];
+function myAssignments(status) {
+  return myHomework.filter((a) => (status === 'due' ? !a.submission : status === 'submitted' ? a.submission : true)).map(({ instructions: _, ...a }) => a);
+}
 let handoverDenied = false;
+let approvalsForbidden = false;
 const approval = (id, o) => ({ id, typeKey: 'fee.concession', typeTitle: 'Fee concession', subjectId: 's1', summary: '', amount: null, requesterId: 'u9', requesterName: 'Ravi Nair', status: 'pending', currentStep: 2, stepCount: 3, stepName: 'Principal', createdAt: ago(60 * 50), decidedAt: null, ...o });
 const approvalInbox = [
   approval('ap1', { summary: 'Sibling concession for Kabir Kumar, Class 5 A, term 2', amount: 12500 }),
@@ -308,8 +433,86 @@ const approvalDetail = {
   ],
 };
 
+// Assignments and submissions (ASG-02, ASG-03). asgMode: off (other screens), ready, empty, error, teacher, denied.
+let asgMode = 'off';
+const asgPerms = [...['asg.assignments', 'asg.assignment_submissions'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `${r}.${a}`)), 'asg.assignment_insights.view'];
+const asgSections = [
+  { id: 'cs1', yearId: 'y1', yearName: '2026-27', classId: 'c5', className: 'Class 5', sectionId: 'sa', sectionName: 'A' },
+  { id: 'cs2', yearId: 'y1', yearName: '2026-27', classId: 'c5', className: 'Class 5', sectionId: 'sb', sectionName: 'B' },
+  { id: 'cs3', yearId: 'y1', yearName: '2026-27', classId: 'c6', className: 'Class 6', sectionId: 'sa', sectionName: 'A' },
+];
+const asgItem = (n, o) => ({ id: `as${n}`, code: `ASG-00004${n}`, classSectionId: 'cs1', yearId: 'y1', yearName: '2026-27', className: 'Class 5', sectionName: 'A', subjectId: 'sub1', subjectName: 'Mathematics', teacherId: 'u2', teacherName: 'Ravi Nair', title: 'Fractions worksheet', assignmentType: 'homework', instructions: 'Pages 42 and 43.', assignedOn: '2026-07-01', dueOn: '2026-07-08', maxScore: 10, allowLate: true, allowChanges: false, lifecycle: 'published', submissionCount: 28, status: 'active', createdAt: '2026-07-01T05:00:00Z', updatedAt: '2026-07-01T05:00:00Z', ...o });
+const asgItems = [
+  asgItem(5, {}),
+  asgItem(6, { title: 'Water cycle model', subjectName: 'Environmental studies', assignmentType: 'project', dueOn: '2026-07-20', maxScore: 25.5, lifecycle: 'draft', submissionCount: 0, classSectionId: 'cs2', sectionName: 'B' }),
+  asgItem(4, { title: 'Hindi dictation', subjectName: 'Hindi', assignmentType: 'classwork', dueOn: '2026-06-28', maxScore: null, lifecycle: 'closed', submissionCount: 31, className: 'Class 6', classSectionId: 'cs3' }),
+];
+const asgSub = (n, o) => ({ id: `sub${n}`, assignmentId: 'as5', assignmentCode: 'ASG-000045', assignmentTitle: 'Fractions worksheet', dueOn: '2026-07-08', classSectionId: 'cs1', yearId: 'y1', yearCode: '2026-27', studentId: `st${n}`, registrationCode: `R-10${n}`, studentName: 'Diya Singh', submittedOn: '2026-07-07', late: false, reference: 'Notebook page 12', obtainedScore: 8.5, stage: 'reviewed', remarks: null, createdAt: '2026-07-07T05:00:00Z', updatedAt: '2026-07-07T05:00:00Z', ...o });
+const asgSubs = [asgSub(1, {}), asgSub(2, { studentName: 'Kabir Iyer', submittedOn: '2026-07-10', late: true, obtainedScore: 6.25, stage: 'submitted', reference: null }), asgSub(3, { studentName: 'Aarav Sharma', obtainedScore: null, stage: 'returned', remarks: 'Show the working.' })];
+// Assignment insights (ASG-01): rates in basis points, null when there is nothing to divide.
+const asgFig = (assignments, recipients, submitted, late, pendingReview, scored, averageScoreBp) => ({ assignments, recipients, submitted, late, pendingReview, scored, submissionBp: recipients ? Math.floor((submitted * 10000) / recipients) : null, averageScoreBp });
+const asgDash = () => {
+  const teacher = asgMode === 'teacher';
+  const sections = [
+    { id: 'cs1', name: 'Class 5 A', figures: asgFig(6, 192, 171, 12, 9, 120, 7425) },
+    ...(teacher ? [] : [{ id: 'cs2', name: 'Class 5 B', figures: asgFig(5, 150, 118, 20, 14, 64, 6610) }]),
+    { id: 'cs3', name: 'Class 6 A', figures: asgFig(4, 124, 96, 4, 0, 0, null) },
+  ];
+  const total = (k) => sections.reduce((n, x) => n + x.figures[k], 0);
+  const figures = asgMode === 'empty' ? asgFig(0, 0, 0, 0, 0, 0, null) : asgFig(total('assignments'), total('recipients'), total('submitted'), total('late'), total('pendingReview'), total('scored'), teacher ? 7425 : 7083);
+  const progress = (n, title, cls, sec, subject, due, f, lifecycle = 'published') => ({ id: `as${n}`, code: `ASG-00004${n}`, title, dueOn: due, lifecycle, className: cls, sectionName: sec, subjectName: subject, teacherName: 'Ravi Nair', figures: f });
+  return {
+    yearId: 'y1', yearName: '2026-27', from: null, to: null, figures,
+    byClassSection: asgMode === 'empty' ? [] : sections,
+    bySubject: asgMode === 'empty' ? [] : [{ id: 'sub1', name: 'Mathematics', figures: asgFig(8, 250, 214, 18, 11, 150, 7310) }, { id: 'sub2', name: 'Hindi', figures: asgFig(4, 124, 96, 4, 0, 0, null) }],
+    // A-39 (d): drafts per teacher for school-wide viewers only; a teacher limited to sections gets null
+    byTeacher: asgMode === 'empty' ? [] : teacher ? [{ id: 'u2', name: 'Ravi Nair', figures: asgFig(10, 316, 267, 16, 9, 120, 7425), drafts: null }] : [{ id: 'u5', name: 'Meera Iyer', figures: asgFig(0, 0, 0, 0, 0, 0, null), drafts: 3 }, { id: 'u2', name: 'Ravi Nair', figures: asgFig(10, 316, 267, 16, 9, 120, 7425), drafts: 2 }],
+    recent: asgMode === 'empty' ? [] : [progress(5, 'Fractions worksheet', 'Class 5', 'A', 'Mathematics', '2026-07-08', asgFig(1, 32, 28, 3, 2, 26, 8120)), progress(4, 'Hindi dictation', 'Class 6', 'A', 'Hindi', '2026-06-28', asgFig(1, 31, 31, 0, 0, 0, null), 'closed')],
+  };
+};
+const asgTrend = () => ({ yearId: 'y1', yearName: '2026-27', months: asgMode === 'empty' ? [] : [['2026-04', 2, 64, 60], ['2026-05', 3, 96, 81], ['2026-06', 4, 128, 97], ['2026-07', 6, 182, 147], ['2026-08', 0, 0, 0]].filter((m) => m[1] > 0).map(([id, a, r, sub]) => ({ id, name: id, figures: asgFig(a, r, sub, 3, 2, sub - 10, 7100) })) });
+const asgAccess = () => ({
+  user: { id: asgMode === 'teacher' ? 'u2' : 'u1', name: asgMode === 'teacher' ? 'Ravi Nair' : 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['aca', 'stu', 'iam', 'wfl', 'asg'] },
+  permissions: asgMode === 'denied' ? ['aca.classes.view'] : [...permissions, ...asgPerms],
+  scopes: asgMode === 'teacher' ? { 'asg.assignments': ['class_section:cs1', 'class_section:cs3'], 'asg.assignment_submissions': ['class_section:cs1', 'class_section:cs3'], 'asg.assignment_insights': ['class_section:cs1', 'class_section:cs3'] } : {},
+  fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1,
+});
+function asgRoute(path, json) {
+  const list = (items) => (asgMode === 'error' ? json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' }) : json(200, { items: asgMode === 'empty' ? [] : items, page: { number: 1, size: 25, total: asgMode === 'empty' ? 0 : items.length } }));
+  if (path === '/me/access') return json(200, asgAccess());
+  if (path === '/assignments') return list(asgMode === 'teacher' ? asgItems.filter((a) => a.classSectionId !== 'cs2') : asgItems);
+  if (path === '/assignment-submissions') return list(asgSubs);
+  if (path === '/class-section-mappings') return json(200, { items: asgSections, page: { number: 1, size: 200, total: 3 } });
+  if (path === '/subjects') return json(200, { items: [{ id: 'sub1', name: 'Mathematics' }, { id: 'sub2', name: 'Hindi' }], page: { number: 1, size: 200, total: 2 } });
+  if (path === '/academic-years') return json(200, { items: [{ id: 'y1', name: '2026-27' }], page: { number: 1, size: 200, total: 1 } });
+  if (path === '/assignment-insights/dashboard') return asgMode === 'error' ? json(500, { code: 'internal', detail: 'The figures could not be loaded. Please try again.' }) : json(200, asgDash());
+  if (path === '/assignment-insights/trend') return asgMode === 'error' ? json(500, { code: 'internal' }) : json(200, asgTrend());
+  return null;
+}
+
 // Year rollover (TEN-01)
 let rolloverMode = 'off';
+
+// Certificate and print templates (CRT-03, CRT-05). Template text is plain text; the mock row carries markup on purpose
+// so the screenshot shows it printed as text.
+let crtMode = 'ready';
+const crtPh = (name, label, example) => ({ name, label, example });
+const certPlaceholders = [crtPh('student.name', "Student's full name", 'Aarav Sharma'), crtPh('student.registrationCode', 'Registration code', 'REG-2024-0117'), crtPh('student.dateOfBirth', 'Date of birth', '14 Mar 2014'), crtPh('student.className', 'Class', 'Class 6'), crtPh('student.sectionName', 'Section', 'A'), crtPh('guardian.names', 'Parents or guardians', 'Ramesh Sharma (Father)'), crtPh('year.name', 'Academic year', '2026-27'), crtPh('school.name', 'School name', 'Demo Public School'), crtPh('certificate.issuedOn', 'Date of issue', '02 Dec 2026')];
+const receiptTokens = [crtPh('school.name', 'School name', 'Demo Public School'), crtPh('receipt.number', 'Receipt number', 'RCT-000245'), crtPh('receipt.paidOn', 'Date paid', '02 Dec 2026'), crtPh('receipt.total', 'Total paid', '₹12,500.00'), crtPh('student.name', "Student's full name", 'Aarav Sharma')];
+const certTemplates = [
+  { id: 'ct1', code: 'BON', title: 'Bonafide certificate', signedBy: 'Principal', printQr: true, salutation: 'To whom it may concern', description: 'For bank, passport and scholarship forms.', body: 'This is to certify that {{student.name}} is a bonafide student of {{school.name}} in {{student.className}} for {{year.name}}.', status: 'active' },
+  { id: 'ct2', code: 'CHR', title: 'Character certificate', signedBy: 'Principal', printQr: false, salutation: null, description: '<b>Not bold</b>: shown as typed', body: '{{student.name}} bore a good moral character.', status: 'inactive' },
+];
+const printTemplates = [
+  { id: 'pt1', code: 'RCPT', documentKind: 'fee_receipt', title: 'Fee receipt', note: 'Fees once paid are not refunded.', noteOnlyWhenApplies: false, signedBy: 'Cashier', perPage: 2, footerNote: 'Thank you, {{student.name}}.', description: null, isDefault: true, printQr: true, status: 'active' },
+  { id: 'pt2', code: 'TC', documentKind: 'transfer_certificate', title: 'Transfer certificate', note: null, noteOnlyWhenApplies: false, signedBy: 'Principal', perPage: 1, footerNote: null, description: 'School copy kept in the register.', isDefault: true, printQr: false, status: 'active' },
+];
+// Report card templates (CRT-04): one class-specific template and one for every class and any term.
+const rcTemplate = (o) => ({ id: 'rc1', code: 'T1-VI', title: 'Term 1 report card', classId: 'c6', classCode: 'VI', termIds: ['at1'], termCodes: ['T1'], showAttendance: true, showGradeLegend: true, showStudentPhoto: true, showBoardLogo: false, signatures: ['class_teacher', 'principal', 'parent'], classTeacherBlankLine: true, printDigitalSignatures: false, footerNote: null, description: null, marksHeading: 'Scholastic areas', coScholasticHeading: 'Co-scholastic areas', nonScholasticHeading: null, status: 'active', ...o });
+const rcTemplates = [rcTemplate({}), rcTemplate({ id: 'rc2', code: 'ANNUAL', title: 'Annual report card', classId: null, classCode: null, termIds: [], termCodes: [], status: 'inactive' })];
+const rcTerms = [{ id: 'at1', yearId: 'y1', yearName: '2026-27', code: 'T1', title: 'Term 1' }, { id: 'at2', yearId: 'y1', yearName: '2026-27', code: 'T2', title: 'Term 2' }, { id: 'at3', yearId: 'y2', yearName: '2027-28', code: 'T1', title: 'Term 1' }];
+const rcSigners = [{ code: 'class_teacher', label: 'Class teacher' }, { code: 'principal', label: 'Principal' }, { code: 'parent', label: 'Parent or guardian' }, { code: 'exam_controller', label: 'Examination controller' }];
+const crtPage = (items) => ({ items: crtMode === 'empty' ? [] : items, page: { number: 1, size: 25, total: crtMode === 'empty' ? 0 : items.length } });
 const rollYear = (id, code, name, start, end, cur) => ({ id, code, name, startDate: start, endDate: end, isCurrent: cur, status: 'active' });
 const rollY1 = rollYear('y1', '2026-27', '2026-27', '2026-04-01', '2027-03-31', true);
 const rollY2 = rollYear('y2', '2027-28', '2027-28', '2027-04-01', '2028-03-31', false);
@@ -363,8 +566,31 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/auth/support-visit') return json(200, { accessToken: 'visit1', accessTokenExpiresAt: new Date(Date.now() + 18e5).toISOString(), refreshTokenExpiresAt: new Date(Date.now() + 18e5).toISOString(), mustChangePassword: false });
     if (path === '/me/access' && route.request().headers()['authorization'] === 'Bearer visit1')
       return json(200, { user: { id: 'p1', name: 'Rohan Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'stu', 'iam'] }, visit: { by: 'Rohan Mehta', reason: 'Fees report shows the wrong total for class 5', expiresAt: new Date(Date.now() + 18e5).toISOString() }, permissions: permissions.filter((p) => p.endsWith('.view')), scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 0 });
+    if (asgMode !== 'off') {
+      const r = asgRoute(path, json);
+      if (r) return r;
+    }
+    if (path === '/me/access' && parentMode)
+      return json(200, { user: { id: 'g1', name: 'Priya Mehta', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['stu', 'att', 'iam', 'fee'] }, permissions: [], scopes: {}, fieldMasks: {}, workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'profile', label: 'Profile', order: 99 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+    if (path === '/me/access' && studentMode)
+      return json(200, { user: { id: 'su1', name: 'Aarav Shah', tier: 'tenant', personType: 'student', studentId: 'st1' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['stu', 'att', 'iam', 'slf'] }, permissions: [], scopes: {}, fieldMasks: {}, workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }, { screenId: 'profile', label: 'Profile', order: 99 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+    if (path === '/me/children' && parentMode) return json(200, { items: myChildren });
+    if (path.startsWith('/me/children/') && path.endsWith('/profile')) return json(200, studentMode ? studentProfile : myProfile);
+    if (path.startsWith('/me/children/') && path.endsWith('/photo')) return json(200, { url: myPhoto, expiresAt: new Date(Date.now() + 3e5).toISOString() });
+    if (path === '/me/workspace') return json(200, staffWorkspace);
+    if (path === '/me/profile') return json(200, staffProfile);
+    if (path === '/me/documents') return json(200, { items: staffDocs });
+    if (path === '/me/attendance-calendar') return json(200, myCalendar(new URL(route.request().url()).searchParams.get('month')));
+    if (path === '/me/fee-dues') return json(200, { currency: 'INR', items: myDues() });
+    if (path === '/me/fee-payments') return json(200, { items: myPayments });
+    if (path === '/me/fee-declarations') return json(200, { items: myDeclarations });
+    if (path === '/me/diary') return json(200, myDiary(new URL(route.request().url()).searchParams.get('weekOf')));
+    if (path === '/me/assignments') return json(200, { items: myAssignments(new URL(route.request().url()).searchParams.get('status')) });
+    if (path.startsWith('/me/assignments/')) return json(200, myHomework.find((a) => a.id === path.split('/')[3]) ?? myHomework[0]);
+    if (path === '/me/today') return json(200, myToday());
+    if (path === '/me/leave-requests') return json(200, { items: studentMode ? [] : myLeave() });
     if (path === '/me/access')
-      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'trn'] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1 });
+      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'trn', 'stf', 'exm', ...(crtMode === 'nomodule' ? [] : ['crt'])] }, permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: ['fee.concession', 'student.transfer'] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
     if (rolloverMode !== 'off' && path === '/year-rollover/checklist') return json(200, rollChecklist());
     if (rolloverMode !== 'off' && path === '/year-rollover/history') return json(200, { items: rolloverMode === 'empty' ? [] : rollHistory, page: { number: 1, size: 25, total: rolloverMode === 'empty' ? 0 : rollHistory.length } });
@@ -374,8 +600,14 @@ async function mockApi(page, signedIn, mfa) {
       if (rolloverMode === 'failed' && step === 'class_sections') return json(500, { code: 'internal', detail: 'Something went wrong. Please try again.' });
       return json(200, step === 'holidays' ? rollResult(step, { createdCount: 14, existingCount: 1, skippedCount: 3, reviewCount: 9 }) : step === 'terms' ? rollResult(step, { createdCount: 2, conflictCount: 1, items: rollPreviews.terms.items.slice(0, 1) }) : rollResult(step, { createdCount: step === 'make_current' ? 1 : 24, warnings: step === 'class_sections' ? ['2 mappings were copied without a room because the room no longer exists.'] : [] }));
     }
-    if (path === '/me/notifications') return json(200, { items: notifications, page: { number: 1, size: 10, total: notifications.length }, unreadCount: 3 });
+    if (path === '/me/notifications') {
+      if (notifMode === 'denied') return json(403, { code: 'read_only_visit', detail: 'Read-only visit.' });
+      if (notifMode === 'error') return json(500, { code: 'internal', detail: 'Something went wrong.' });
+      const items = notifMode === 'empty' ? [] : notifications;
+      return json(200, { items, page: { number: 1, size: 20, total: items.length }, unreadCount: items.filter((n) => !n.readAt).length });
+    }
     if (path.startsWith('/me/notifications/')) return route.fulfill({ status: 204 });
+    if (path === '/approvals' && approvalsForbidden) return json(403, { code: 'permission_denied', detail: 'No access.' });
     if (path === '/approvals') return json(200, { items: approvalsEmpty ? [] : approvalInbox, page: { number: 1, size: 20, total: approvalsEmpty ? 0 : approvalInbox.length } });
     if (path === '/approvals/mine') return json(200, { items: approvalsEmpty ? [] : approvalMine, page: { number: 1, size: 20, total: approvalsEmpty ? 0 : approvalMine.length } });
     if (path === '/approvals/delegations' && route.request().method() === 'POST') return handoverDenied ? json(403, { code: 'forbidden', detail: 'Not allowed.' }) : json(201, handoversGiven[0]);
@@ -466,6 +698,15 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/concession-types') return json(200, { items: [{"id":"concessionTypes1","code":"SIB","name":"Sibling","valueType":"fixed","defaultValue":50000,"currency":"INR","rteOnly":false,"description":null,"status":"active"},{"id":"concessionTypes2","code":"STF","name":"Staff ward","valueType":"percentage","defaultValue":2500,"currency":"INR","rteOnly":false,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/student-absences') return json(200, { items: [{"id":"studentAbsences1","code":"ABS-000001","registrationCode":"R-1","studentName":"Asha Verma","className":"Class 5","reason":"Fever","firstDayAway":"2026-07-01","lastDayAway":"2026-07-03","stage":"reported","reportedBy":"Mother","studentId":"s1","excuseRequested":true,"note":null},{"id":"studentAbsences2","code":"ABS-000002","registrationCode":"R-2","studentName":"Ravi Kumar","className":"Class 6","reason":"Family function","firstDayAway":"2026-07-08","lastDayAway":"2026-07-08","stage":"excused","reportedBy":null,"studentId":"s2","excuseRequested":false,"note":null}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/attendance-registers') return json(200, { items: [{"id":"attendanceRegisters1","code":"ATR-000001","className":"Class 5","sectionName":"A","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s1"},{"id":"attendanceRegisters2","code":"ATR-000002","className":"Class 5","sectionName":"B","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s2"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/certificate-templates/placeholders') return json(200, { items: certPlaceholders });
+    if (path === '/print-templates/tokens/fee_receipt') return json(200, { documentKind: 'fee_receipt', items: receiptTokens });
+    if (path === '/certificate-templates' && route.request().method() === 'POST') return json(400, { code: 'validation_failed', detail: 'Check the highlighted fields.', errors: [{ field: 'body', code: 'unknown_placeholder', message: 'Unknown placeholder: {{student.nme}}. Choose one from the list.' }] });
+    if (path === '/print-templates' && route.request().method() === 'POST') return json(400, { code: 'validation_failed', detail: 'Check the highlighted fields.', errors: [{ field: 'isDefault', code: 'another_default', message: 'Another template is already the default for this document. Unset it first.' }] });
+    if (path === '/certificate-templates') return crtMode === 'error' ? json(500, { code: 'internal', detail: 'The certificate templates could not be loaded. Try again in a moment.' }) : json(200, crtPage(certTemplates));
+    if (path === '/print-templates') return json(200, crtPage(printTemplates));
+    if (path === '/report-card-templates/signature-options') return json(200, { items: rcSigners });
+    if (path === '/report-card-templates') return json(200, crtPage(rcTemplates));
+    if (path === '/academic-terms') return json(200, { items: rcTerms, page: { number: 1, size: 200, total: rcTerms.length } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (transportMode === 'error' && path.startsWith('/transport-')) return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
@@ -473,6 +714,23 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/transport-stops') return json(200, { items: [{"id":"transportStops1","code":"ST-01","name":"Laxmi Nagar Chowk","zone":"East","landmark":"Opposite the metro station","latitude":28.630567,"longitude":77.277376,"description":null,"status":"active"},{"id":"transportStops2","code":"ST-02","name":"Preet Vihar Market","zone":"East","landmark":null,"latitude":null,"longitude":null,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/transport-routes') return json(200, { items: [{"id":"transportRoutes1","code":"R-01","name":"East Delhi loop","runs":"both","origin":"Laxmi Nagar Chowk","destination":"School main gate","distanceMeters":12500,"estimatedMinutes":45,"description":null,"status":"active"},{"id":"transportRoutes2","code":"R-02","name":"Mayur Vihar express","runs":"pickup","origin":"Mayur Vihar Phase 1","destination":"School main gate","distanceMeters":8000,"estimatedMinutes":30,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/transport-vehicles') return json(200, { items: [{"id":"transportVehicles1","code":"BUS-07","registrationNumber":"DL 1P C 4521","vehicleType":"bus","make":"Tata","model":"Starbus","color":"Yellow","seatingCapacity":40,"fuelType":"cng","isOwned":true,"description":null,"status":"active"},{"id":"transportVehicles2","code":"VAN-02","registrationNumber":"DL 3C AB 1234","vehicleType":"van","make":"Force","model":"Traveller","color":null,"seatingCapacity":12,"fuelType":"diesel","isOwned":false,"description":null,"status":"under_maintenance"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/examination-types') return json(200, { items: [{ id: 'et1', code: 'UT', name: 'Unit test', weightage: 1000, description: null, status: 'active' }, { id: 'et2', code: 'HY', name: 'Half-yearly', weightage: 3000, description: null, status: 'active' }, { id: 'et3', code: 'AN', name: 'Annual', weightage: 6000, description: 'Board pattern', status: 'active' }], page: { number: 1, size: 25, total: 3 } });
+    if (path === '/grade-scales') return json(200, { items: [{ id: 'gs1', code: 'CBSE9', name: 'Nine-point scale', description: null, bandCount: 3, status: 'active' }, { id: 'gs2', code: 'PRI', name: 'Primary descriptive', description: null, bandCount: 0, status: 'inactive' }], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/grade-scale-bands') return json(200, { items: [{ id: 'b1', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'A1', minPercent: 9100, maxPercent: 10000, gradePoint: 10, color: '#2E7D32', remarks: 'Outstanding' }, { id: 'b2', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'A2', minPercent: 8100, maxPercent: 9050, gradePoint: 9, color: null, remarks: null }, { id: 'b3', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'B1', minPercent: 7100, maxPercent: 8050, gradePoint: 8, color: null, remarks: null }], page: { number: 1, size: 25, total: 3 } });
+    if (path === '/entrance-exams') return json(200, { items: [{ id: 'ee1', code: 'EEX-000001', yearId: 'y2', yearName: '2027-28', title: 'Class 6 admission test', examDate: '2027-02-14', examCentre: 'Main block, Hall 2', startTime: '10:00', endTime: '11:30', maxMarks: 100, passingMarks: 40, instructions: 'Bring a pencil and the admit card.', classCount: 2, createdAt: '', updatedAt: '' }, { id: 'ee2', code: 'EEX-000002', yearId: 'y2', yearName: '2027-28', title: 'Class 9 scholarship test', examDate: '2027-02-21', examCentre: null, startTime: '09:00', endTime: '10:00', maxMarks: 50, passingMarks: 20, instructions: null, classCount: 0, createdAt: '', updatedAt: '' }], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/entrance-exam-registrations') {
+      const cand = (n, o) => ({ id: `eer${n}`, entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', examDate: '2027-02-14', rollNumber: n, studentRegistrationId: `r${n}`, applicationNumber: `REG-00004${n}`, applicantName: 'Diya Singh', classId: 'c6', className: 'Class 6', status: 'registered', withdrawnAt: null, createdAt: '2026-12-01T09:00:00Z', updatedAt: '2026-12-01T09:00:00Z', ...o });
+      const items = [cand(1, {}), cand(2, { applicantName: 'Kabir Iyer', status: 'withdrawn', withdrawnAt: '2026-12-03T09:00:00Z' }), cand(3, { applicantName: 'Aarav Sharma', className: 'Class 7', classId: 'c7' })];
+      return json(200, { items, page: { number: 1, size: 25, total: items.length } });
+    }
+    if (path === '/entrance-exam-mappings') {
+      const e = new URL(route.request().url()).searchParams.get('entranceExamId');
+      const all = [{ id: 'em1', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c6', classCode: 'VI', className: 'Class 6', minAgeMonths: 126, maxAgeMonths: 137, ageOnDate: '2027-03-31', createdAt: '', updatedAt: '' }, { id: 'em2', entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', yearId: 'y2', yearName: '2027-28', classId: 'c7', classCode: 'VII', className: 'Class 7', minAgeMonths: null, maxAgeMonths: null, ageOnDate: null, createdAt: '', updatedAt: '' }];
+      const items = e ? all.filter((m) => m.entranceExamId === e) : all;
+      return json(200, { items, page: { number: 1, size: 25, total: items.length } });
+    }
+    if (path === '/examinations') return json(200, { items: [{ id: 'ex1', title: 'Unit test 1: Mathematics', examinationTypeId: 'et1', examinationTypeCode: 'UT', examinationTypeName: 'Unit test', termId: 't1', termTitle: 'Term 1', yearId: 'y1', yearName: '2026-27', classId: 'c5', classCode: 'V', className: 'Class 5', sectionId: 'sa', sectionCode: 'A', sectionName: 'A', subjectId: 'sub1', subjectCode: 'MAT', subjectName: 'Mathematics', teacherId: 'u2', teacherName: 'Ravi Nair', examDate: '2026-12-04', startTime: '09:30', endTime: '10:30', maxMarks: 25, passingMarks: 9, createdAt: '', updatedAt: '' }, { id: 'ex2', title: 'Half-yearly: English', examinationTypeId: 'et2', examinationTypeCode: 'HY', examinationTypeName: 'Half-yearly', termId: 't1', termTitle: 'Term 1', yearId: 'y1', yearName: '2026-27', classId: 'c5', classCode: 'V', className: 'Class 5', sectionId: 'sb', sectionCode: 'B', sectionName: 'B', subjectId: 'sub2', subjectCode: 'ENG', subjectName: 'English', teacherId: null, teacherName: null, examDate: '2026-12-15', startTime: null, endTime: null, maxMarks: 80, passingMarks: 27, createdAt: '', updatedAt: '' }], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/daily-diary-entries') return json(200, { items: [{"id":"dailyDiary1","classSectionId":"m1","className":"Class 5 A","date":"2026-11-25","subjectId":"sub1","subjectName":"Mathematics","period":2,"taught":"Fractions: adding unlike denominators","homework":"Exercise 4.2, questions 1 to 10","homeworkDue":"2026-11-26","familyNote":null,"teacherName":"Asha Verma"},{"id":"dailyDiary2","classSectionId":"m1","className":"Class 5 A","date":"2026-11-25","subjectId":null,"subjectName":null,"period":null,"taught":null,"homework":"Bring a leaf for the science project","homeworkDue":null,"familyNote":"Sports day practice on Friday.","teacherName":"Asha Verma"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/enquiry-discussions') {
       const e = new URL(route.request().url()).searchParams.get('enquiryId');
       const items = e ? discussions.filter((d) => d.enquiryId === e) : discussions;
@@ -480,6 +738,13 @@ async function mockApi(page, signedIn, mfa) {
     }
     if (path === '/admission-insights') return insightsMode === 'error' ? json(500, { code: 'internal', detail: 'The figures could not be loaded. Please try again.' }) : json(200, insightsMode === 'empty' ? emptyInsights : insights);
     if (path === '/enquiries') return json(200, { items: enquiries, page: { number: 1, size: 25, total: enquiries.length } });
+    if (path === '/student-conduct-records' && route.request().method() === 'GET') {
+      if (conductMode === 'error') return json(500, { code: 'internal', detail: 'The conduct records could not be loaded. Please try again.' });
+      const items = conductMode === 'empty' ? [] : conduct;
+      return json(200, { items, page: { number: 1, size: 25, total: items.length } });
+    }
+    if (path === '/student-conduct-records' && route.request().method() === 'POST') return json(201, conduct[0]);
+    if (path.startsWith('/student-conduct-records/')) return route.request().method() === 'DELETE' ? route.fulfill({ status: 204 }) : json(200, conduct[0]);
     if (path === '/student-pauses' && route.request().method() === 'GET') {
       if (pausesMode === 'error') return json(500, { code: 'internal', detail: 'The pauses could not be loaded. Please try again.' });
       const items = pausesMode === 'empty' ? [] : pauses;
@@ -535,8 +800,9 @@ async function mockApi(page, signedIn, mfa) {
     if (path.startsWith('/student-transfers/')) return json(200, transfers[0]);
     if (path === '/admissions') return json(200, { items: admissions, page: { number: 1, size: 25, total: admissions.length } });
     if (path.startsWith('/admissions/') && path.endsWith('/admit')) return json(201, { registrationId: 'r43', applicationNumber: 'REG-00043', alreadyAdmitted: false, student: { id: 's9', registrationCode: 'STU-000045', fullName: 'Diya Singh', className: 'Nursery', sectionName: 'A', rollNumber: '1' }, enrollmentId: 'e1', yearName: '2027-28', guardians: [], notes: [] });
-    if (path === '/class-section-mappings') return json(200, { items: [{ id: 'm1', classId: 'c1', yearId: 'y1', sectionId: 's1', sectionName: 'A' }, { id: 'm2', classId: 'c1', yearId: 'y1', sectionId: 's2', sectionName: 'B' }, { id: 'm3', classId: 'c2', yearId: 'y1', sectionId: 's1', sectionName: 'A' }], page: { number: 1, size: 200, total: 3 } });
+    if (path === '/class-section-mappings') return json(200, { items: [{ id: 'm1', classId: 'c1', className: 'Class 5', yearId: 'y1', sectionId: 's1', sectionName: 'A' }, { id: 'm2', classId: 'c1', className: 'Class 5', yearId: 'y1', sectionId: 's2', sectionName: 'B' }, { id: 'm3', classId: 'c2', className: 'Class 6', yearId: 'y1', sectionId: 's1', sectionName: 'A' }], page: { number: 1, size: 200, total: 3 } });
     if (path === '/student-registrations') return json(200, { items: registrations, page: { number: 1, size: 25, total: registrations.length } });
+    if (path === '/academic-years') return json(200, { items: [{ id: 'y1', name: '2026-27' }, { id: 'y2', name: '2027-28' }], page: { number: 1, size: 200, total: 2 } });
     if (path === '/classes') return json(200, { items: [{ id: 'c1', name: 'Nursery' }, { id: 'c2', name: 'Class 1' }], page: { number: 1, size: 200, total: 2 } });
     if (path === '/students') return json(200, { items: students, page: { number: 1, size: 25, total: students.length } });
     return json(200, { items: [], page: { number: 1, size: 25, total: 0 } });
@@ -624,6 +890,14 @@ const screens = [
   { name: 'elective-changes', path: '/student-elective-changes', signedIn: true, ready: 'text=Wants to study medicine' , then: (p) => p.waitForSelector('text=Too late in the term') },
   { name: 'elective-changes-cancel', path: '/student-elective-changes', signedIn: true, ready: 'text=Wants to study medicine', then: (p) => p.getByRole('button', { name: 'Cancel the request for Kabir Mehta' }).click().then(() => p.waitForSelector('role=alertdialog')) },
   { name: 'elective-changes-empty', path: '/student-elective-changes', signedIn: true, electives: 'empty', ready: 'text=No change requests yet' },
+  { name: 'conduct', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta' },
+  { name: 'conduct-add', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: 'Add conduct record' }).click().then(() => p.waitForSelector('role=dialog[name="Add conduct record"]')) },
+  { name: 'conduct-add-errors', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: async (p) => { await p.getByRole('button', { name: 'Add conduct record' }).click(); const d = p.getByRole('dialog', { name: 'Add conduct record' }); await d.getByRole('button', { name: 'Add record' }).click(); await d.getByText('Choose the student.').waitFor(); } },
+  { name: 'conduct-edit', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: /^Edit conduct record of Kabir Mehta/ }).click().then(() => p.waitForSelector('role=dialog[name="Edit conduct record"]')) },
+  { name: 'conduct-detail', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: /^View conduct record of Meera Iyer/ }).click().then(() => p.waitForSelector('[data-testid=conduct-detail]')) },
+  { name: 'conduct-delete-confirm', path: '/student-conduct', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: /^Delete conduct record of Kabir Mehta/ }).click().then(() => p.waitForSelector('role=alertdialog')) },
+  { name: 'conduct-empty', path: '/student-conduct', signedIn: true, conduct: 'empty', ready: 'text=No conduct records yet' },
+  { name: 'conduct-error', path: '/student-conduct', signedIn: true, conduct: 'error', ready: 'text=could not be loaded' },
   { name: 'pauses', path: '/student-pauses', signedIn: true, ready: 'text=Kabir Mehta' },
   { name: 'pauses-add', path: '/student-pauses', signedIn: true, ready: 'text=Kabir Mehta', then: (p) => p.getByRole('button', { name: 'Pause a student' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'pauses-add-other-error', path: '/student-pauses', signedIn: true, ready: 'text=Kabir Mehta', then: async (p) => { await p.getByRole('button', { name: 'Pause a student' }).click(); const d = p.getByRole('dialog', { name: 'Pause a student' }); await d.getByRole('combobox', { name: 'Reason *' }).selectOption('other'); await d.getByRole('button', { name: 'Pause student' }).click(); await d.getByText('Tell us the reason when you choose Other.').waitFor(); } },
@@ -689,6 +963,15 @@ const screens = [
   { name: 'handover-too-long', path: '/approvals?tab=handovers', signedIn: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /Hand over my approvals/ }).click(); await p.getByLabel(/^Ends/).fill(new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 16)); await p.getByRole('button', { name: 'Hand over', exact: true }).click(); await p.waitForSelector('text=Choose the colleague'); } },
   { name: 'handover-no-rights', path: '/approvals?tab=handovers', signedIn: true, denied: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /Hand over my approvals/ }).click(); await p.getByLabel(/^Colleague \*$/).fill('Ravi'); await p.waitForSelector('option:has-text("Ravi Nair")', { state: 'attached' }); await p.getByLabel('Colleague results').selectOption({ index: 1 }); await p.getByLabel(/^Ends/).fill(new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 16)); await p.getByRole('button', { name: 'Hand over', exact: true }).click(); await p.waitForSelector('text=only when you can decide some yourself'); } },
   { name: 'handover-end-confirm', path: '/approvals?tab=handovers', signedIn: true, ready: 'text=Away at a conference in Hyderabad', then: async (p) => { await p.getByRole('button', { name: /End handover to Kavita Rao now/ }).click(); await p.waitForSelector('role=alertdialog'); } },
+  { name: 'approvals-bulk-selected', path: '/approvals', signedIn: true, ready: 'text=Late fee waiver', then: async (p) => { await p.getByRole('checkbox', { name: /Kabir Kumar/ }).check(); await p.getByRole('checkbox', { name: /Ishaan Verma/ }).check(); await p.waitForSelector('text=2 selected'); } },
+  { name: 'approvals-bulk-confirm', path: '/approvals', signedIn: true, ready: 'text=Late fee waiver', then: async (p) => { await p.getByRole('checkbox', { name: /Kabir Kumar/ }).check(); await p.getByRole('button', { name: 'Approve 1' }).click(); await p.waitForSelector('role=alertdialog'); } },
+  { name: 'approvals-type-filter', path: '/approvals', signedIn: true, ready: 'text=Late fee waiver', then: async (p) => { await p.getByRole('button', { name: /^Transfer certificate 1$/ }).click(); await p.waitForSelector('text=Ishaan Verma'); } },
+  { name: 'approvals-not-permitted', path: '/approvals', signedIn: true, forbidden: true, ready: 'text=You do not have access to approvals' },
+  { name: 'notifications-page', path: '/notifications', signedIn: true, ready: 'text=Student import finished' },
+  { name: 'notifications-unread', path: '/notifications', signedIn: true, ready: 'text=Student import finished', then: async (p) => { await p.getByRole('button', { name: 'Unread', exact: true }).click(); await p.waitForSelector('text=Your password was reset'); } },
+  { name: 'notifications-empty', path: '/notifications', signedIn: true, notif: 'empty', ready: 'text=You are all caught up' },
+  { name: 'notifications-error', path: '/notifications', signedIn: true, notif: 'error', ready: 'text=We could not load your notifications' },
+  { name: 'notifications-denied', path: '/notifications', signedIn: true, notif: 'denied', ready: 'text=Notifications are not available here' },
   { name: 'approvals-empty', path: '/approvals', signedIn: true, empty: true, ready: 'text=Nothing is waiting for you' },
   { name: 'fee-categories', path: '/fee-categories', signedIn: true, ready: 'text=Tuition' },
   { name: 'fee-categories-add', path: '/fee-categories', signedIn: true, ready: 'text=Tuition', then: (p) => p.getByRole('button', { name: 'Add fee category' }).click().then(() => p.waitForSelector('role=dialog')) },
@@ -730,6 +1013,71 @@ const screens = [
   { name: 'transport-routes-edit', path: '/transport-routes', signedIn: true, ready: 'text=East Delhi loop', then: (p) => p.getByRole('button', { name: 'Edit East Delhi loop' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'transport-stops-empty', path: '/transport-stops', signedIn: true, transport: 'empty', ready: 'text=No transport stops yet' },
   { name: 'transport-vehicles-error', path: '/transport-vehicles', signedIn: true, transport: 'error', ready: 'text=Try again' },
+  { name: 'examination-types', path: '/examination-types', signedIn: true, ready: 'text=Half-yearly' },
+  { name: 'examination-types-add', path: '/examination-types', signedIn: true, ready: 'text=Half-yearly', then: (p) => p.getByRole('button', { name: 'Add examination type' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'grade-scales', path: '/grade-scales', signedIn: true, ready: 'text=Nine-point scale' },
+  { name: 'grade-scales-add', path: '/grade-scales', signedIn: true, ready: 'text=Nine-point scale', then: (p) => p.getByRole('button', { name: 'Add grade scale' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'grade-bands', path: '/grade-scales/bands?scaleId=gs1', signedIn: true, ready: 'text=Outstanding' },
+  { name: 'grade-bands-add', path: '/grade-scales/bands?scaleId=gs1', signedIn: true, ready: 'text=Outstanding', then: (p) => p.getByRole('button', { name: 'Add band' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'examinations', path: '/examinations', signedIn: true, ready: 'text=Unit test 1: Mathematics' },
+  { name: 'examinations-add', path: '/examinations', signedIn: true, ready: 'text=Unit test 1: Mathematics', then: (p) => p.getByRole('button', { name: 'Add examination' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'entrance-exams', path: '/entrance-exams', signedIn: true, ready: 'text=Class 6 admission test' },
+  { name: 'entrance-exams-add', path: '/entrance-exams', signedIn: true, ready: 'text=Class 6 admission test', then: (p) => p.getByRole('button', { name: 'Add entrance exam' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'entrance-exam-mapping', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7' },
+  { name: 'entrance-exam-mapping-add', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7', then: (p) => p.getByRole('button', { name: 'Add class mapping' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'entrance-exam-registrations', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma' },
+  { name: 'entrance-exam-registrations-add', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma', then: (p) => p.getByRole('button', { name: 'Register applicants' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'entrance-exam-registrations-pick', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma', then: async (p) => { await p.getByRole('button', { name: 'Register applicants' }).click(); await p.getByLabel('Entrance exam *').selectOption('ee1'); await p.waitForSelector('text=Application rejected, cannot be registered'); } },
+  { name: 'entrance-exam-mapping-edit', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7', then: (p) => p.getByRole('button', { name: 'Edit Class 6 for Class 6 admission test' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'assignments', path: '/assignments', signedIn: true, asg: 'ready', ready: 'text=ASG-000045' },
+  { name: 'assignments-add', path: '/assignments', signedIn: true, asg: 'ready', ready: 'text=ASG-000045', then: async (p) => { await p.getByRole('button', { name: 'Add assignment' }).click(); await p.waitForSelector('role=dialog'); await p.getByLabel('Maximum score').fill('7.555'); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForSelector('text=Use at most 2 decimal places.'); } },
+  { name: 'assignments-teacher', path: '/assignments', signedIn: true, asg: 'teacher', ready: 'text=ASG-000045', then: async (p) => { await p.getByRole('button', { name: 'Add assignment' }).click(); await p.waitForSelector('role=dialog'); } },
+  { name: 'assignments-empty', path: '/assignments', signedIn: true, asg: 'empty', ready: 'text=No assignments yet' },
+  { name: 'assignments-error', path: '/assignments', signedIn: true, asg: 'error', ready: 'text=Try again' },
+  { name: 'assignments-denied', path: '/assignments', signedIn: true, asg: 'denied', ready: 'text=Not available' },
+  { name: 'assignment-submissions', path: '/assignment-submissions', signedIn: true, asg: 'ready', ready: 'text=Kabir Iyer' },
+  { name: 'assignment-submissions-edit', path: '/assignment-submissions', signedIn: true, asg: 'ready', ready: 'text=Kabir Iyer', then: async (p) => { await p.getByRole('button', { name: 'Edit Kabir Iyer, ASG-000045' }).click(); await p.waitForSelector('role=dialog'); } },
+  { name: 'assignment-insights', path: '/assignment-insights', signedIn: true, asg: 'ready', ready: 'text=Month by month' },
+  { name: 'assignment-insights-table', path: '/assignment-insights', signedIn: true, asg: 'ready', ready: 'text=Month by month', then: async (p) => { await p.getByRole('button', { name: 'Show as a table' }).click(); } },
+  { name: 'assignment-insights-teacher', path: '/assignment-insights', signedIn: true, asg: 'teacher', ready: 'text=Month by month' },
+  { name: 'assignment-insights-drafts', path: '/assignment-insights', signedIn: true, asg: 'ready', ready: 'text=Month by month', then: (p) => p.getByRole('region', { name: 'By teacher' }).scrollIntoViewIfNeeded() },
+  { name: 'assignment-insights-teacher-no-drafts', path: '/assignment-insights', signedIn: true, asg: 'teacher', ready: 'text=Month by month', then: (p) => p.getByRole('region', { name: 'By teacher' }).scrollIntoViewIfNeeded() },
+  { name: 'assignment-insights-empty', path: '/assignment-insights', signedIn: true, asg: 'empty', ready: 'text=No assignments to count yet' },
+  { name: 'assignment-insights-error', path: '/assignment-insights', signedIn: true, asg: 'error', ready: 'text=Try again' },
+  { name: 'assignment-insights-denied', path: '/assignment-insights', signedIn: true, asg: 'denied', ready: 'text=Not available' },
+  { name: 'assignments-from-insights', path: '/assignments?counted=true&yearId=y1&teacherId=u2', signedIn: true, asg: 'ready', ready: 'text=ASG-000045' },
+  { name: 'assignment-submissions-empty', path: '/assignment-submissions', signedIn: true, asg: 'empty', ready: 'text=No assignment submissions yet' },
+  { name: 'my-child', path: '/my-child', signedIn: true, parent: true, ready: 'img[alt="Photo of Kabir Mehta"]' },
+  { name: 'my-child-attendance', path: '/my-child/attendance', signedIn: true, parent: true, full: true, ready: 'role=grid' },
+  { name: 'my-fees', path: '/my-fees', signedIn: true, parent: true, full: true, ready: 'text=Payments and receipts' },
+  { name: 'my-fees-declare', path: '/my-fees', signedIn: true, parent: true, ready: 'text=Payments and receipts', then: (p) => p.getByRole('button', { name: 'I already paid: Term 2 tuition' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'my-today', path: '/', signedIn: true, parent: true, full: true, ready: 'text=Attendance today' },
+  { name: 'my-today-student', path: '/', signedIn: true, student: true, sizes: ['phone'], ready: 'text=Attendance today' },
+  { name: 'my-leave', path: '/my-child/leave', signedIn: true, parent: true, full: true, ready: 'text=Waiting for the school' },
+  { name: 'my-leave-ask', path: '/my-child/leave', signedIn: true, parent: true, ready: 'text=Waiting for the school', then: (p) => p.getByRole('button', { name: 'Ask for leave' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'my-leave-empty', path: '/my-child/leave', signedIn: true, student: true, sizes: ['phone'], ready: 'text=No leave asked for yet.' },
+  { name: 'my-profile-student', path: '/my-child', signedIn: true, student: true, sizes: ['phone'], ready: 'img[alt="Photo of Aarav Shah"]' },
+  { name: 'my-diary', path: '/my-child/diary', signedIn: true, parent: true, full: true, ready: 'text=Exercise 4.2, questions 1 to 6.' },
+  { name: 'my-homework', path: '/my-child/homework', signedIn: true, parent: true, ready: 'text=Essay: a rainy day in my town', then: (p) => p.getByRole('button', { name: 'All', exact: true }).click().then(() => p.waitForSelector('text=Map of the rivers of India')) },
+  { name: 'my-homework-submit', path: '/my-child/homework', signedIn: true, parent: true, ready: 'text=Exercise 4.2, fractions', then: (p) => p.getByRole('button', { name: /Exercise 4.2, fractions/ }).click().then(() => p.waitForSelector('text=This work will be marked late')) },
+  { name: 'my-homework-scored', path: '/my-child/homework', signedIn: true, parent: true, sizes: ['phone'], ready: 'text=Essay: a rainy day in my town', then: async (p) => { await p.getByRole('button', { name: 'All', exact: true }).click(); await p.getByRole('button', { name: /Map of the rivers/ }).click(); await p.waitForSelector('text=Neat labels.'); } },
+  { name: 'staff-home', path: '/', signedIn: true, ready: 'text=Your day' },
+  { name: 'my-profile', path: '/my-profile', signedIn: true, full: true, ready: 'text=B.Ed. degree certificate' },
+  { name: 'daily-diary-entries', path: '/daily-diary-entries', signedIn: true, ready: 'text=Class 5 A' },
+  { name: 'daily-diary-entries-add', path: '/daily-diary-entries', signedIn: true, ready: 'text=Class 5 A', then: (p) => p.getByRole('button', { name: 'Add diary entry' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'certificate-templates', path: '/certificate-templates', signedIn: true, ready: 'text=Bonafide certificate' },
+  { name: 'certificate-templates-empty', path: '/certificate-templates', signedIn: true, crt: 'empty', ready: 'text=No certificate templates yet' },
+  { name: 'certificate-templates-error', path: '/certificate-templates', signedIn: true, crt: 'error', ready: 'text=could not be loaded' },
+  { name: 'certificate-templates-no-module', path: '/certificate-templates', signedIn: true, crt: 'nomodule', ready: 'text=Not available' },
+  { name: 'certificate-templates-add', path: '/certificate-templates', signedIn: true, ready: 'text=Bonafide certificate', then: async (p) => { await p.getByRole('button', { name: 'Add certificate template' }).click(); await p.waitForSelector('text=Choose one to insert it'); await p.getByRole('list', { name: 'Placeholders for certificate text' }).scrollIntoViewIfNeeded(); } },
+  { name: 'certificate-templates-unknown', path: '/certificate-templates', signedIn: true, ready: 'text=Bonafide certificate', then: async (p) => { await p.getByRole('button', { name: 'Add certificate template' }).click(); await p.getByLabel(/^Code/).fill('STD'); await p.getByLabel(/^Title/).fill('Study certificate'); await p.getByLabel(/^Certificate text/).fill('This is to certify that {{student.nme}} studies here.'); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForSelector('text=Unknown placeholder'); await p.getByText('Unknown placeholder').scrollIntoViewIfNeeded(); } },
+  { name: 'print-templates', path: '/print-templates', signedIn: true, ready: 'td:has-text("RCPT")' },
+  { name: 'print-templates-add', path: '/print-templates', signedIn: true, ready: 'td:has-text("RCPT")', then: async (p) => { await p.getByRole('button', { name: 'Add print template' }).click(); await p.getByRole('dialog').getByLabel('Document *').selectOption('fee_receipt'); await p.waitForSelector('text=Receipt number'); await p.getByText('Receipt number').scrollIntoViewIfNeeded(); } },
+  { name: 'print-templates-default', path: '/print-templates', signedIn: true, ready: 'td:has-text("RCPT")', then: async (p) => { await p.getByRole('button', { name: 'Add print template' }).click(); await p.getByLabel(/^Code/).fill('RCPT2'); await p.getByRole('dialog').getByLabel('Document *').selectOption('fee_receipt'); await p.getByLabel(/^Title/).fill('Fee receipt, two copies'); await p.getByLabel(/Use this template by default/).check(); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForSelector('text=already the default'); await p.getByText('already the default').scrollIntoViewIfNeeded(); } },
+  { name: 'report-card-templates', path: '/report-card-templates', signedIn: true, ready: 'text=Term 1 report card' },
+  { name: 'report-card-templates-empty', path: '/report-card-templates', signedIn: true, crt: 'empty', ready: 'text=No report card templates yet' },
+  { name: 'report-card-templates-edit', path: '/report-card-templates', signedIn: true, ready: 'text=Term 1 report card', then: async (p) => { await p.getByRole('button', { name: 'Edit Term 1 report card' }).click(); await p.waitForSelector('text=Signatures, in print order'); await p.getByRole('button', { name: 'Move Principal up' }).scrollIntoViewIfNeeded(); } },
+  { name: 'report-card-templates-copy', path: '/report-card-templates', signedIn: true, ready: 'text=Term 1 report card', then: (p) => p.getByRole('button', { name: 'Copy Term 1 report card' }).click().then(() => p.waitForSelector('role=alertdialog')) },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
@@ -744,20 +1092,28 @@ const only = process.env.UI_ONLY ? new RegExp(process.env.UI_ONLY) : null;
 for (const s of screens) {
   if (only && !only.test(s.name)) continue;
   for (const size of sizes) {
+    if (s.sizes && !s.sizes.includes(size.name)) continue;
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     approvalsEmpty = Boolean(s.empty);
+    notifMode = s.notif ?? 'ready';
+    parentMode = Boolean(s.parent);
+    studentMode = Boolean(s.student);
     insightsMode = s.insights ?? 'ready';
     promoMode = s.promo ?? 'off';
     rolloverMode = s.rollover ?? 'off';
+    crtMode = s.crt ?? 'ready';
     transfersMode = s.transfers ?? 'ready';
     identityMode = s.identity ?? 'ready';
     electivesMode = s.electives ?? 'ready';
+    conductMode = s.conduct ?? 'ready';
     pausesMode = s.pauses ?? 'ready';
     alumniMode = s.alumni ?? 'ready';
     transportMode = s.transport ?? 'ready';
+    asgMode = s.asg ?? 'off';
     towerMode = s.tower ?? 'ready';
     handoverDenied = Boolean(s.denied);
+    approvalsForbidden = Boolean(s.forbidden);
     await mockApi(page, s.signedIn, s.mfa);
     await page.goto(BASE + s.path);
     await page.waitForSelector(s.ready);

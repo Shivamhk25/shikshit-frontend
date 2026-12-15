@@ -10,5 +10,7 @@ export function ResourcePage<T extends { id: string }>({ descriptor }: { descrip
   const { session } = useAuth();
   const client = useMemo(() => createCrudClient<T, Record<string, unknown>>(session, API_BASE, descriptor.endpoint), [session, descriptor.endpoint]);
   const optionsClient = useCallback((endpoint: string) => createCrudClient<Record<string, unknown> & { id: string }, never>(session, API_BASE, endpoint), [session]);
-  return <CrudPage descriptor={descriptor} client={client} optionsClient={optionsClient} />;
+  // Keyed by endpoint: moving between two descriptor screens (a scale's "Bands" link, the menu) starts a fresh page
+  // instead of carrying over the previous screen's sort, filters and open form.
+  return <CrudPage key={descriptor.endpoint} descriptor={descriptor} client={client} optionsClient={optionsClient} />;
 }

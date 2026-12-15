@@ -75,7 +75,7 @@ const VIEW = ['stu.student_electives.view'];
 const ALL = [...VIEW, 'stu.student_electives.edit', 'stu.student_electives.delete', 'stu.student_elective_approvals.view', 'stu.student_elective_approvals.create', 'stu.student_elective_approvals.edit'];
 
 describe('the electives screens are registered', () => {
-  it.each([['student_electives', 'stu.student_electives.view', '/student-electives'], ['student_elective_changes', 'stu.student_elective_approvals.view', '/student-elective-changes']])('%s', (id, permission, path) => {
+  it.each([['student_electives', 'stu.student_electives.view', '/student-electives'], ['elective_changes', 'stu.student_elective_approvals.view', '/student-elective-changes']])('%s', (id, permission, path) => {
     expect(registry[id]).toMatchObject({ module: 'stu', permission, web: { path }, mobile: { route: path } });
     expect(NAV_ICONS[id]).toBeDefined();
   });

@@ -120,6 +120,15 @@ describe('CaptureAttendancePage', () => {
     await user.click(screen.getByRole('button', { name: 'Save lock time' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT' && c.path === '/attendance-settings')?.body).toMatchObject({ cutoffTime: '23:59', lockAfterDays: 2 }));
   });
+  it('shows "On approved leave" only on rows the server flags, and the mark stays the teacher\'s', async () => {
+    const students = base(false).students.map((x) => ({ ...x, onApprovedLeave: x.studentId === 's2' }));
+    mount(['att.capture_attendance.view', 'att.capture_attendance.create'], { students });
+    await openSheet();
+    const kabir = screen.getByRole('radiogroup', { name: 'Mark for Kabir Mehta' }).closest('tr') as HTMLElement;
+    expect(within(kabir).getByText('On approved leave')).toBeInTheDocument();
+    expect(screen.getAllByText('On approved leave')).toHaveLength(1);
+    expect(within(kabir).getByRole('radio', { name: 'Present' })).toBeEnabled();
+  });
   it('lets a view-only role look but not mark or save', async () => {
     mount(['att.capture_attendance.view'], { editable: false });
     await openSheet();
