@@ -68,6 +68,7 @@ import { MyProfilePage } from '../features/stf/MyProfilePage';
 import { dailyDiaryDescriptor } from '../features/aca/dailyDiary';
 import { certificateTemplatesDescriptor } from '../features/crt/certificateTemplates';
 import { printTemplatesDescriptor } from '../features/crt/printTemplates';
+import { reportCardTemplatesDescriptor } from '../features/crt/reportCardTemplates';
 
 function Gate() {
   const { status } = useAuth();
@@ -674,6 +675,14 @@ function Gate() {
             element={
               <RequirePermission path="/print-templates">
                 <ResourcePage descriptor={printTemplatesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="report-card-templates"
+            element={
+              <RequirePermission path="/report-card-templates">
+                <ResourcePage descriptor={reportCardTemplatesDescriptor} />
               </RequirePermission>
             }
           />

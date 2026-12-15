@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, ShieldAlert, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarPlus, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, Rocket, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, NotebookPen, Inbox, ChartColumn, type LucideIcon, ScrollText, Printer,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, NotebookPen, Inbox, ChartColumn, type LucideIcon, ScrollText, Printer, FileSpreadsheet,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -55,6 +55,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   approvals: ClipboardCheck,
   certificate_templates: ScrollText,
   print_templates: Printer,
+  report_card_templates: FileSpreadsheet,
   fee_categories: FolderTree,
   fee_types: Receipt,
   concession_types: BadgePercent,
@@ -172,4 +173,5 @@ export const NAV_BLURBS: Record<string, string> = {
   my_leave: 'Ask the school to excuse days away, and see what it decided.',
   certificate_templates: 'The wording of each certificate, with placeholders for the student\'s details.',
   print_templates: 'How receipts and transfer certificates print: small print, signatory, copies.',
+  report_card_templates: 'What each report card prints for a class and its terms, and who signs it.',
 };

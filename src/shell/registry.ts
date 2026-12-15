@@ -74,6 +74,7 @@ export const registry = defineRegistry([
   { screenId: 'entity_configs', title: 'Entity configs', permission: 'ten.entity_configs.view', module: 'ten', parity: 'Web-only', web: { path: '/entity-configs' } },
   { screenId: 'certificate_templates', title: 'Certificate templates', permission: 'crt.certificate_templates.view', module: 'crt', parity: 'Companion', web: { path: '/certificate-templates' }, mobile: { route: '/certificate-templates' } },
   { screenId: 'print_templates', title: 'Print templates', permission: 'crt.print_templates.view', module: 'crt', parity: 'Companion', web: { path: '/print-templates' }, mobile: { route: '/print-templates' } },
+  { screenId: 'report_card_templates', title: 'Report card templates', permission: 'crt.report_card_templates.view', module: 'crt', parity: 'Companion', web: { path: '/report-card-templates' }, mobile: { route: '/report-card-templates' } },
   { screenId: 'assignments', title: 'Assignments', permission: 'asg.assignments.view', module: 'asg', parity: 'Both', web: { path: '/assignments' }, mobile: { route: '/assignments' } },
   { screenId: 'assignment_submissions', title: 'Assignment submissions', permission: 'asg.assignment_submissions.view', module: 'asg', parity: 'Both', web: { path: '/assignment-submissions' }, mobile: { route: '/assignment-submissions' } },
   { screenId: 'assignment_insights', title: 'Assignment insights', permission: 'asg.assignment_insights.view', module: 'asg', parity: 'Companion', web: { path: '/assignment-insights' }, mobile: { route: '/assignment-insights' } },
