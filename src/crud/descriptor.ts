@@ -48,9 +48,11 @@ export interface FieldDef {
   /** For `decimal`: how many decimal places are allowed (default 2). */
   places?: number;
   /** For `select`: load the options from another resource's list endpoint instead of listing them here. */
-  remote?: { endpoint: string; value: string; label: string; /** Too many to load whole: the person searches instead (students, guardians). */ search?: boolean; /** A second field shown in brackets after the label, to tell two people with the same name apart. */ detail?: string; /** Searches shorter than this (but not empty) are not sent; the server refuses them. */ minChars?: number; /** The key on the edited row that holds the label of the current value, for lookups that have no single-record endpoint. */ currentLabel?: string } & RemoteExtras;
+  remote?: { endpoint: string; value: string; label: string; /** Too many to load whole: the person searches instead (students, guardians). */ search?: boolean; /** A second field shown in brackets after the label, to tell two people (or two routes) with the same name apart. */ detail?: string; /** Searches shorter than this (but not empty) are not sent; the server refuses them. */ minChars?: number; /** The key on the edited row that holds the label of the current value, for lookups that have no single-record endpoint; for a plain select, it keeps a current value the filtered options leave out (an inactive route the rate already has). */ currentLabel?: string; /** For a plain select: the key on the edited row with that current value's detail (its code). */ currentDetail?: string; /** Sent with the options request, to offer only some rows (`{ status: 'active' }`). */ filters?: Record<string, string>; /** Said after the current value when `filters` leave it out ("inactive"). */ filteredOut?: string } & RemoteExtras;
   /** The starting value of a new item. A function is called each time the form opens (for "now"). */
   defaultValue?: string | number | boolean | (() => string);
+  /** Show the field only while this holds for the form's current values (a route picker only for a route rate). */
+  visible?: (values: FormValues) => boolean;
   /** Show the field only while another field of the form has this value (a weekday only for weekly rosters). */
   showWhen?: { key: string; equals: string };
   /** For `text` and `textarea`: the text may use {{placeholders}}; the list shows under the field and a click inserts one. */
@@ -163,7 +165,7 @@ export interface FilterDef {
   label: string;
   kind: 'select' | 'toggle' | 'date' | 'link';
   options?: { value: string; label: string }[];
-  /** Options loaded from another resource's list endpoint; `detail` is shown in brackets after the label. */
+  /** Options loaded from another resource's list endpoint; `detail` is shown in brackets after the label. Rows without a value are skipped and repeats shown once (route shifts). */
   remote?: { endpoint: string; value: string; label: string; detail?: string } & RemoteExtras;
   /** A new item starts with this filter's value in the form field of the same key (bands added inside one grade scale). */
   prefill?: boolean;
@@ -216,7 +218,8 @@ export interface CrudDescriptor<T> {
 export type FormValues = Record<string, string | number | boolean>;
 
 /** Whether a field is on the form right now (see `FieldDef.showWhen`). */
-export const isShown = (f: FieldDef, values: FormValues): boolean => !f.showWhen || String(values[f.showWhen.key] ?? '') === f.showWhen.equals;
+export const isShown = (f: FieldDef, values: FormValues): boolean =>
+  (!f.visible || f.visible(values)) && (!f.showWhen || String(values[f.showWhen.key] ?? '') === f.showWhen.equals);
 /** A list form value (`custom` editors keep ids or codes as one comma-joined string) and back. */
 export const splitList = (v: string | number | boolean | undefined): string[] => String(v ?? '').split(',').filter(Boolean);
 export const joinList = (items: readonly string[]): string => items.join(',');
@@ -226,6 +229,19 @@ export function blankValues(fields: FieldDef[]): FormValues {
   const out: FormValues = {};
   for (const f of fields) out[f.key] = (typeof f.defaultValue === 'function' ? f.defaultValue() : f.defaultValue) ?? (f.kind === 'checkbox' ? false : '');
   return out;
+}
+
+/** Filter choices from another resource's rows: rows without a value are skipped, a value seen before is not repeated. */
+export function distinctOptions(rows: Record<string, unknown>[], value: string, label: string): { value: string; label: string }[] {
+  const seen = new Set<string>();
+  return rows.flatMap((row) => {
+    const v = row[value];
+    if (v === null || v === undefined || String(v).trim() === '') return [];
+    const key = String(v).trim().toLowerCase();
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ value: String(v).trim(), label: String(row[label] ?? v).trim() }];
+  });
 }
 
 /** Why a `decimal` field's value cannot be sent, or null when it can (empty is allowed unless the field is required). */

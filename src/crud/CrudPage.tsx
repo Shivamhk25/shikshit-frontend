@@ -74,20 +74,55 @@ function remoteOptions(r: { value: string; label: string; detail?: string } & Re
   return items.filter((row) => !limit || limit.has(String(row[r.value]))).map((row) => ({ value: String(row[r.value]), label: `${remoteLabel(r, row)}${detail(row)}` }));
 }
 
+const hasValue = (key: string) => (row: Record<string, unknown>) => row[key] !== null && row[key] !== undefined && String(row[key]).trim() !== '';
+
+/** Filter choices: a value seen before (ignoring case) is not repeated. */
+function distinctPicked(options: { value: string; label: string }[]) {
+  const seen = new Set<string>();
+  return options.filter((o) => {
+    const k = o.value.trim().toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
 function searchRemote(client: OptionsClient, f: FieldDef, q: string): Promise<PickerOption[]> {
   if (q && q.length < (f.remote!.minChars ?? 0)) return Promise.resolve([]);
   return client(f.remote!.endpoint)
-    .list({ page: 1, pageSize: 20, sort: undefined, q: q || undefined })
+    .list({ page: 1, pageSize: 20, sort: undefined, q: q || undefined, filters: f.remote!.filters })
     .then((r) => r.items.map((row) => toOption(f, row)));
 }
 
+/** "East Delhi loop (R-01), inactive": the label of a current value the options filter leaves out. */
+const offLabel = (f: FieldDef, label: string) => (f.remote?.filteredOut ? `${label}, ${f.remote.filteredOut}` : label);
+
+/**
+ * The options of a plain select, plus the value the edited row already has when the (filtered) options leave it out,
+ * labelled from `remote.currentLabel` (and `currentDetail`), so an edit shows that value instead of silently another.
+ */
+function withCurrent(f: FieldDef, options: PickerOption[] | undefined, value: string, row?: Record<string, unknown>): PickerOption[] | undefined {
+  const r = f.remote;
+  if (!options || !r?.currentLabel || !row || value === '' || options.some((o) => o.value === value)) return options;
+  if (!row[r.currentLabel]) return options;
+  const detail = r.currentDetail && row[r.currentDetail] ? ` (${String(row[r.currentDetail])})` : '';
+  return [...options, { value, label: offLabel(f, `${String(row[r.currentLabel])}${detail}`) }];
+}
+
 function describeRemote(client: OptionsClient, f: FieldDef, id: string, row?: Record<string, unknown>): Promise<PickerOption | null> {
-  const known = f.remote!.currentLabel && row ? row[f.remote!.currentLabel] : null;
-  if (f.remote!.currentLabel) return Promise.resolve(known ? { value: id, label: String(known) } : null);
-  return client(f.remote!.endpoint)
+  const r = f.remote!;
+  const known = r.currentLabel && row ? row[r.currentLabel] : null;
+  const fallback = known ? { value: id, label: String(known) } : null;
+  if (r.currentLabel && !r.filters) return Promise.resolve(fallback);
+  // A filtered picker looks the record up, to say when the current value is one the filter leaves out (an inactive stop).
+  return client(r.endpoint)
     .get(id)
-    .then((row) => toOption(f, row))
-    .catch(() => null);
+    .then((rec) => {
+      const o = toOption(f, rec);
+      const out = Object.entries(r.filters ?? {}).some(([k, v]) => String(rec[k] ?? '') !== v);
+      return out ? { ...o, label: offLabel(f, o.label) } : o;
+    })
+    .catch(() => fallback);
 }
 
 /** An age as two small number fields, Years and Months, under one legend; the value is "years|months". */
@@ -306,7 +341,7 @@ export function CrudPage<T extends { id: string }>({
       const src = f.remote;
       if (!src || src.search || remote[f.key]) return;
       optionsClient(src.endpoint)
-        .list({ page: 1, pageSize: 200, sort: undefined })
+        .list({ page: 1, pageSize: 200, sort: undefined, filters: src.filters })
         .then((r) => setRemote((prev) => ({ ...prev, [f.key]: remoteOptions(src, r.items, limitFor) })))
         .catch(() => setRemote((prev) => ({ ...prev, [f.key]: [] })));
     });
@@ -320,7 +355,7 @@ export function CrudPage<T extends { id: string }>({
       if (!src) return;
       optionsClient(src.endpoint)
         .list({ page: 1, pageSize: 200, sort: undefined })
-        .then((r) => setFilterOptions((prev) => ({ ...prev, [f.key]: remoteOptions(src, r.items, limitFor) })))
+        .then((r) => setFilterOptions((prev) => ({ ...prev, [f.key]: distinctPicked(remoteOptions(src, r.items.filter(hasValue(src.value)), limitFor)) })))
         .catch(() => setFilterOptions((prev) => ({ ...prev, [f.key]: [] })));
     });
   }, [optionsClient, d.filters, limitFor]);
@@ -412,8 +447,13 @@ export function CrudPage<T extends { id: string }>({
     } catch (err) {
       const known = err instanceof ApiError ? d.errorMessages?.[err.code] : undefined;
       if (known) setFormError(known);
-      else if (err instanceof ApiError && Object.keys(err.fields).length > 0) setFieldErrors(err.fields);
-      else setFormError(err instanceof ApiError ? err.message : 'Something went wrong.');
+      else if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
+        setFieldErrors(err.fields);
+        // A message for a field the form does not show (hidden, or not on this form) is said below the form instead.
+        const shown = new Set(d.fields.filter((f) => isShown(f, values)).map((f) => f.key));
+        const rest = Object.entries(err.fields).filter(([k]) => !shown.has(k)).map(([, m]) => m);
+        if (rest.length > 0) setFormError(rest.join(' '));
+      } else setFormError(err instanceof ApiError ? err.message : 'Something went wrong.');
     } finally {
       setSaving(false);
     }
@@ -703,7 +743,14 @@ export function CrudPage<T extends { id: string }>({
               ) : f.placeholders && optionsClient ? (
                 <PlaceholderField key={f.key} field={f} source={f.placeholders} values={values} error={fieldErrors[f.key]} client={optionsClient} onChange={(v) => setValues((prev) => ({ ...prev, [f.key]: v }))} />
               ) : (
-                <FieldControl key={f.key} field={f} value={values[f.key] ?? ''} error={fieldErrors[f.key]} options={remote[f.key]} onChange={(v) => setValues({ ...values, [f.key]: v })} />
+                <FieldControl
+                  key={f.key}
+                  field={f}
+                  value={values[f.key] ?? ''}
+                  error={fieldErrors[f.key]}
+                  options={withCurrent(f, remote[f.key], String(values[f.key] ?? ''), editing.mode === 'edit' ? (editing.row as Record<string, unknown>) : undefined)}
+                  onChange={(v) => setValues({ ...values, [f.key]: v })}
+                />
               ),
             )}
             {formError ? (

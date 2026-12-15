@@ -12,6 +12,8 @@ export interface TransportRoute {
   destination: string;
   distanceMeters: number;
   estimatedMinutes: number;
+  /** Optional, for example "Morning shift" (A-32). */
+  shift: string | null;
   description: string | null;
   status: 'active' | 'inactive';
 }
@@ -53,6 +55,7 @@ export const transportRoutesDescriptor: CrudDescriptor<TransportRoute> = {
     { key: 'destination', label: 'To' },
     { key: 'distanceMeters', label: 'Distance', sort: 'distanceMeters', render: (r) => formatKm(r.distanceMeters) },
     { key: 'estimatedMinutes', label: 'Time', sort: 'estimatedMinutes', render: (r) => `${r.estimatedMinutes}\u00a0min` },
+    { key: 'shift', label: 'Shift', render: (r) => r.shift ?? '—' },
     { key: 'status', label: 'Status', render: (r) => (r.status === 'active' ? 'Active' : 'Inactive') },
   ],
   fields: [
@@ -63,6 +66,7 @@ export const transportRoutesDescriptor: CrudDescriptor<TransportRoute> = {
     { key: 'destination', label: 'Ends at', kind: 'text', required: true, maxLength: 200 },
     { key: 'distanceMeters', label: 'Distance in km', kind: 'number', required: true, min: 0.1, max: 500, step: 0.1, hint: 'At most one decimal, for example 12.5.' },
     { key: 'estimatedMinutes', label: 'Time for one trip, in minutes', kind: 'number', required: true, min: 1, max: 600 },
+    { key: 'shift', label: 'Shift', kind: 'text', maxLength: 30, hint: 'Optional, for example Morning shift.' },
     { key: 'description', label: 'Description', kind: 'textarea', maxLength: 500 },
     {
       key: 'status',
@@ -87,6 +91,8 @@ export const transportRoutesDescriptor: CrudDescriptor<TransportRoute> = {
       { value: 'drop', label: 'Drop after school' },
       { value: 'both', label: 'Pickup and drop' },
     ] },
+    // The shifts already in use, each once (the server matches the shift ignoring case).
+    { key: 'shift', label: 'Shifts', kind: 'select', remote: { endpoint: '/transport-routes', value: 'shift', label: 'shift' } },
     { key: 'status', label: 'Status', kind: 'select', options: [
       { value: 'active', label: 'Active' },
       { value: 'inactive', label: 'Inactive' },
@@ -100,6 +106,7 @@ export const transportRoutesDescriptor: CrudDescriptor<TransportRoute> = {
     destination: r.destination,
     distanceMeters: metresToKm(r.distanceMeters),
     estimatedMinutes: r.estimatedMinutes,
+    shift: r.shift ?? '',
     description: r.description ?? '',
     status: r.status,
   }),
@@ -111,6 +118,7 @@ export const transportRoutesDescriptor: CrudDescriptor<TransportRoute> = {
     destination: text(v.destination),
     distanceMeters: distanceInput(v.distanceMeters),
     estimatedMinutes: Number(v.estimatedMinutes),
+    shift: orNull(v.shift),
     description: orNull(v.description),
     status: text(v.status) || 'active',
   }),

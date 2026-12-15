@@ -41,7 +41,7 @@ import { classesDescriptor, sectionsDescriptor, subjectsDescriptor, termsDescrip
 import { feeCategoriesDescriptor } from '../features/fee/feeCategories';
 import { feeTypesDescriptor } from '../features/fee/feeTypes';
 import { concessionTypesDescriptor } from '../features/fee/concessionTypes';
-import { transportFeesDescriptor } from '../features/fee/transportFees';
+import { TransportFeesPage } from '../features/fee/TransportFeesPage';
 import { DeclarationsPage, GatewayPage, RegistrationPaymentsPage } from '../features/fee/OnlinePages';
 import { FeeSchedulesPage, LateFeeRulesPage, StudentConcessionsPage, StudentFeeElectionsPage } from '../features/fee/FeeLinkedPages';
 import { PaymentsPage } from '../features/fee/PaymentsPage';
@@ -581,7 +581,7 @@ function Gate() {
             path="transport-fees"
             element={
               <RequirePermission path="/transport-fees">
-                <ResourcePage descriptor={transportFeesDescriptor} />
+                <TransportFeesPage />
               </RequirePermission>
             }
           />
