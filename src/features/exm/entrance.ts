@@ -2,7 +2,7 @@ import { GitMerge } from 'lucide-react';
 import type { ColumnDef, CrudDescriptor, FormValues } from '../../crud/descriptor';
 import { formatYearsMonths, monthsOrNull, toYearsMonths } from '../../crud/yearsMonths';
 import { formatDate, intOrNull, orNull, text } from '../aca/structure';
-import { examWhen } from './masters';
+import { PASSING_HINT, examWhen, marksOrNull } from './masters';
 
 /** Descriptors for EXM-03 Entrance exams and EXM-08 Entrance exam mapping (the classes each entrance exam is for). */
 
@@ -23,6 +23,7 @@ export interface EntranceExam {
   startTime: string;
   endTime: string;
   maxMarks: number;
+  /** Up to two decimals (32.5), founder answer A-30 (d). */
   passingMarks: number;
   instructions: string | null;
   /** Classes the exam is mapped to. */
@@ -60,7 +61,7 @@ export const entranceExamsDescriptor: CrudDescriptor<EntranceExam> = {
     { key: 'endTime', label: 'Ends at', kind: 'time', required: true, hint: 'After the start time.' },
     { key: 'examCentre', label: 'Exam centre', kind: 'text', maxLength: 200, hint: 'Optional. Where the exam is held.' },
     { key: 'maxMarks', label: 'Maximum marks', kind: 'number', required: true, min: 1, max: 1000 },
-    { key: 'passingMarks', label: 'Passing marks', kind: 'number', required: true, min: 0, max: 1000, hint: 'Not above the maximum marks.' },
+    { key: 'passingMarks', label: 'Passing marks', kind: 'number', required: true, min: 0, max: 1000, step: 0.01, hint: PASSING_HINT },
     { key: 'instructions', label: 'Instructions', kind: 'textarea', maxLength: 2000, hint: 'Optional. What applicants should bring or know.' },
   ],
   toForm: (r): FormValues => ({
@@ -69,7 +70,7 @@ export const entranceExamsDescriptor: CrudDescriptor<EntranceExam> = {
   }),
   toInput: (v) => ({
     title: text(v.title), yearId: text(v.yearId), examDate: text(v.examDate), startTime: text(v.startTime), endTime: text(v.endTime), examCentre: orNull(v.examCentre),
-    maxMarks: intOrNull(v.maxMarks), passingMarks: intOrNull(v.passingMarks), instructions: orNull(v.instructions),
+    maxMarks: intOrNull(v.maxMarks), passingMarks: marksOrNull(v.passingMarks), instructions: orNull(v.instructions),
   }),
 };
 

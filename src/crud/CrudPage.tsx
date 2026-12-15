@@ -416,6 +416,11 @@ export function CrudPage<T extends { id: string }>({
     setFormError('');
     setEditing({ mode: 'edit', row });
   };
+  // a refusal from an earlier attempt (a grade scale in use) must not show on another row's question
+  const openDelete = (row: T) => {
+    setFormError('');
+    setDeleting(row);
+  };
   const close = useCallback(() => setEditing(null), []);
 
   const submit = async (e: FormEvent) => {
@@ -673,10 +678,7 @@ export function CrudPage<T extends { id: string }>({
                         </Button>
                       ) : null}
                       {canDelete ? (
-                        <Button size="sm" variant="ghost" className="hover:text-danger" onClick={() => {
-                            setFormError('');
-                            setDeleting(row);
-                          }} aria-label={`Delete ${d.label(row)}`}>
+                        <Button size="sm" variant="ghost" className="hover:text-danger" onClick={() => openDelete(row)} aria-label={`Delete ${d.label(row)}`}>
                           <Trash2 aria-hidden="true" className="size-3.5" />
                           Delete
                         </Button>

@@ -6,6 +6,9 @@ import { bpsToPercent, formatBps, percentToBps } from './percent';
 /** Descriptors for EXM-10 Examination types, EXM-07 Grade scales (with their bands) and EXM-02 Examinations. */
 
 const statusColumn = { key: 'status', label: 'Status', render: (r: { status: string }) => (r.status === 'active' ? 'Active' : 'Inactive') };
+/** Passing marks of examinations and entrance exams. */
+export const PASSING_HINT = 'Not above the maximum marks. Half marks are allowed, up to two decimals (32.5).';
+
 const statusFilter = { key: 'status', label: 'Status', kind: 'select' as const, options: STATUS_OPTIONS };
 
 // ---- examination types (EXM-10)
@@ -16,9 +19,19 @@ export interface ExaminationType {
   name: string;
   /** Share in the final result, in basis points (25% = 2500). */
   weightage: number;
+  /** Founder answer A-30 (e): the scale examinations of this type are graded on, unless one names its own. */
+  gradeScaleId: string | null;
+  gradeScaleCode: string | null;
+  gradeScaleName: string | null;
   description: string | null;
   status: 'active' | 'inactive';
 }
+
+/** A grade scale picker: only active scales are offered; an edited row keeps the scale it has, even an inactive one. */
+const gradeScaleRemote = { endpoint: '/grade-scales', value: 'id', label: 'name', detail: 'code', filters: { status: 'active' }, currentLabel: 'gradeScaleName' };
+
+/** Passing marks may be half marks (founder answer A-30 d): up to two decimals, sent as a number; the server refuses more. */
+export const marksOrNull = (v: string | number | boolean | undefined) => (text(v) === '' ? null : Number(v));
 
 export const examinationTypesDescriptor: CrudDescriptor<ExaminationType> = {
   singular: 'examination type',
@@ -33,17 +46,19 @@ export const examinationTypesDescriptor: CrudDescriptor<ExaminationType> = {
     { key: 'code', label: 'Code', sort: 'code' },
     { key: 'name', label: 'Name', sort: 'name' },
     { key: 'weightage', label: 'Weightage', sort: 'weightage', render: (r) => formatBps(r.weightage) },
+    { key: 'gradeScaleName', label: 'Grade scale', render: (r) => r.gradeScaleName ?? '—' },
     statusColumn,
   ] as ColumnDef<ExaminationType>[],
   fields: [
     { key: 'code', label: 'Code', kind: 'text', required: true, maxLength: 20 },
     { key: 'name', label: 'Name', kind: 'text', required: true, maxLength: 100 },
     { key: 'weightage', label: 'Weightage (%)', kind: 'number', required: true, min: 0, max: 100, step: 0.01, hint: 'Share of this type in the final result, in percent (0 to 100).' },
+    { key: 'gradeScaleId', label: 'Grade scale', kind: 'select', hint: 'Optional. Examinations of this type are graded on it unless they name their own. Only active scales are offered.', remote: gradeScaleRemote },
     { key: 'description', label: 'Description', kind: 'textarea', maxLength: 500 },
     { key: 'status', label: 'Status', kind: 'select', required: true, defaultValue: 'active', options: STATUS_OPTIONS },
   ],
-  toForm: (r): FormValues => ({ code: r.code, name: r.name, weightage: bpsToPercent(r.weightage), description: r.description ?? '', status: r.status }),
-  toInput: (v) => ({ code: text(v.code), name: text(v.name), weightage: percentToBps(v.weightage), description: orNull(v.description), status: text(v.status) || 'active' }),
+  toForm: (r): FormValues => ({ code: r.code, name: r.name, weightage: bpsToPercent(r.weightage), gradeScaleId: r.gradeScaleId ?? '', description: r.description ?? '', status: r.status }),
+  toInput: (v) => ({ code: text(v.code), name: text(v.name), weightage: percentToBps(v.weightage), gradeScaleId: orNull(v.gradeScaleId), description: orNull(v.description), status: text(v.status) || 'active' }),
 };
 
 // ---- grade scales (EXM-07)
@@ -159,7 +174,22 @@ export interface Examination {
   startTime: string | null;
   endTime: string | null;
   maxMarks: number;
+  /** Up to two decimals (32.5). */
   passingMarks: number;
+  /** The examination's own scale, overriding its type's (founder answer A-30 e). */
+  gradeScaleId: string | null;
+  gradeScaleCode: string | null;
+  gradeScaleName: string | null;
+  /** The scale that applies: the examination's own, else its type's, else none. */
+  effectiveGradeScaleId: string | null;
+  effectiveGradeScaleCode: string | null;
+  effectiveGradeScaleName: string | null;
+}
+
+/** "Nine-point" when the examination names it, "Nine-point (from type)" when it comes from the type, "—" when neither has one. */
+export function gradeScaleOf(r: Pick<Examination, 'gradeScaleId' | 'effectiveGradeScaleName'>): string {
+  if (!r.effectiveGradeScaleName) return '—';
+  return r.gradeScaleId ? r.effectiveGradeScaleName : `${r.effectiveGradeScaleName} (from type)`;
 }
 
 /** "1 Dec 2026, 09:30–11:00"; the date alone when no time is set. */
@@ -188,6 +218,7 @@ export const examinationsDescriptor: CrudDescriptor<Examination> = {
     { key: 'subjectName', label: 'Subject', sort: 'subjectName' },
     { key: 'examDate', label: 'When', sort: 'examDate', render: examWhen },
     { key: 'maxMarks', label: 'Pass / max', render: (r) => `${r.passingMarks} / ${r.maxMarks}` },
+    { key: 'effectiveGradeScaleName', label: 'Grade scale', render: gradeScaleOf },
     { key: 'teacherName', label: 'Teacher', render: (r) => r.teacherName ?? '—' },
   ] as ColumnDef<Examination>[],
   fields: [
@@ -197,19 +228,21 @@ export const examinationsDescriptor: CrudDescriptor<Examination> = {
     { key: 'classId', label: 'Class', kind: 'select', required: true, remote: { endpoint: '/classes', value: 'id', label: 'name' } },
     { key: 'sectionId', label: 'Section', kind: 'select', required: true, hint: 'A section of this class in the term’s academic year.', remote: { endpoint: '/sections', value: 'id', label: 'name' } },
     { key: 'subjectId', label: 'Subject', kind: 'select', required: true, remote: { endpoint: '/subjects', value: 'id', label: 'name' } },
-    { key: 'teacherId', label: 'Teacher', kind: 'select', hint: 'Optional. The staff member who sets or invigilates it.', remote: { endpoint: '/colleagues', value: 'id', label: 'displayName', detail: 'label', search: true, minChars: 2, currentLabel: 'teacherName' } },
+    { key: 'teacherId', label: 'Teacher', kind: 'select', hint: 'Optional. A teacher assigned to this class section, who sets or invigilates it.', remote: { endpoint: '/colleagues', value: 'id', label: 'displayName', detail: 'label', search: true, minChars: 2, currentLabel: 'teacherName' } },
     { key: 'examDate', label: 'Date', kind: 'date', required: true, hint: 'A day inside the term.' },
     { key: 'startTime', label: 'Starts at', kind: 'time' },
     { key: 'endTime', label: 'Ends at', kind: 'time', hint: 'After the start time; needs a start time.' },
     { key: 'maxMarks', label: 'Maximum marks', kind: 'number', required: true, min: 1, max: 1000 },
-    { key: 'passingMarks', label: 'Passing marks', kind: 'number', required: true, min: 0, max: 1000, hint: 'Not above the maximum marks.' },
+    { key: 'passingMarks', label: 'Passing marks', kind: 'number', required: true, min: 0, max: 1000, step: 0.01, hint: PASSING_HINT },
+    { key: 'gradeScaleId', label: 'Grade scale', kind: 'select', hint: 'Optional. Leave empty to use the examination type’s scale. Only active scales are offered.', remote: gradeScaleRemote },
   ],
   toForm: (r): FormValues => ({
     title: r.title, examinationTypeId: r.examinationTypeId, termId: r.termId, classId: r.classId, sectionId: r.sectionId, subjectId: r.subjectId, teacherId: r.teacherId ?? '',
-    examDate: r.examDate, startTime: r.startTime ?? '', endTime: r.endTime ?? '', maxMarks: r.maxMarks, passingMarks: r.passingMarks,
+    examDate: r.examDate, startTime: r.startTime ?? '', endTime: r.endTime ?? '', maxMarks: r.maxMarks, passingMarks: r.passingMarks, gradeScaleId: r.gradeScaleId ?? '',
   }),
   toInput: (v) => ({
     title: text(v.title), examinationTypeId: text(v.examinationTypeId), termId: text(v.termId), classId: text(v.classId), sectionId: text(v.sectionId), subjectId: text(v.subjectId),
-    teacherId: orNull(v.teacherId), examDate: text(v.examDate), startTime: orNull(v.startTime), endTime: orNull(v.endTime), maxMarks: intOrNull(v.maxMarks), passingMarks: intOrNull(v.passingMarks),
+    teacherId: orNull(v.teacherId), examDate: text(v.examDate), startTime: orNull(v.startTime), endTime: orNull(v.endTime), maxMarks: intOrNull(v.maxMarks), passingMarks: marksOrNull(v.passingMarks),
+    gradeScaleId: orNull(v.gradeScaleId),
   }),
 };
