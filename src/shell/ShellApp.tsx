@@ -57,6 +57,7 @@ import { submissionsDescriptor } from '../features/asg/submissions';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
+import { transportStopsDescriptor } from '../features/trn/transportStops';
 import { examinationTypesDescriptor, examinationsDescriptor, gradeBandsDescriptor, gradeScalesDescriptor } from '../features/exm/masters';
 import { entranceExamMappingDescriptor, entranceExamsDescriptor } from '../features/exm/entrance';
 import { entranceRegistrationsDescriptor } from '../features/exm/registrations';
@@ -742,6 +743,14 @@ function Gate() {
             element={
               <RequirePermission path="/entrance-exam-registrations">
                 <ResourcePage descriptor={entranceRegistrationsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-stops"
+            element={
+              <RequirePermission path="/transport-stops">
+                <ResourcePage descriptor={transportStopsDescriptor} />
               </RequirePermission>
             }
           />
