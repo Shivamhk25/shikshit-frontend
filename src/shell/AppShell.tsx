@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { Circle, Eye, LogOut, Menu, Search, X } from 'lucide-react';
 import { toast, Toaster } from 'sonner';
@@ -7,7 +7,7 @@ import { buildNavigation, type NavNode } from '@shikshit/shared/access';
 import { appearanceFromBrand, type ThemeMode } from '@shikshit/shared/tokens';
 import { createAppearanceApi, storedMode, storeMode } from '../features/iam/appearanceApi';
 import { API_BASE } from './web-session';
-import { Button, Logo, ThemeProvider, cx } from '../design-system';
+import { Button, Logo, LogoMark, ThemeProvider, cx } from '../design-system';
 import { useAccessState } from './AccessProvider';
 import { useAuth } from './AuthProvider';
 import { CommandPalette } from './CommandPalette';
@@ -15,6 +15,10 @@ import { createNotificationsApi } from '../features/notifications/notificationsA
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { NAV_ICONS } from './navIcons';
 import { registry } from './registry';
+import { ChildProvider, useAudience } from '../features/slf/ChildProvider';
+import { ChildSwitcher } from '../features/slf/ChildSwitcher';
+import { MY_CHILD_PATH, selfStudent, withParentScreens } from '../features/slf/myChild';
+import { MY_PROFILE_PATH } from '../features/stf/profile';
 
 const CLIENT = { name: 'web', version: '0.1.0' } as const;
 
@@ -33,7 +37,7 @@ function NavItems({ nodes, depth = 0 }: { nodes: NavNode[]; depth?: number }) {
             {n.target ? (
               <NavLink
                 to={n.target}
-                end={n.target === '/'}
+                end={n.target === '/' || n.target === MY_CHILD_PATH}
                 className={({ isActive }) =>
                   cx(
                     'group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors duration-150',
@@ -81,7 +85,7 @@ function Hint({ label, children }: { label: string; children: ReactElement }) {
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-function Sidebar({ nav, tenantName, userName, onSignOut, onSearch }: { nav: NavNode[]; tenantName: string; userName: string; onSignOut: () => void; onSearch: () => void }) {
+function Sidebar({ nav, tenantName, userName, profilePath, onSignOut, onSearch }: { nav: NavNode[]; tenantName: string; userName: string; /** STF-02: staff open "My profile" from their name. */ profilePath: string | null; onSignOut: () => void; onSearch: () => void }) {
   return (
     <div className="flex h-full flex-col bg-brand-ink text-white" style={{ backgroundImage: 'radial-gradient(140% 50% at 0% 0%, rgba(184,147,90,0.10), transparent 60%)' }}>
       <div className="px-5 pb-6 pt-6">
@@ -99,13 +103,13 @@ function Sidebar({ nav, tenantName, userName, onSignOut, onSearch }: { nav: NavN
         <NavItems nodes={nav} />
       </nav>
       <div className="flex items-center gap-3 border-t border-white/10 px-4 py-4">
-        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-gold-soft text-xs font-semibold text-brand-ink-deep">
-          {initials(userName)}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{userName}</span>
-          <span className="block truncate text-xs text-white/50">Signed in</span>
-        </span>
+        {profilePath ? (
+          <Link to={profilePath} className="-m-1.5 flex min-w-0 flex-1 items-center gap-3 rounded-md p-1.5 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+            <UserBadge userName={userName} detail="My profile" />
+          </Link>
+        ) : (
+          <UserBadge userName={userName} detail="Signed in" />
+        )}
         <Hint label="Sign out">
           <button type="button" onClick={onSignOut} className="flex size-9 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white" aria-label="Sign out">
             <LogOut aria-hidden="true" className="size-4" />
@@ -113,6 +117,20 @@ function Sidebar({ nav, tenantName, userName, onSignOut, onSearch }: { nav: NavN
         </Hint>
       </div>
     </div>
+  );
+}
+
+function UserBadge({ userName, detail }: { userName: string; detail: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-gold-soft text-xs font-semibold text-brand-ink-deep">
+        {initials(userName)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{userName}</span>
+        <span className="block truncate text-xs text-white/50">{detail}</span>
+      </span>
+    </>
   );
 }
 
@@ -135,9 +153,25 @@ function VisitBanner({ visit, onEnd }: { visit: { by: string; reason: string; ex
   );
 }
 
-/** Sign-in gate and layout. Navigation comes from the server's access payload, filtered by what this build can render. */
+/**
+ * Sign-in gate and layout. Navigation comes from the server's access payload, filtered by what this build can render,
+ * plus the self-service screens (SLF-01, SLF-03), which the server menu does not list: "My child" for accounts linked
+ * to a child, "Me" for a student account (which sees its own record through the same pages).
+ */
 export function AppShell() {
   const access = useAccessState();
+  const self = access.phase === 'ready' ? selfStudent(access.payload.user) : null;
+  return (
+    <ChildProvider known={access.phase === 'ready'} self={self}>
+      <Layout />
+    </ChildProvider>
+  );
+}
+
+function Layout() {
+  const access = useAccessState();
+  const audience = useAudience();
+  const isParent = audience === 'parent';
   const { signOut, session } = useAuth();
   const appearanceApi = useMemo(() => createAppearanceApi(session, API_BASE), [session]);
   const notificationsApi = useMemo(() => createNotificationsApi(session, API_BASE), [session]);
@@ -174,8 +208,11 @@ export function AppShell() {
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
   const nav = useMemo(
-    () => (access.phase === 'ready' ? withoutVisitScreens(buildNavigation(access.access, access.payload.workspace.navigation, registry, CLIENT), Boolean(access.payload.visit)) : []),
-    [access],
+    () =>
+      access.phase === 'ready'
+        ? withParentScreens(withoutVisitScreens(buildNavigation(access.access, access.payload.workspace.navigation, registry, CLIENT), Boolean(access.payload.visit)), audience, { fees: access.access.hasModule('fee') })
+        : [],
+    [access, audience],
   );
 
   if (access.phase === 'loading') {
@@ -198,7 +235,7 @@ export function AppShell() {
 
   const { payload } = access;
   const tenantName = payload.tenant?.name ?? 'Shikshit';
-  const sidebar = <Sidebar nav={nav} tenantName={tenantName} userName={payload.user.name} onSignOut={() => void signOut()} onSearch={() => setPaletteOpen(true)} />;
+  const sidebar = <Sidebar nav={nav} tenantName={tenantName} userName={payload.user.name} profilePath={access.access.can('stf.my_profile.view') ? MY_PROFILE_PATH : null} onSignOut={() => void signOut()} onSearch={() => setPaletteOpen(true)} />;
   return (
     <ThemeProvider {...appearanceFromBrand(payload.tenant?.brand)} initialChoice={themeChoice} onChoiceChange={saveThemeChoice}>
       <Tooltip.Provider delayDuration={300}>
@@ -216,10 +253,10 @@ export function AppShell() {
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} className="flex size-9 items-center justify-center rounded-md text-fg-muted hover:bg-subtle hover:text-fg lg:hidden">
               {menuOpen ? <X aria-hidden="true" className="size-5" /> : <Menu aria-hidden="true" className="size-5" />}
             </button>
-            <span className="lg:hidden">
-              <Logo size={28} />
-            </span>
-            <div className="ml-auto flex items-center gap-1">
+            {/* A parent's child switcher needs the room on a phone, so the mark stands in for the full logo there. */}
+            <span className="lg:hidden">{isParent ? <><LogoMark size={28} className="sm:hidden" /><Logo size={28} className="hidden sm:inline-flex" /></> : <Logo size={28} />}</span>
+            <div className="ml-auto flex min-w-0 items-center gap-2">
+              <ChildSwitcher />
               {/* A read-only support visit cannot read or change notifications (the server answers 403), so no bell there. */}
               <NotificationBell api={notificationsApi} enabled={!payload.visit} />
             </div>

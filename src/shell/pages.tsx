@@ -9,6 +9,10 @@ import { NAV_BLURBS, NAV_ICONS } from './navIcons';
 import { permissionForPath, registry } from './registry';
 import { ImportWorkspace } from '../features/onboarding/ImportWorkspace';
 import { TwoStepCard } from './mfa';
+import { useAudience } from '../features/slf/ChildProvider';
+import { withParentScreens } from '../features/slf/myChild';
+import { TodayView } from '../features/slf/TodayView';
+import { WorkspaceCards } from '../features/stf/WorkspaceCards';
 
 const CLIENT = { name: 'web', version: '0.1.0' } as const;
 
@@ -23,9 +27,13 @@ function greeting(now: Date): string {
 
 export function HomePage() {
   const a = useAccessState();
+  const audience = useAudience();
   const destinations = useMemo(
-    () => (a.phase === 'ready' ? flatten(buildNavigation(a.access, a.payload.workspace.navigation, registry, CLIENT)).filter((n) => n.screenId !== 'home' && n.screenId !== 'profile') : []),
-    [a],
+    () =>
+      a.phase === 'ready'
+        ? flatten(withParentScreens(buildNavigation(a.access, a.payload.workspace.navigation, registry, CLIENT), audience, { fees: a.access.hasModule('fee') })).filter((n) => n.screenId !== 'home' && n.screenId !== 'profile')
+        : [],
+    [a, audience],
   );
   if (a.phase !== 'ready') return null;
   const now = new Date();
@@ -37,6 +45,8 @@ export function HomePage() {
         title={name ? `Welcome, ${name}` : 'Welcome'}
         description={a.payload.tenant ? `${a.payload.tenant.name}. Everything you look after is one click away.` : 'Everything you look after is one click away.'}
       />
+      <TodayView />
+      <WorkspaceCards />
       {destinations.length === 0 ? (
         <Card className="p-8 text-sm text-fg-muted">Your tools will appear here as your school turns them on.</Card>
       ) : (
