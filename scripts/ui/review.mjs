@@ -77,6 +77,7 @@ const nav = [
   { screenId: 'entrance_exams', label: 'Entrance exams', order: 53 },
   { screenId: 'entrance_exam_mapping', label: 'Entrance exam mapping', order: 53 },
   { screenId: 'entrance_exam_registrations', label: 'Entrance exam registrations', order: 53 },
+  { screenId: 'entrance_exam_results', label: 'Entrance exam results', order: 53 },
   { screenId: 'assignments', label: 'Assignments', order: 53 },
   { screenId: 'assignment_submissions', label: 'Assignment submissions', order: 53 },
   { screenId: 'assignment_insights', label: 'Assignment insights', order: 53 },
@@ -112,7 +113,7 @@ permissions.push('trn.transport_routes.view', 'trn.transport_routes.create', 'tr
 permissions.push('trn.transport_vehicles.view', 'trn.transport_vehicles.create', 'trn.transport_vehicles.edit', 'trn.transport_vehicles.delete');
 permissions.push('trn.transport_route_stop_mappings.view', 'trn.transport_route_stop_mappings.create', 'trn.transport_route_stop_mappings.edit', 'trn.transport_route_stop_mappings.delete');
 permissions.push('trn.transport_route_vehicle_mappings.view', 'trn.transport_route_vehicle_mappings.create', 'trn.transport_route_vehicle_mappings.edit', 'trn.transport_route_vehicle_mappings.delete');
-permissions.push(...['examination_types', 'grade_scales', 'examinations', 'entrance_exams', 'entrance_exam_mapping', 'entrance_exam_registrations'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `exm.${r}.${a}`)));
+permissions.push(...['examination_types', 'grade_scales', 'examinations', 'entrance_exams', 'entrance_exam_mapping', 'entrance_exam_registrations', 'entrance_exam_results'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `exm.${r}.${a}`)));
 permissions.push('aca.daily_diary.view', 'aca.daily_diary.create', 'aca.daily_diary.edit', 'aca.daily_diary.delete');
 const admission = (n, o) => ({ id: `r${n}`, applicationNumber: `REG-0000${n}`, appliedOn: '2026-11-12', fullName: 'Diya Singh', dateOfBirth: '2021-03-14', gender: 'female', fatherName: 'Rahul Singh', motherName: null, guardianName: null, guardianPhone: '9810012345', classId: 'c1', className: 'Nursery', sectionId: null, sectionName: null, yearId: 'y1', yearName: '2027-28', status: 'accepted', admitted: false, admittedAt: null, studentId: null, studentCode: null, enrolledSectionName: null, rollNumber: null, ...o });
 const admissions = [admission(43, {}), admission(46, { fullName: 'Kabir Iyer', gender: null, className: 'Class 1', classId: 'c2' }), admission(47, { fullName: 'Aarav Sharma', sectionName: 'A' })];
@@ -381,7 +382,6 @@ function myCalendar(month) {
   };
 }
 // SLF-04: one week of Kabir's class diary (Tuesday and Thursday written); SLF-05: his homework in every state.
-const isoDay = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 function myDiary(weekOf) {
   const d = new Date(`${weekOf ?? isoDay(0)}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -446,6 +446,7 @@ const approvalDetail = {
 
 // Assignments and submissions (ASG-02, ASG-03). asgMode: off (other screens), ready, empty, error, teacher, denied.
 let asgMode = 'off';
+let resultsMode = 'ready';
 const asgPerms = [...['asg.assignments', 'asg.assignment_submissions'].flatMap((r) => ['view', 'create', 'edit', 'delete'].map((a) => `${r}.${a}`)), 'asg.assignment_insights.view'];
 const asgSections = [
   { id: 'cs1', yearId: 'y1', yearName: '2026-27', classId: 'c5', className: 'Class 5', sectionId: 'sa', sectionName: 'A' },
@@ -763,6 +764,15 @@ async function mockApi(page, signedIn, mfa) {
     }
     if (path === '/grade-scale-bands') return json(200, { items: [{ id: 'b1', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'A1', minPercent: 9100, maxPercent: 10000, gradePoint: 10, color: '#2E7D32', remarks: 'Outstanding' }, { id: 'b2', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'A2', minPercent: 8100, maxPercent: 9050, gradePoint: 9, color: null, remarks: null }, { id: 'b3', scaleId: 'gs1', scaleName: 'Nine-point scale', grade: 'B1', minPercent: 7100, maxPercent: 8050, gradePoint: 8, color: null, remarks: null }], page: { number: 1, size: 25, total: 3 } });
     if (path === '/entrance-exams') return json(200, { items: [{ id: 'ee1', code: 'EEX-000001', yearId: 'y2', yearName: '2027-28', title: 'Class 6 admission test', examDate: '2027-02-14', examCentre: 'Main block, Hall 2', startTime: '10:00', endTime: '11:30', maxMarks: 100, passingMarks: 32.5, instructions: 'Bring a pencil and the admit card.', classCount: 2, createdAt: '', updatedAt: '' }, { id: 'ee2', code: 'EEX-000002', yearId: 'y2', yearName: '2027-28', title: 'Class 9 scholarship test', examDate: '2027-02-21', examCentre: null, startTime: '09:00', endTime: '10:00', maxMarks: 50, passingMarks: 20, instructions: null, classCount: 0, createdAt: '', updatedAt: '' }], page: { number: 1, size: 25, total: 2 } });
+    if (path.startsWith('/entrance-exam-result')) {
+      if (resultsMode === 'denied') return json(403, { code: 'forbidden', detail: 'Not permitted' });
+      if (resultsMode === 'error') return json(500, { code: 'internal', detail: 'The results could not be loaded. Try again in a moment.' });
+      const pub = resultsMode === 'published';
+      const res = (n, o) => ({ registrationId: `r${n}`, entranceExamId: 'ee1', rollNumber: n, applicationNumber: `REG-00004${n}`, applicantName: 'Diya Singh', className: 'Class 6', absent: false, marks: 71.5, rank: 1, outcome: 'qualified', qualified: true, correctionCount: 0, lastCorrectedAt: null, ...o });
+      const rows = resultsMode === 'empty' ? [] : [res(1, {}), res(2, { applicantName: 'Aarav Sharma', marks: 28, rank: 3, outcome: 'not_qualified', qualified: false, correctionCount: pub ? 2 : 0, lastCorrectedAt: pub ? '2026-12-10T09:00:00Z' : null }), res(3, { applicantName: 'Meera Nair', absent: true, marks: null, rank: null, outcome: 'absent', qualified: false }), res(4, { applicantName: 'Kabir Iyer', absent: pub ? true : null, marks: null, rank: null, outcome: pub ? 'absent' : 'pending', qualified: false })];
+      if (path === '/entrance-exam-results') return json(200, { items: rows, page: { number: 1, size: 50, total: rows.length } });
+      return json(200, { entranceExamId: 'ee1', code: 'EEX-000001', title: 'Class 6 admission test', maxMarks: 100, passingMarks: 32.5, published: pub, publishedAt: pub ? '2026-12-09T09:00:00Z' : null, candidates: rows.length, pending: pub ? 0 : rows.filter((r) => r.outcome === 'pending').length, absent: rows.filter((r) => r.outcome === 'absent').length, qualified: rows.filter((r) => r.outcome === 'qualified').length, notQualified: rows.filter((r) => r.outcome === 'not_qualified').length });
+    }
     if (path === '/entrance-exam-registrations') {
       const cand = (n, o) => ({ id: `eer${n}`, entranceExamId: 'ee1', entranceExamCode: 'EEX-000001', entranceExamTitle: 'Class 6 admission test', examDate: '2027-02-14', rollNumber: n, studentRegistrationId: `r${n}`, applicationNumber: `REG-00004${n}`, applicantName: 'Diya Singh', classId: 'c6', className: 'Class 6', status: 'registered', withdrawnAt: null, createdAt: '2026-12-01T09:00:00Z', updatedAt: '2026-12-01T09:00:00Z', ...o });
       const items = [cand(1, {}), cand(2, { applicantName: 'Kabir Iyer', status: 'withdrawn', withdrawnAt: '2026-12-03T09:00:00Z' }), cand(3, { applicantName: 'Aarav Sharma', className: 'Class 7', classId: 'c7' })];
@@ -1106,6 +1116,14 @@ const screens = [
   { name: 'entrance-exams-add', path: '/entrance-exams', signedIn: true, ready: 'text=Class 6 admission test', then: (p) => p.getByRole('button', { name: 'Add entrance exam' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entrance-exam-mapping', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7' },
   { name: 'entrance-exam-mapping-add', path: '/entrance-exam-mapping?entranceExamId=ee1', signedIn: true, ready: 'text=Class 7', then: (p) => p.getByRole('button', { name: 'Add class mapping' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'entrance-exam-results', path: '/entrance-exam-results?entranceExamId=ee1', signedIn: true, ready: 'text=Meera Nair', full: true },
+  { name: 'entrance-exam-results-published', path: '/entrance-exam-results?entranceExamId=ee1', signedIn: true, results: 'published', ready: 'text=read-only', full: true },
+  { name: 'entrance-exam-results-correct', path: '/entrance-exam-results?entranceExamId=ee1', signedIn: true, results: 'published', ready: 'text=read-only', then: (p) => p.getByRole('button', { name: 'Correct the result of Aarav Sharma' }).click().then(() => p.waitForSelector('role=alertdialog')) },
+  { name: 'entrance-exam-results-publish', path: '/entrance-exam-results?entranceExamId=ee1', signedIn: true, ready: 'text=Meera Nair', then: (p) => p.getByRole('button', { name: 'Publish results' }).click().then(() => p.waitForSelector('role=alertdialog')) },
+  { name: 'entrance-exam-results-choose', path: '/entrance-exam-results', signedIn: true, ready: 'text=Choose an entrance exam' },
+  { name: 'entrance-exam-results-empty', path: '/entrance-exam-results?entranceExamId=ee1', signedIn: true, results: 'empty', ready: 'text=Nobody is registered' },
+  { name: 'entrance-exam-results-error', path: '/entrance-exam-results?entranceExamId=ee1', signedIn: true, results: 'error', ready: 'text=could not be loaded' },
+  { name: 'entrance-exam-results-denied', path: '/entrance-exam-results?entranceExamId=ee1', signedIn: true, results: 'denied', ready: 'text=Not permitted' },
   { name: 'entrance-exam-registrations', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma' },
   { name: 'entrance-exam-registrations-add', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma', then: (p) => p.getByRole('button', { name: 'Register applicants' }).click().then(() => p.waitForSelector('role=dialog')) },
   { name: 'entrance-exam-registrations-pick', path: '/entrance-exam-registrations', signedIn: true, ready: 'text=Aarav Sharma', then: async (p) => { await p.getByRole('button', { name: 'Register applicants' }).click(); await p.getByLabel('Entrance exam *').selectOption('ee1'); await p.waitForSelector('text=Application rejected, cannot be registered'); } },
@@ -1193,6 +1211,7 @@ for (const s of screens) {
     dutyMode = s.duty ?? 'ready';
     transportMode = s.transport ?? 'ready';
     asgMode = s.asg ?? 'off';
+    resultsMode = s.results ?? 'ready';
     towerMode = s.tower ?? 'ready';
     handoverDenied = Boolean(s.denied);
     approvalsForbidden = Boolean(s.forbidden);
