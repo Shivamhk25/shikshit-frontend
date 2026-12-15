@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, CircleChevronRight, ClipboardCheck, Eye, HandHelping, Send } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleChevronRight, ClipboardCheck, Eye, HandHelping, Lock, Send } from 'lucide-react';
 import { Button, Card, PageHeader, cx } from '../../design-system';
 import { ApiError } from '../../crud/client';
 import { useAccessState } from '../../shell/AccessProvider';
 import { useAuth } from '../../shell/AuthProvider';
+import { Can } from '../../shell/Can';
 import { API_BASE } from '../../shell/web-session';
 import { createApprovalsApi, type Approval, type ApprovalsApi, type ApprovalStatus } from './approvalsApi';
 import { ApprovalSheet, StatusChip } from './ApprovalSheet';
+import { BulkApprove } from './BulkApprove';
 import { DelegationsPanel } from './DelegationsPanel';
 import { STATUS_LABEL, forText, money, rowTiming, stepText } from './logic';
 
@@ -20,7 +22,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 const STATUSES: ApprovalStatus[] = ['pending', 'approved', 'rejected', 'cancelled'];
 
-type Load = { phase: 'loading' } | { phase: 'error'; message: string } | { phase: 'visit' } | { phase: 'ready'; items: Approval[]; total: number };
+type Load = { phase: 'loading' } | { phase: 'error'; message: string } | { phase: 'visit' } | { phase: 'denied' } | { phase: 'ready'; items: Approval[]; total: number };
 
 /** What a read-only support visit sees: the server refuses approvals there, so there is nothing to load. */
 function VisitNotice() {
@@ -31,6 +33,19 @@ function VisitNotice() {
       </span>
       <h2 className="mt-4 font-display text-xl font-semibold text-fg">Approvals are not shown in a support visit</h2>
       <p className="mt-1.5 text-sm text-fg-muted">A visit is read-only and approvals are private to the people involved.</p>
+    </Card>
+  );
+}
+
+/** The server answered 403: this account may not use approvals at all. */
+function DeniedNotice() {
+  return (
+    <Card className="mx-auto max-w-lg p-10 text-center" role="status">
+      <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-subtle text-fg-muted">
+        <Lock aria-hidden="true" className="size-5" />
+      </span>
+      <h2 className="mt-4 font-display text-xl font-semibold text-fg">You do not have access to approvals</h2>
+      <p className="mt-1.5 text-sm text-fg-muted">Ask your school administrator to give your role this access.</p>
     </Card>
   );
 }
@@ -54,15 +69,33 @@ function EmptyState({ tab, status }: { tab: 'inbox' | 'mine'; status: ApprovalSt
   );
 }
 
-function Row({ a, onOpen }: { a: Approval; onOpen: () => void }) {
+function Row({ a, onOpen, checked, onToggle }: { a: Approval; onOpen: () => void; checked?: boolean; onToggle?: () => void }) {
+  const tick = (
+    <input
+      type="checkbox"
+      checked={Boolean(checked)}
+      onChange={() => onToggle?.()}
+      aria-label={`Select ${a.typeTitle}: ${a.summary}`}
+      className="size-5 accent-[var(--color-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    />
+  );
   const amount = money(a.amount);
   return (
-    <li className="border-b border-line-subtle last:border-0">
+    <li className="flex items-start border-b border-line-subtle last:border-0">
+      {onToggle ? (
+        <span className="flex min-h-14 w-11 shrink-0 items-start justify-center pt-4 sm:w-12">
+          {a.delegatedFromId ? (
+            tick
+          ) : (
+            <Can approve={a.typeKey}>{tick}</Can>
+          )}
+        </span>
+      ) : null}
       <button
         type="button"
         onClick={onOpen}
         aria-label={`Open ${a.typeTitle}: ${a.summary}`}
-        className="group flex min-h-14 w-full items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
+        className="group flex min-h-14 min-w-0 flex-1 items-start gap-3 py-4 pr-4 text-left transition-colors hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:pr-5"
       >
         <span className="min-w-0 flex-1 space-y-1">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -111,6 +144,8 @@ export function ApprovalsPage() {
   const [status, setStatus] = useState<ApprovalStatus | ''>('');
   const [load, setLoad] = useState<Load>({ phase: 'loading' });
   const [inboxTotal, setInboxTotal] = useState<number | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [typeKey, setTypeKey] = useState('');
   const seq = useRef(0);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ inbox: null, mine: null, handovers: null });
 
@@ -125,7 +160,7 @@ export function ApprovalsPage() {
       if (tab === 'inbox') setInboxTotal(r.page.total);
     } catch (e) {
       if (mine !== seq.current) return;
-      if (e instanceof ApiError && e.status === 403 && e.code === 'read_only_visit') return setLoad({ phase: 'visit' });
+      if (e instanceof ApiError && e.status === 403) return setLoad({ phase: e.code === 'read_only_visit' ? 'visit' : 'denied' });
       setLoad({ phase: 'error', message: e instanceof Error ? e.message : 'Something went wrong.' });
     }
   }, [api, tab, page, status, inVisit]);
@@ -137,6 +172,8 @@ export function ApprovalsPage() {
 
   const go = (next: Tab) => {
     setPage(1);
+    setSelected(new Set());
+    setTypeKey('');
     setLoad({ phase: 'loading' });
     setParams(next === 'inbox' ? {} : { tab: next }, { replace: true });
   };
@@ -156,6 +193,16 @@ export function ApprovalsPage() {
   };
 
   const showVisit = load.phase === 'visit' || inVisit;
+  const items = load.phase === 'ready' ? load.items : [];
+  const types = tab === 'inbox' ? [...new Map(items.map((a) => [a.typeKey, a.typeTitle])).entries()].map(([key, title]) => ({ key, title, count: items.filter((a) => a.typeKey === key).length })) : [];
+  const shown = typeKey ? items.filter((a) => a.typeKey === typeKey) : items;
+  const picked = shown.filter((a) => selected.has(a.id));
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (!n.delete(id)) n.add(id);
+      return n;
+    });
   const pages = load.phase === 'ready' ? Math.max(1, Math.ceil(load.total / PAGE_SIZE)) : 1;
 
   return (
@@ -220,7 +267,9 @@ export function ApprovalsPage() {
           </div>
 
           <div id="approvals-panel" role="tabpanel" aria-labelledby={`approvals-tab-${tab}`} className="space-y-4">
-            {tab === 'handovers' ? (
+            {load.phase === 'denied' ? (
+              <DeniedNotice />
+            ) : tab === 'handovers' ? (
               <DelegationsPanel api={api} onChanged={() => void fetchList()} />
             ) : load.phase === 'error' ? (
               <div role="alert" className="space-y-3 rounded-lg border border-danger-line bg-surface p-6 shadow-soft">
@@ -244,13 +293,34 @@ export function ApprovalsPage() {
                 <EmptyState tab={tab} status={status} />
               </Card>
             ) : (
-              <Card>
-                <ul aria-label={tab === 'inbox' ? 'Requests to decide' : 'My requests'}>
-                  {load.items.map((a) => (
-                    <Row key={a.id} a={a} onOpen={() => open(a.id)} />
-                  ))}
-                </ul>
-              </Card>
+              <>
+                {types.length > 1 ? (
+                  <div role="group" aria-label="Filter this page by type" className="flex flex-wrap gap-2">
+                    {[{ key: '', title: 'All', count: items.length }, ...types].map((t) => (
+                      <button
+                        key={t.key}
+                        type="button"
+                        aria-pressed={typeKey === t.key}
+                        onClick={() => setTypeKey(t.key)}
+                        className={cx(
+                          'min-h-10 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle',
+                          typeKey === t.key ? 'border-accent bg-accent-subtle font-medium text-accent-fg' : 'border-line bg-surface text-fg-muted hover:text-fg',
+                        )}
+                      >
+                        {t.title} <span className="font-semibold">{t.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {tab === 'inbox' ? <BulkApprove api={api} selected={picked} onClear={() => setSelected(new Set())} onDone={() => { setSelected(new Set()); void fetchList(); }} /> : null}
+                <Card>
+                  <ul aria-label={tab === 'inbox' ? 'Requests to decide' : 'My requests'}>
+                    {shown.map((a) => (
+                      <Row key={a.id} a={a} onOpen={() => open(a.id)} {...(tab === 'inbox' ? { checked: selected.has(a.id), onToggle: () => toggle(a.id) } : {})} />
+                    ))}
+                  </ul>
+                </Card>
+              </>
             )}
 
             {tab !== 'handovers' && load.phase === 'ready' && load.total > PAGE_SIZE ? (

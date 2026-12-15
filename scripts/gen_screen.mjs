@@ -7,7 +7,8 @@
 // Writes src/features/<module>/<name>.ts and <name>.descriptor.test.ts, then adds, only when missing (safe to rerun):
 // registry.ts entry, ShellApp.tsx import + route, navIcons.ts icon + blurb, and in scripts/ui/review.mjs the menu
 // entry, permissions, a mocked list endpoint and one screen (the review runs every screen at desktop and phone width).
-// Spec fields: see scripts/screens/rooms.json. Business rules (what a field means) stay the author's to decide.
+// Spec fields: see scripts/screens/rooms.json; daily-diary-entries.json adds readOnly (server-filled row keys), filter
+// remote/date, errorMessages (problem code -> words) and the column render "nullAs:<text>". Business rules (what a field means) stay the author's to decide.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +51,7 @@ function fieldLine(f) {
   if (!f.options) return flat.length <= 150 ? flat : `    {\n${p.map((x) => `      ${x},`).join('\n')}\n    },`;
   return `    {\n${p.map((x) => `      ${x},`).join('\n')}\n      options: ${opts(f.options, '      ')},\n    },`;
 }
-const toFormExpr = (f) => (f.kind === 'number' || f.kind === 'checkbox' || !f.nullable ? `r.${f.key}` : `r.${f.key} ?? ''`);
+const toFormExpr = (f) => (f.kind === 'checkbox' || !f.nullable ? `r.${f.key}` : `r.${f.key} ?? ''`);
 function toInputExpr(f) {
   const v = `v.${f.key}`;
   if (f.kind === 'checkbox') return `${v} === true`;
@@ -65,6 +66,7 @@ function columnLine(c) {
   if (c.render === 'dash') p.push(`render: (r) => r.${c.key} ?? '—'`);
   else if (c.render === 'active') p.push(`render: (r) => (r.${c.key} === 'active' ? 'Active' : 'Inactive')`);
   else if (c.render?.startsWith('options:')) p.push(`render: (r) => ${labelFn(c.render.slice(8))}(r.${c.key})`);
+  else if (c.render?.startsWith('nullAs:')) p.push(`render: (r) => (r.${c.key} === null ? ${q(c.render.slice(7))} : String(r.${c.key}))`);
   else if (c.render === 'yesno') p.push(`render: (r) => (r.${c.key} ? 'Yes' : 'No')`);
   else if (f?.nullable && f.kind === 'number') p.push(`render: (r) => (r.${c.key} === null ? '—' : String(r.${c.key}))`);
   return `    { ${p.join(', ')} },`;
@@ -73,7 +75,7 @@ function descriptor() {
   const perm = spec.permission;
   const out = [];
   out.push(`import type { CrudDescriptor, FormValues } from '../../crud/descriptor';`, '');
-  out.push(`export interface ${spec.Type} {`, '  id: string;', ...spec.fields.map((f) => `  ${f.key}: ${tsType(f)};`), '}', '');
+  out.push(`export interface ${spec.Type} {`, '  id: string;', ...spec.fields.map((f) => `  ${f.key}: ${tsType(f)};`), ...(spec.readOnly ?? []).map((f) => `  ${f.key}: ${f.type};`), '}', '');
   for (const [c, list] of Object.entries(consts)) out.push(`const ${c} = ${opts(list, '')};`);
   for (const [c] of Object.entries(consts)) if (spec.columns.some((x) => x.render === `options:${c}`)) out.push(`const ${labelFn(c)} = (v: string | null) => ${c}.find((t) => t.value === v)?.label ?? '—';`);
   out.push(`const text = (v: string | number | boolean | undefined) => String(v ?? '').trim();`);
@@ -87,7 +89,10 @@ function descriptor() {
   out.push('  fields: [', ...spec.fields.map(fieldLine), '  ],');
   if (spec.filters?.length) {
     out.push('  filters: [');
-    for (const f of spec.filters) out.push(`    { key: ${q(f.key)}, label: ${q(f.label)}, kind: ${q(f.kind)}${f.options ? `, options: ${opts(f.options, '    ')}` : ''} },`);
+    for (const f of spec.filters) {
+      const remote = f.remote ? `, remote: { ${Object.entries(f.remote).map(([k, v]) => `${k}: ${q(v)}`).join(', ')} }` : '';
+      out.push(`    { key: ${q(f.key)}, label: ${q(f.label)}, kind: ${q(f.kind)}${f.options ? `, options: ${opts(f.options, '    ')}` : ''}${remote} },`);
+    }
     out.push('  ],');
   }
   if (spec.rowActions?.length) {
@@ -101,6 +106,7 @@ function descriptor() {
     }
     out.push('  ],');
   }
+  if (spec.errorMessages) out.push(`  errorMessages: { ${Object.entries(spec.errorMessages).map(([k, v]) => `${k}: ${q(v)}`).join(', ')} },`);
   out.push(`  toForm: (r): FormValues => ({`, ...spec.fields.map((f) => `    ${f.key}: ${toFormExpr(f)},`), '  }),');
   out.push(`  toInput: (v) => ({`, ...spec.fields.map((f) => `    ${f.key}: ${toInputExpr(f)},`), '  }),', '};', '');
   return out.join('\n');
