@@ -207,6 +207,8 @@ export interface CrudDescriptor<T> {
   fixedRows?: boolean;
   /** Label and value pairs shown in a read-only sheet when the first cell of a row is clicked. */
   detail?: (row: T) => { label: string; value: string }[];
+  /** What the add button, its sheet and the confirmation say instead of "Add {singular}" ("Issue certificate" / "Certificate issued."). */
+  addWords?: { label: string; done: string };
   /** Replaces the fields form behind the add button, for a create that is not one record (a batch). */
   customCreate?: { label: string; render: (ctx: CreateContext) => ReactNode };
   /** Extra controls at the end of the search and filter row, given the list's current query (an export of what is shown). */
