@@ -85,6 +85,7 @@ export const registry = defineRegistry([
   { screenId: 'examinations', title: 'Examinations', permission: 'exm.examinations.view', module: 'exm', parity: 'Companion', web: { path: '/examinations' }, mobile: { route: '/examinations' } },
   { screenId: 'entrance_exams', title: 'Entrance exams', permission: 'exm.entrance_exams.view', module: 'exm', parity: 'Companion', web: { path: '/entrance-exams' }, mobile: { route: '/entrance-exams' } },
   { screenId: 'entrance_exam_mapping', title: 'Entrance exam mapping', permission: 'exm.entrance_exam_mapping.view', module: 'exm', parity: 'Web-only', web: { path: '/entrance-exam-mapping' } },
+  { screenId: 'entrance_exam_results', title: 'Entrance exam results', permission: 'exm.entrance_exam_results.view', module: 'exm', parity: 'Web-only', web: { path: '/entrance-exam-results' } },
   { screenId: 'entrance_exam_registrations', title: 'Entrance exam registrations', permission: 'exm.entrance_exam_registrations.view', module: 'exm', parity: 'Companion', web: { path: '/entrance-exam-registrations' }, mobile: { route: '/entrance-exam-registrations' } },
   { screenId: 'certificate_templates', title: 'Certificate templates', permission: 'crt.certificate_templates.view', module: 'crt', parity: 'Companion', web: { path: '/certificate-templates' }, mobile: { route: '/certificate-templates' } },
   { screenId: 'print_templates', title: 'Print templates', permission: 'crt.print_templates.view', module: 'crt', parity: 'Companion', web: { path: '/print-templates' }, mobile: { route: '/print-templates' } },

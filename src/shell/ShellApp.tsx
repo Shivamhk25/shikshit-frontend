@@ -67,6 +67,7 @@ import { routeStopsDescriptor } from '../features/trn/routeStops';
 import { routeVehiclesDescriptor } from '../features/trn/routeVehicles';
 import { examinationTypesDescriptor, examinationsDescriptor, gradeBandsDescriptor, gradeScalesDescriptor } from '../features/exm/masters';
 import { entranceExamMappingDescriptor, entranceExamsDescriptor } from '../features/exm/entrance';
+import { EntranceExamResultsPage } from '../features/exm/EntranceExamResultsPage';
 import { entranceRegistrationsDescriptor } from '../features/exm/registrations';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
@@ -766,6 +767,14 @@ function Gate() {
             element={
               <RequirePermission path="/entrance-exam-mapping">
                 <ResourcePage descriptor={entranceExamMappingDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="entrance-exam-results"
+            element={
+              <RequirePermission path="/entrance-exam-results">
+                <EntranceExamResultsPage />
               </RequirePermission>
             }
           />
