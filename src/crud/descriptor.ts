@@ -7,8 +7,9 @@ import type { CrudClient } from './client';
  * search, side-sheet form, field errors, permission-aware controls, empty/error states).
  */
 
+/** `yearsMonths`: an age typed as years and months and sent as whole months (see `yearsMonths.ts`); `max` is in months. */
 /** `decimal` is typed as text and checked before sending: at most `places` decimals (default 2), within `min`/`max`. */
-export type FieldKind = 'text' | 'textarea' | 'number' | 'decimal' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox' | 'custom';
+export type FieldKind = 'text' | 'textarea' | 'number' | 'decimal' | 'date' | 'datetime' | 'time' | 'select' | 'checkbox' | 'custom' | 'yearsMonths';
 
 /** Builds a client for another resource, for lookups. */
 export type OptionsClient = (endpoint: string) => CrudClient<Record<string, unknown> & { id: string }, never>;
@@ -108,7 +109,25 @@ export interface RowAction<T> {
   success: (result: Record<string, unknown>) => string;
   /** Fields asked for in the confirmation (a new code for a copy); `toInput` builds the request body from them. */
   form?: { fields: FieldDef[]; toInput: (values: FormValues) => Record<string, unknown> };
+  /** Icon before the label; a new-file icon when omitted. */
   icon?: LucideIcon;
+  /** The action cannot be undone (a withdrawal): the confirm button is red. */
+  destructive?: boolean;
+}
+
+/** What the list shows right now: the sort, the search sent to the server and the filter values. */
+export interface ListQuery {
+  sort: string;
+  q: string;
+  filters: Record<string, string>;
+}
+
+/** What a custom "add" form gets from the page: clients for other endpoints, and the two ways to finish. */
+export interface CreateContext {
+  optionsClient: (endpoint: string) => CrudClient<Record<string, unknown> & { id: string }, never>;
+  /** Closes the sheet, tells the person `message` and reloads the list. */
+  done: (message: string) => void;
+  close: () => void;
 }
 
 /** A link in a row's Actions cell that opens another screen (no server call). Shown to people who hold `permission`, on rows `visible` accepts. */
@@ -142,6 +161,8 @@ export interface CrudDescriptor<T> {
   /** Singular name for buttons and dialogs: "room". */
   singular: string;
   title: string;
+  /** Plural for counts and empty states, when the title is not one ("Entrance exam mapping" counts "class mappings"). Defaults to the title in lower case. */
+  plural?: string;
   endpoint: string;
   /** Permission codes; the server enforces them, the page only hides what the user cannot use. */
   permissions: { view: string; create: string; edit: string; delete: string };
@@ -166,6 +187,14 @@ export interface CrudDescriptor<T> {
    * field of the open form, for an extra that changes the record behind the form's back.
    */
   editExtra?: (row: T, form: { setValue: (key: string, value: string | number | boolean) => void }) => ReactNode;
+  /** Rows are never edited or deleted on this screen (only row actions change them), whatever the person may do. */
+  fixedRows?: boolean;
+  /** Label and value pairs shown in a read-only sheet when the first cell of a row is clicked. */
+  detail?: (row: T) => { label: string; value: string }[];
+  /** Replaces the fields form behind the add button, for a create that is not one record (a batch). */
+  customCreate?: { label: string; render: (ctx: CreateContext) => ReactNode };
+  /** Extra controls at the end of the search and filter row, given the list's current query (an export of what is shown). */
+  toolbar?: (list: ListQuery) => ReactNode;
   /** Plain words for the server's problem codes on save or delete (409 day_closed), instead of its detail text. */
   errorMessages?: Record<string, string>;
 }

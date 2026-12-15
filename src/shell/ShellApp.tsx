@@ -58,6 +58,8 @@ import { attendanceRegistersDescriptor } from '../features/att/attendanceRegiste
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { examinationTypesDescriptor, examinationsDescriptor, gradeBandsDescriptor, gradeScalesDescriptor } from '../features/exm/masters';
+import { entranceExamMappingDescriptor, entranceExamsDescriptor } from '../features/exm/entrance';
+import { entranceRegistrationsDescriptor } from '../features/exm/registrations';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
 import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
@@ -716,6 +718,30 @@ function Gate() {
             element={
               <RequirePermission path="/examinations">
                 <ResourcePage descriptor={examinationsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="entrance-exams"
+            element={
+              <RequirePermission path="/entrance-exams">
+                <ResourcePage descriptor={entranceExamsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="entrance-exam-mapping"
+            element={
+              <RequirePermission path="/entrance-exam-mapping">
+                <ResourcePage descriptor={entranceExamMappingDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="entrance-exam-registrations"
+            element={
+              <RequirePermission path="/entrance-exam-registrations">
+                <ResourcePage descriptor={entranceRegistrationsDescriptor} />
               </RequirePermission>
             }
           />

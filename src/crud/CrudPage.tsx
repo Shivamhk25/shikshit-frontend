@@ -10,6 +10,7 @@ import { PlaceholderField } from './PlaceholderField';
 import { SearchPicker, type PickerOption } from './SearchPicker';
 import { blankValues, checkFields, type CrudDescriptor, type FieldDef, type FilterDef, type FormValues, type OptionsClient, type RemoteExtras, type RowAction, type Tone } from './descriptor';
 import { sectionLimit } from './scope';
+import { joinYearsMonths, yearsMonthsErrors, yearsMonthsParts } from './yearsMonths';
 
 const PAGE_SIZE = 25;
 
@@ -19,6 +20,7 @@ const STATUS_TONE: Record<string, string> = {
   completed: 'border-info-line bg-info-bg text-info',
   paused: 'border-warning-line bg-warning-bg text-warning',
   withdrawn: 'border-warning-line bg-warning-bg text-warning',
+  registered: 'border-success-line bg-success-bg text-success',
   new: 'border-info-line bg-info-bg text-info',
   contacted: 'border-warning-line bg-warning-bg text-warning',
   visit_scheduled: 'border-warning-line bg-warning-bg text-warning',
@@ -82,8 +84,35 @@ function describeRemote(client: OptionsClient, f: FieldDef, id: string, row?: Re
     .catch(() => null);
 }
 
+/** An age as two small number fields, Years and Months, under one legend; the value is "years|months". */
+function YearsMonthsControl({ field, value, error, onChange }: { field: FieldDef; value: string | number | boolean; error?: string; onChange: (v: string) => void }) {
+  const id = useId();
+  const [years, months] = yearsMonthsParts(value);
+  const note = error ? `${id}-e` : field.hint ? `${id}-h` : undefined;
+  const part = { type: 'number', inputMode: 'numeric', step: 1, min: 0, 'aria-invalid': error ? true : undefined, 'aria-describedby': note } as const;
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1.5 text-sm font-medium text-fg">{field.required ? `${field.label} *` : field.label}</legend>
+      <div className="grid grid-cols-2 gap-3">
+        <Input label="Years" {...part} max={field.max === undefined ? undefined : Math.floor(field.max / 12)} value={years} onChange={(e) => onChange(joinYearsMonths(e.target.value, months))} />
+        <Input label="Months" {...part} max={11} value={months} onChange={(e) => onChange(joinYearsMonths(years, e.target.value))} />
+      </div>
+      {error ? (
+        <p id={`${id}-e`} className="text-sm text-danger">
+          {error}
+        </p>
+      ) : field.hint ? (
+        <p id={`${id}-h`} className="text-sm text-fg-muted">
+          {field.hint}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
+
 export function FieldControl({ field, value, error, onChange, options }: { field: FieldDef; value: string | number | boolean; error?: string; onChange: (v: string | number | boolean) => void; options?: { value: string; label: string }[] }) {
   const id = useId();
+  if (field.kind === 'yearsMonths') return <YearsMonthsControl field={field} value={value} error={error} onChange={onChange} />;
   if (field.kind === 'checkbox') {
     // a refusal about a tick box (another default already exists) is shown under it, like any other field's
     const note = error ? `${id}-e` : field.hint ? `${id}-h` : undefined;
@@ -221,8 +250,8 @@ export function CrudPage<T extends { id: string }>({
   const can = (code: string) => access.phase === 'ready' && access.access.can(code);
   const limitFor = useCallback((resource: string) => (access.phase === 'ready' ? sectionLimit(access.access, resource) : null), [access]);
   const canCreate = can(d.permissions.create);
-  const canEdit = can(d.permissions.edit);
-  const canDelete = can(d.permissions.delete);
+  const canEdit = !d.fixedRows && can(d.permissions.edit);
+  const canDelete = !d.fixedRows && can(d.permissions.delete);
 
   const [rows, setRows] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
@@ -243,6 +272,8 @@ export function CrudPage<T extends { id: string }>({
   const [deleting, setDeleting] = useState<T | null>(null);
   const [notice, setNotice] = useState('');
   const [acting, setActing] = useState<{ action: RowAction<T>; row: T } | null>(null);
+  const [viewing, setViewing] = useState<T | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
   const [actionValues, setActionValues] = useState<FormValues>({});
   const [actionErrors, setActionErrors] = useState<Record<string, string>>({});
   // A link from another screen (for example the admissions dashboard) can open the list already filtered: ?status=new.
@@ -306,7 +337,21 @@ export function CrudPage<T extends { id: string }>({
     void load();
   }, [load]);
 
+  const finishCustom = useCallback(
+    (msg: string) => {
+      setCustomOpen(false);
+      setNotice(msg);
+      toast.success(msg);
+      void load();
+    },
+    [load],
+  );
+
   const openCreate = () => {
+    if (d.customCreate) {
+      setCustomOpen(true);
+      return;
+    }
     const fieldKeys = new Set(d.fields.map((f) => f.key));
     const prefill = Object.fromEntries((d.filters ?? []).filter((f) => f.prefill && fieldKeys.has(f.key) && filterValues[f.key]).map((f) => [f.key, filterValues[f.key]]));
     setValues({ ...blankValues(d.fields), ...prefill });
@@ -325,6 +370,13 @@ export function CrudPage<T extends { id: string }>({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    // An age that cannot be turned into whole months is never sent (the server would only see a wrong number).
+    const local = yearsMonthsErrors(d.fields, values);
+    if (Object.keys(local).length > 0) {
+      setFieldErrors(local);
+      setFormError('');
+      return;
+    }
     setFormError('');
     // decimals are checked here, so a mistyped score is pointed out before anything is sent
     const early = checkFields(d.fields, values);
@@ -409,17 +461,18 @@ export function CrudPage<T extends { id: string }>({
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, total);
   const cols = useMemo(() => d.columns, [d.columns]);
+  const plural = d.plural ?? d.title.toLowerCase();
 
   return (
     <section className="space-y-4">
       <PageHeader
         title={d.title}
-        description={total > 0 ? `${total} ${total === 1 ? d.singular : d.title.toLowerCase()}` : undefined}
+        description={total > 0 ? `${total} ${total === 1 ? d.singular : plural}` : undefined}
         actions={
           canCreate ? (
             <Button onClick={openCreate}>
               <Plus aria-hidden="true" className="size-4" />
-              Add {d.singular}
+              {d.customCreate?.label ?? `Add ${d.singular}`}
             </Button>
           ) : null
         }
@@ -442,6 +495,7 @@ export function CrudPage<T extends { id: string }>({
           }}
         />
       ))}
+      {d.toolbar ? <div className="sm:ml-auto">{d.toolbar({ sort, q: query, filters: filterValues })}</div> : null}
       </div>
 
       {/* the toast is what people see; this live region is what a screen reader hears */}
@@ -485,8 +539,8 @@ export function CrudPage<T extends { id: string }>({
                 <tr>
                   <td colSpan={cols.length + (showActions ? 1 : 0)} className="px-5 py-16 text-center text-fg-muted">
                     <Inbox aria-hidden="true" className="mx-auto mb-3 size-6 text-fg-subtle" />
-                    {query || filtered ? (query ? `No ${d.title.toLowerCase()} match “${query}”.` : `No ${d.title.toLowerCase()} match these filters.`) : `No ${d.title.toLowerCase()} yet.`}
-                    {!query && !filtered && canCreate ? ` Use “Add ${d.singular}” to create the first one.` : ''}
+                    {query || filtered ? (query ? `No ${plural} match “${query}”.` : `No ${plural} match these filters.`) : `No ${plural} yet.`}
+                    {!query && !filtered && canCreate ? ` Use “${d.customCreate?.label ?? `Add ${d.singular}`}” to create the first one.` : ''}
                   </td>
                 </tr>
               ) : null}
@@ -501,7 +555,11 @@ export function CrudPage<T extends { id: string }>({
                 <tr key={row.id} className="border-b border-line-subtle transition-colors last:border-0 hover:bg-canvas">
                   {cols.map((c, i) => (
                     <td key={c.key} className={i === 0 ? 'whitespace-nowrap px-5 py-3.5 font-medium text-fg' : 'px-5 py-3.5 text-fg-muted'}>
-                      {c.tone ? (
+                      {i === 0 && d.detail ? (
+                        <button type="button" className="rounded-sm text-left font-medium text-accent-fg underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle" onClick={() => setViewing(row)} aria-label={`View ${d.label(row)}`}>
+                          {c.render ? c.render(row) : String((row as Record<string, unknown>)[c.key] ?? '—')}
+                        </button>
+                      ) : c.tone ? (
                         <StatusBadge value={String((row as Record<string, unknown>)[c.key] ?? '')} label={c.render ? c.render(row) : undefined} tone={c.tone(row)} />
                       ) : c.key === 'status' ? (
                         <StatusBadge value={String((row as Record<string, unknown>).status ?? '')} label={c.render ? c.render(row) : undefined} />
@@ -528,7 +586,9 @@ export function CrudPage<T extends { id: string }>({
                         })}
                       {rowActions
                         .filter((a) => !a.visible || a.visible(row))
-                        .map((a) => (
+                        .map((a) => {
+                          const Icon = a.icon ?? FilePlus;
+                          return (
                           <Button
                             key={a.key}
                             size="sm"
@@ -541,10 +601,11 @@ export function CrudPage<T extends { id: string }>({
                             }}
                             aria-label={`${a.label} ${d.label(row)}`}
                           >
-                            {a.icon ? <a.icon aria-hidden="true" className="size-3.5" /> : <FilePlus aria-hidden="true" className="size-3.5" />}
+                            <Icon aria-hidden="true" className="size-3.5" />
                             {a.label}
                           </Button>
-                        ))}
+                          );
+                        })}
                       {canEdit ? (
                         <Button size="sm" variant="ghost" onClick={() => openEdit(row)} aria-label={`Edit ${d.label(row)}`}>
                           <Pencil aria-hidden="true" className="size-3.5" />
@@ -627,6 +688,25 @@ export function CrudPage<T extends { id: string }>({
         </Sheet>
       ) : null}
 
+      {viewing && d.detail ? (
+        <Sheet open title={d.label(viewing)} onClose={() => setViewing(null)}>
+          <dl className="divide-y divide-line-subtle text-sm">
+            {d.detail(viewing).map((item) => (
+              <div key={item.label} className="grid grid-cols-[9rem_1fr] gap-3 py-2.5">
+                <dt className="text-fg-muted">{item.label}</dt>
+                <dd className="text-fg">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Sheet>
+      ) : null}
+
+      {customOpen && d.customCreate && optionsClient ? (
+        <Sheet open title={d.customCreate.label} onClose={() => setCustomOpen(false)}>
+          {d.customCreate.render({ optionsClient, done: finishCustom, close: () => setCustomOpen(false) })}
+        </Sheet>
+      ) : null}
+
       {acting ? (
         <ConfirmDialog open title={acting.action.confirm(acting.row).title} onClose={() => setActing(null)}>
           <form
@@ -650,7 +730,7 @@ export function CrudPage<T extends { id: string }>({
               </p>
             ) : null}
             <div className="mt-5 flex gap-2">
-              <Button type="submit" loading={saving}>
+              <Button type="submit" variant={acting.action.destructive ? 'destructive' : 'primary'} loading={saving}>
                 {acting.action.label}
               </Button>
               <Button type="button" variant="secondary" onClick={() => setActing(null)}>
