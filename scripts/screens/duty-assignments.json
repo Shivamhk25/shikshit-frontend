@@ -1,0 +1,39 @@
+{
+  "name": "dutyAssignments", "Type": "DutyAssignment", "module": "aca", "screenId": "duty_assignments", "title": "Duty assignments", "singular": "duty assignment",
+  "doc": "ACA-19 Duty Assignments", "endpoint": "/duty-assignments", "permission": "aca.duty_assignments", "icon": "UserCheck", "parity": "Companion", "mobileRoute": "/duty-assignments",
+  "blurb": "Who is on which duty on which day.",
+  "defaultSort": "-dutyDate", "searchPlaceholder": "Search by staff name, duty or remarks", "label": "{dutyTypeName} for {staffName} on {dutyDate}",
+  "extra": [{ "key": "dutyTypeName", "ts": "string" }, { "key": "staffName", "ts": "string" }],
+  "consts": { "STATUSES": [
+    { "value": "scheduled", "label": "Scheduled" }, { "value": "done", "label": "Done" }, { "value": "missed", "label": "Missed" }, { "value": "cancelled", "label": "Cancelled" } ] },
+  "columns": [
+    { "key": "dutyDate", "label": "Date", "sort": "dutyDate" },
+    { "key": "dutyTypeName", "label": "Duty", "sort": "dutyTypeName" },
+    { "key": "staffName", "label": "On duty", "sort": "staffName" },
+    { "key": "startTime", "label": "Time", "sort": "startTime", "render": "js:r.startTime ? `${r.startTime}–${r.endTime ?? ''}` : '—'" },
+    { "key": "status", "label": "Status", "sort": "status", "render": "options:STATUSES" }
+  ],
+  "fields": [
+    { "key": "dutyDate", "label": "Date", "kind": "date", "required": true },
+    { "key": "dutyTypeId", "label": "Duty", "kind": "select", "required": true, "remote": { "endpoint": "/duty-types", "value": "id", "label": "name" } },
+    { "key": "staffUserId", "label": "On duty", "kind": "select", "required": true, "hint": "Type at least two letters of the staff member's name.", "remote": { "endpoint": "/colleagues", "value": "id", "label": "displayName", "detail": "label", "search": true, "minChars": 2, "currentLabel": "staffName" } },
+    { "key": "startTime", "label": "Starts", "kind": "time", "nullable": true, "hint": "Optional. Fill in both start and end, or leave both empty." },
+    { "key": "endTime", "label": "Ends", "kind": "time", "nullable": true },
+    { "key": "remarks", "label": "Remarks", "kind": "textarea", "nullable": true, "maxLength": 500 },
+    { "key": "status", "label": "Status", "kind": "select", "required": true, "default": "scheduled", "enum": [{ "value": "scheduled" }, { "value": "done" }, { "value": "missed" }, { "value": "cancelled" }], "optionsConst": "STATUSES" }
+  ],
+  "rules": [
+    { "kind": "together", "keys": ["startTime", "endTime"], "message": "Fill in both start and end, or leave both empty." },
+    { "kind": "after", "key": "endTime", "than": "startTime", "message": "End after the start time." }
+  ],
+  "filters": [
+    { "key": "fromDate", "label": "From", "kind": "date" },
+    { "key": "toDate", "label": "To", "kind": "date" },
+    { "key": "dutyTypeId", "label": "Duty types", "kind": "select", "remote": { "endpoint": "/duty-types", "value": "id", "label": "name" } },
+    { "key": "status", "label": "Status", "kind": "select", "options": [{ "value": "scheduled", "label": "Scheduled" }, { "value": "done", "label": "Done" }, { "value": "missed", "label": "Missed" }, { "value": "cancelled", "label": "Cancelled" }] }
+  ],
+  "review": { "order": 34, "ready": "Ravi Nair", "rows": [
+    { "dutyDate": "2026-12-01", "dutyTypeId": "dutyTypes1", "dutyTypeName": "Morning gate duty", "staffUserId": "u2", "staffName": "Ravi Nair", "startTime": "07:30", "endTime": "08:10", "remarks": null, "status": "scheduled" },
+    { "dutyDate": "2026-11-30", "dutyTypeId": "dutyTypes2", "dutyTypeName": "Lunch hall duty", "staffUserId": "u5", "staffName": "Kavita Rao", "startTime": null, "endTime": null, "remarks": "Covered for Priya", "status": "done" }
+  ] }
+}

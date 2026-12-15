@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from "react";
 export interface PickerOption {
   value: string;
   label: string;
+  /** The plain name, when `label` carries extra detail in brackets. */
+  name?: string;
 }
 
 /**

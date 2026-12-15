@@ -31,6 +31,7 @@ import { ElectivesPage } from '../features/stu/ElectivesPage';
 import { AttendanceInsightsPage } from '../features/att/AttendanceInsightsPage';
 import { CaptureAttendancePage } from '../features/att/CaptureAttendancePage';
 import { ElectiveChangesPage } from '../features/stu/ElectiveChangesPage';
+import { ConductPage } from '../features/stu/ConductPage';
 import { PausesPage } from '../features/stu/PausesPage';
 import { AlumniPage } from '../features/stu/AlumniPage';
 import { addressesDescriptor, enrollmentsDescriptor, guardiansDescriptor, studentGuardiansDescriptor, studentsDescriptor } from '../features/stu/students';
@@ -40,7 +41,7 @@ import { classesDescriptor, sectionsDescriptor, subjectsDescriptor, termsDescrip
 import { feeCategoriesDescriptor } from '../features/fee/feeCategories';
 import { feeTypesDescriptor } from '../features/fee/feeTypes';
 import { concessionTypesDescriptor } from '../features/fee/concessionTypes';
-import { transportFeesDescriptor } from '../features/fee/transportFees';
+import { TransportFeesPage } from '../features/fee/TransportFeesPage';
 import { DeclarationsPage, GatewayPage, RegistrationPaymentsPage } from '../features/fee/OnlinePages';
 import { FeeSchedulesPage, LateFeeRulesPage, StudentConcessionsPage, StudentFeeElectionsPage } from '../features/fee/FeeLinkedPages';
 import { PaymentsPage } from '../features/fee/PaymentsPage';
@@ -50,11 +51,35 @@ import { FeeInsightsPage } from '../features/fee/FeeInsightsPage';
 import { FeeCollectionPage } from '../features/fee/FeeCollectionPage';
 import { FeeStructuresPage } from '../features/fee/FeeStructuresPage';
 import { studentAbsencesDescriptor } from '../features/att/studentAbsences';
+import { assignmentsDescriptor } from '../features/asg/assignments';
+import { AssignmentInsightsPage } from '../features/asg/AssignmentInsightsPage';
+import { submissionsDescriptor } from '../features/asg/submissions';
 import { attendanceRegistersDescriptor } from '../features/att/attendanceRegisters';
 import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses';
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
+import { dutyTypesDescriptor } from '../features/aca/dutyTypes';
+import { dutyRostersDescriptor } from '../features/aca/dutyRosters';
+import { dutyAssignmentsDescriptor } from '../features/aca/dutyAssignments';
+import { transportStopsDescriptor } from '../features/trn/transportStops';
+import { transportRoutesDescriptor } from '../features/trn/transportRoutes';
+import { transportVehiclesDescriptor } from '../features/trn/transportVehicles';
+import { routeStopsDescriptor } from '../features/trn/routeStops';
+import { routeVehiclesDescriptor } from '../features/trn/routeVehicles';
 import { examinationTypesDescriptor, examinationsDescriptor, gradeBandsDescriptor, gradeScalesDescriptor } from '../features/exm/masters';
 import { entranceExamMappingDescriptor, entranceExamsDescriptor } from '../features/exm/entrance';
+import { entranceRegistrationsDescriptor } from '../features/exm/registrations';
+import { NotificationsPage } from '../features/notifications/NotificationsPage';
+import { MyChildProfilePage } from '../features/slf/MyChildProfilePage';
+import { MyChildAttendancePage } from '../features/slf/MyChildAttendancePage';
+import { MyFeesPage } from '../features/slf/MyFeesPage';
+import { MyDiaryPage } from '../features/slf/MyDiaryPage';
+import { MyHomeworkPage } from '../features/slf/MyHomeworkPage';
+import { MyChildLeavePage } from '../features/slf/MyChildLeavePage';
+import { MyProfilePage } from '../features/stf/MyProfilePage';
+import { dailyDiaryDescriptor } from '../features/aca/dailyDiary';
+import { certificateTemplatesDescriptor } from '../features/crt/certificateTemplates';
+import { printTemplatesDescriptor } from '../features/crt/printTemplates';
+import { reportCardTemplatesDescriptor } from '../features/crt/reportCardTemplates';
 
 function Gate() {
   const { status } = useAuth();
@@ -373,6 +398,14 @@ function Gate() {
             }
           />
           <Route
+            path="student-conduct"
+            element={
+              <RequirePermission path="/student-conduct">
+                <ConductPage />
+              </RequirePermission>
+            }
+          />
+          <Route
             path="student-pauses"
             element={
               <RequirePermission path="/student-pauses">
@@ -429,6 +462,17 @@ function Gate() {
             }
           />
           <Route path="approvals" element={<ApprovalsPage />} />
+          {/* The signed-in user's own notifications: no permission, not in the server menu (opened from the bell). */}
+          <Route path="notifications" element={<NotificationsPage />} />
+          {/* Parent screens: not in the server menu; each page shows "not available" to an account with no linked child. */}
+          <Route path="my-child" element={<MyChildProfilePage />} />
+          <Route path="my-child/attendance" element={<MyChildAttendancePage />} />
+          <Route path="my-child/leave" element={<MyChildLeavePage />} />
+          <Route path="my-fees" element={<MyFeesPage />} />
+          <Route path="my-child/diary" element={<MyDiaryPage />} />
+          <Route path="my-child/homework" element={<MyHomeworkPage />} />
+          {/* STF-02: not in the server menu; opened from the name in the sidebar. The page checks stf.my_profile.view. */}
+          <Route path="my-profile" element={<MyProfilePage />} />
           <Route
             path="fee-categories"
             element={
@@ -537,7 +581,7 @@ function Gate() {
             path="transport-fees"
             element={
               <RequirePermission path="/transport-fees">
-                <ResourcePage descriptor={transportFeesDescriptor} />
+                <TransportFeesPage />
               </RequirePermission>
             }
           />
@@ -598,6 +642,86 @@ function Gate() {
             }
           />
           <Route
+            path="duty-types"
+            element={
+              <RequirePermission path="/duty-types">
+                <ResourcePage descriptor={dutyTypesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="duty-rosters"
+            element={
+              <RequirePermission path="/duty-rosters">
+                <ResourcePage descriptor={dutyRostersDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="duty-assignments"
+            element={
+              <RequirePermission path="/duty-assignments">
+                <ResourcePage descriptor={dutyAssignmentsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="assignments"
+            element={
+              <RequirePermission path="/assignments">
+                <ResourcePage descriptor={assignmentsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="certificate-templates"
+            element={
+              <RequirePermission path="/certificate-templates">
+                <ResourcePage descriptor={certificateTemplatesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="assignment-insights"
+            element={
+              <RequirePermission path="/assignment-insights">
+                <AssignmentInsightsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="assignment-submissions"
+            element={
+              <RequirePermission path="/assignment-submissions">
+                <ResourcePage descriptor={submissionsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="daily-diary-entries"
+            element={
+              <RequirePermission path="/daily-diary-entries">
+                <ResourcePage descriptor={dailyDiaryDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="print-templates"
+            element={
+              <RequirePermission path="/print-templates">
+                <ResourcePage descriptor={printTemplatesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="report-card-templates"
+            element={
+              <RequirePermission path="/report-card-templates">
+                <ResourcePage descriptor={reportCardTemplatesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
             path="examination-types"
             element={
               <RequirePermission path="/examination-types">
@@ -642,6 +766,54 @@ function Gate() {
             element={
               <RequirePermission path="/entrance-exam-mapping">
                 <ResourcePage descriptor={entranceExamMappingDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="entrance-exam-registrations"
+            element={
+              <RequirePermission path="/entrance-exam-registrations">
+                <ResourcePage descriptor={entranceRegistrationsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-stops"
+            element={
+              <RequirePermission path="/transport-stops">
+                <ResourcePage descriptor={transportStopsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-routes"
+            element={
+              <RequirePermission path="/transport-routes">
+                <ResourcePage descriptor={transportRoutesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-vehicles"
+            element={
+              <RequirePermission path="/transport-vehicles">
+                <ResourcePage descriptor={transportVehiclesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-route-stop-mappings"
+            element={
+              <RequirePermission path="/transport-route-stop-mappings">
+                <ResourcePage descriptor={routeStopsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="transport-route-vehicle-mappings"
+            element={
+              <RequirePermission path="/transport-route-vehicle-mappings">
+                <ResourcePage descriptor={routeVehiclesDescriptor} />
               </RequirePermission>
             }
           />
