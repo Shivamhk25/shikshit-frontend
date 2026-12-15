@@ -25,7 +25,7 @@ const profile: StaffProfile = {
   preferredName: 'Asha', personalPhone: null, personalEmail: null, address: null, emergencyContacts: [{ name: 'Ravi Verma', relation: 'Spouse', phone: '9810012345' }],
 };
 
-type Opts = { permissions?: string[]; workspace?: MyWorkspace | number; profile?: number; patch?: { status: number; body?: unknown }; docs?: unknown[] };
+type Opts = { permissions?: string[]; workspace?: MyWorkspace | number; profile?: number; patch?: { status: number; body?: unknown }; docs?: unknown[]; canApprove?: string[] };
 type Call = { method: string; path: string; body?: unknown };
 
 function mount(path: string, o: Opts = {}) {
@@ -40,7 +40,7 @@ function mount(path: string, o: Opts = {}) {
     if (p === '/me/access')
       return json(200, {
         user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'School', brand: { primary: '#1F3A5F' }, modules: ['stf', 'att', 'wfl'] }, permissions: o.permissions ?? STAFF, scopes: {}, fieldMasks: {},
-        workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: [] }, version: 1,
+        workspace: { home: 'home', navigation: [{ screenId: 'home', label: 'Home', order: 1 }] }, mobile: { tabs: [], features: [] }, approvals: { canApprove: o.canApprove ?? [] }, version: 1,
       });
     if (p === '/me/children') return json(200, { items: [] });
     if (p === '/me/workspace') return typeof o.workspace === 'number' ? json(o.workspace) : json(200, o.workspace ?? workspace);
@@ -72,7 +72,7 @@ describe('STF-01 staff workspace on the home page', () => {
     expect(within(day).getByText('Not yet')).toBeInTheDocument();
     expect(within(day).getByText('1 student')).toBeInTheDocument();
     expect(within(day).getByRole('link', { name: 'Capture attendance (1 to do)' })).toHaveAttribute('href', '/capture-attendance');
-    expect(within(day).getByRole('heading', { name: 'Waiting for your decision' })).toBeInTheDocument();
+    expect(within(day).getByRole('heading', { name: 'My approvals' })).toBeInTheDocument();
     expect(within(day).getByRole('link', { name: 'Open approvals' })).toHaveAttribute('href', '/approvals');
     expect(within(day).getByRole('link', { name: 'See absence reports' })).toHaveAttribute('href', '/student-absences');
     expect(within(day).getByText('Staff meeting on Friday')).toBeInTheDocument();
@@ -83,7 +83,29 @@ describe('STF-01 staff workspace on the home page', () => {
     const day = await screen.findByRole('region', { name: 'Your day' });
     expect(within(day).queryByText("Today's attendance")).not.toBeInTheDocument();
     expect(within(day).queryByText('Absence reports this week')).not.toBeInTheDocument();
-    expect(within(day).getByText('Waiting for your decision')).toBeInTheDocument();
+    expect(within(day).getByText('My approvals')).toBeInTheDocument();
+  });
+
+  it('STF-06: shows My approvals for an approver even with nothing waiting, and still opens the inbox', async () => {
+    mount('/', { canApprove: ['exam.marks'], workspace: { ...workspace, approvalsWaiting: 0 } });
+    const day = await screen.findByRole('region', { name: 'Your day' });
+    expect(within(day).getByRole('heading', { name: 'My approvals' })).toBeInTheDocument();
+    expect(within(day).getByText('Nothing is waiting for your decision.')).toBeInTheDocument();
+    expect(within(day).getByRole('link', { name: 'Open approvals' })).toHaveAttribute('href', '/approvals');
+  });
+
+  it('STF-06: hides My approvals from someone who cannot approve anything and has nothing waiting', async () => {
+    mount('/', { canApprove: [], workspace: { ...workspace, approvalsWaiting: 0 } });
+    const day = await screen.findByRole('region', { name: 'Your day' });
+    expect(within(day).queryByText('My approvals')).not.toBeInTheDocument();
+    expect(within(day).queryByRole('link', { name: 'Open approvals' })).not.toBeInTheDocument();
+  });
+
+  it('STF-06: shows the count to someone covering a colleague (requests waiting, no own approval rights)', async () => {
+    mount('/', { canApprove: [], workspace: { ...workspace, approvalsWaiting: 7 } });
+    const day = await screen.findByRole('region', { name: 'Your day' });
+    expect(within(day).getByText('7')).toBeInTheDocument();
+    expect(within(day).getByRole('link', { name: 'Open approvals' })).toHaveAttribute('href', '/approvals');
   });
 
   it('leaves the home page of an account without the workspace permission unchanged', async () => {

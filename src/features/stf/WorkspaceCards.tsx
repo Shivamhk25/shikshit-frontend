@@ -6,6 +6,7 @@ import { useAccessState } from '../../shell/AccessProvider';
 import { useAuth } from '../../shell/AuthProvider';
 import { permissionForPath } from '../../shell/registry';
 import { formatDateTime } from '../adm/dates';
+import { showMyApprovals } from './approvals';
 import { createStaffApi, StaffApiError, type MyWorkspace, type WorkspaceSection } from './api';
 
 type State = { phase: 'loading' } | { phase: 'error'; message: string } | { phase: 'hidden' } | { phase: 'ready'; data: MyWorkspace };
@@ -67,7 +68,8 @@ function Workspace() {
     );
 
   const w = state.data;
-  const any = w.sections !== null || w.approvalsWaiting !== null || w.absenceReports !== null || w.notices !== null;
+  const myApprovals = a.phase === 'ready' && showMyApprovals(w.approvalsWaiting, a.payload.approvals.canApprove);
+  const any = w.sections !== null || (w.approvalsWaiting !== null && myApprovals) || w.absenceReports !== null || w.notices !== null;
   if (!any) return null;
   return (
     <section aria-labelledby="my-day" className="space-y-4">
@@ -76,8 +78,8 @@ function Workspace() {
       </h2>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {w.sections !== null ? <SectionsCard sections={w.sections} capture={canGo('/capture-attendance')} /> : null}
-        {w.approvalsWaiting !== null ? (
-          <CountCard icon={ClipboardCheck} title="Waiting for your decision" count={w.approvalsWaiting} none="Nothing is waiting for your decision." link={canGo('/approvals') ? { to: '/approvals', label: 'Open approvals' } : null} />
+        {w.approvalsWaiting !== null && myApprovals ? (
+          <CountCard icon={ClipboardCheck} title="My approvals" count={w.approvalsWaiting} none="Nothing is waiting for your decision." link={canGo('/approvals') ? { to: '/approvals', label: 'Open approvals' } : null} alwaysLink />
         ) : null}
         {w.absenceReports !== null ? (
           <CountCard icon={UserX} title="Absence reports this week" count={w.absenceReports.thisWeek} none="No absence reports for your classes this week." link={canGo('/student-absences') ? { to: '/student-absences', label: 'See absence reports' } : null} />
@@ -118,11 +120,11 @@ function Tile({ icon: Icon, title, className, children }: { icon: typeof Bell; t
 
 const LINK = 'mt-auto inline-flex min-h-10 items-center pt-3 text-sm font-medium text-accent-fg underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle rounded-md';
 
-function CountCard({ icon, title, count, none, link }: { icon: typeof Bell; title: string; count: number; none: string; link: { to: string; label: string } | null }) {
+function CountCard({ icon, title, count, none, link, alwaysLink }: { icon: typeof Bell; title: string; count: number; none: string; link: { to: string; label: string } | null; alwaysLink?: boolean }) {
   return (
     <Tile icon={icon} title={title}>
       {count === 0 ? <p className="text-sm text-fg-muted">{none}</p> : <p className="font-display text-4xl font-semibold text-fg">{count}</p>}
-      {link && count > 0 ? (
+      {link && (alwaysLink || count > 0) ? (
         <Link to={link.to} className={LINK}>
           {link.label}
         </Link>
