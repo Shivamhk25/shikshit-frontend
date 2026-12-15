@@ -77,6 +77,8 @@ import { MyHomeworkPage } from '../features/slf/MyHomeworkPage';
 import { MyChildLeavePage } from '../features/slf/MyChildLeavePage';
 import { MyProfilePage } from '../features/stf/MyProfilePage';
 import { dailyDiaryDescriptor } from '../features/aca/dailyDiary';
+import { certificatesDescriptor } from '../features/crt/certificates';
+import { CertificateDetailPage } from '../features/crt/CertificateDetailPage';
 import { certificateTemplatesDescriptor } from '../features/crt/certificateTemplates';
 import { printTemplatesDescriptor } from '../features/crt/printTemplates';
 import { reportCardTemplatesDescriptor } from '../features/crt/reportCardTemplates';
@@ -670,6 +672,22 @@ function Gate() {
             element={
               <RequirePermission path="/assignments">
                 <ResourcePage descriptor={assignmentsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="certificates"
+            element={
+              <RequirePermission path="/certificates">
+                <ResourcePage descriptor={certificatesDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="certificates/:certificateId"
+            element={
+              <RequirePermission path="/certificates">
+                <CertificateDetailPage />
               </RequirePermission>
             }
           />

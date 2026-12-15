@@ -81,6 +81,7 @@ const nav = [
   { screenId: 'assignment_submissions', label: 'Assignment submissions', order: 53 },
   { screenId: 'assignment_insights', label: 'Assignment insights', order: 53 },
   { screenId: 'daily_diary', label: 'Daily diary', order: 34 },
+  { screenId: 'certificates', label: 'Certificates', order: 65 },
   { screenId: 'certificate_templates', label: 'Certificate templates', order: 66 },
   { screenId: 'print_templates', label: 'Print templates', order: 67 },
   { screenId: 'report_card_templates', label: 'Report card templates', order: 68 },
@@ -101,6 +102,7 @@ permissions.push('fee.concession_types.view', 'fee.concession_types.create', 'fe
 permissions.push('att.student_absences.view', 'att.student_absences.create', 'att.student_absences.edit', 'att.student_absences.delete');
 permissions.push('att.attendance_registers.view', 'att.attendance_registers.create', 'att.attendance_registers.edit', 'att.attendance_registers.delete');
 permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create', 'att.attendance_statuses.edit', 'att.attendance_statuses.delete');
+permissions.push('crt.certificates.view', 'crt.certificates.create', 'crt.certificates.edit', 'crt.certificates.delete');
 permissions.push('crt.certificate_templates.view', 'crt.certificate_templates.create', 'crt.certificate_templates.edit', 'crt.certificate_templates.delete', 'crt.print_templates.view', 'crt.print_templates.create', 'crt.print_templates.edit', 'crt.print_templates.delete');
 permissions.push('crt.report_card_templates.view', 'crt.report_card_templates.create', 'crt.report_card_templates.edit', 'crt.report_card_templates.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
@@ -381,7 +383,6 @@ function myCalendar(month) {
   };
 }
 // SLF-04: one week of Kabir's class diary (Tuesday and Thursday written); SLF-05: his homework in every state.
-const isoDay = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 function myDiary(weekOf) {
   const d = new Date(`${weekOf ?? isoDay(0)}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -514,6 +515,10 @@ const certTemplates = [
   { id: 'ct1', code: 'BON', title: 'Bonafide certificate', signedBy: 'Principal', printQr: true, salutation: 'To whom it may concern', description: 'For bank, passport and scholarship forms.', body: 'This is to certify that {{student.name}} is a bonafide student of {{school.name}} in {{student.className}} for {{year.name}}.', status: 'active' },
   { id: 'ct2', code: 'CHR', title: 'Character certificate', signedBy: 'Principal', printQr: false, salutation: null, description: '<b>Not bold</b>: shown as typed', body: '{{student.name}} bore a good moral character.', status: 'inactive' },
 ];
+// Issued certificates (CRT-01): one live and printed, one revoked (no print or download), one never printed.
+const issuedCert = (o) => ({ id: 'ic1', number: 'CRT-000012', template: { id: 'ct1', code: 'BON', title: 'Bonafide certificate' }, student: { id: 's1', name: 'Aarav Sharma', code: 'REG-2024-0117' }, issuedOn: '2026-12-02', remarks: 'For the bank.', status: 'issued', revokedAt: null, revokeReason: null, printCount: 2, copiesPrinted: 3, lastPrintedAt: '2026-12-03T05:00:00Z', createdAt: '2026-12-02T05:00:00Z', ...o });
+const issuedCerts = [issuedCert({}), issuedCert({ id: 'ic2', number: 'CRT-000011', student: { id: 's2', name: 'Diya Menon', code: 'REG-2024-0098' }, status: 'revoked', revokedAt: '2026-12-04T05:00:00Z', revokeReason: 'Wrong class printed' }), issuedCert({ id: 'ic3', number: 'CRT-000010', student: { id: 's3', name: 'Kabir Rao', code: 'REG-2024-0031' }, printCount: 0, copiesPrinted: 0, lastPrintedAt: null })];
+const issuedDetail = (c) => ({ ...c, salutation: 'To whom it may concern', body: 'This is to certify that ' + c.student.name + ' is a bonafide student of Springfield Public School in Class 6 for 2026-27.\n\nThis certificate is issued at the request of the parent.', signedBy: 'Principal' });
 const printTemplates = [
   { id: 'pt1', code: 'RCPT', documentKind: 'fee_receipt', title: 'Fee receipt', note: 'Fees once paid are not refunded.', noteOnlyWhenApplies: false, signedBy: 'Cashier', perPage: 2, footerNote: 'Thank you, {{student.name}}.', description: null, isDefault: true, printQr: true, status: 'active' },
   { id: 'pt2', code: 'TC', documentKind: 'transfer_certificate', title: 'Transfer certificate', note: null, noteOnlyWhenApplies: false, signedBy: 'Principal', perPage: 1, footerNote: null, description: 'School copy kept in the register.', isDefault: true, printQr: false, status: 'active' },
@@ -718,6 +723,9 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/concession-types') return json(200, { items: [{"id":"concessionTypes1","code":"SIB","name":"Sibling","valueType":"fixed","defaultValue":50000,"currency":"INR","rteOnly":false,"description":null,"status":"active"},{"id":"concessionTypes2","code":"STF","name":"Staff ward","valueType":"percentage","defaultValue":2500,"currency":"INR","rteOnly":false,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/student-absences') return json(200, { items: [{"id":"studentAbsences1","code":"ABS-000001","registrationCode":"R-1","studentName":"Asha Verma","className":"Class 5","reason":"Fever","firstDayAway":"2026-07-01","lastDayAway":"2026-07-03","stage":"reported","reportedBy":"Mother","studentId":"s1","excuseRequested":true,"note":null},{"id":"studentAbsences2","code":"ABS-000002","registrationCode":"R-2","studentName":"Ravi Kumar","className":"Class 6","reason":"Family function","firstDayAway":"2026-07-08","lastDayAway":"2026-07-08","stage":"excused","reportedBy":null,"studentId":"s2","excuseRequested":false,"note":null}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/attendance-registers') return json(200, { items: [{"id":"attendanceRegisters1","code":"ATR-000001","className":"Class 5","sectionName":"A","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s1"},{"id":"attendanceRegisters2","code":"ATR-000002","className":"Class 5","sectionName":"B","attendanceDate":"2026-07-01","yearName":"2026-27","yearId":"y1","classId":"c1","sectionId":"s2"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/certificates' && route.request().method() === 'POST') return json(400, { code: 'validation_failed', detail: 'Check the highlighted fields.', errors: [{ field: 'studentId', code: 'missing_student_data', message: 'This student has no class this year, which the certificate needs. Add the enrolment, then try again.' }] });
+    if (path === '/certificates') return crtMode === 'error' ? json(500, { code: 'internal', detail: 'The certificates could not be loaded. Try again in a moment.' }) : json(200, crtPage(issuedCerts));
+    if (path.startsWith('/certificates/')) { const hit = issuedCerts.find((c) => path === `/certificates/${c.id}`); return hit ? json(200, issuedDetail(hit)) : json(404, { code: 'not_found', detail: 'Not found' }); }
     if (path === '/certificate-templates/placeholders') return json(200, { items: certPlaceholders });
     if (path === '/print-templates/tokens/fee_receipt') return json(200, { documentKind: 'fee_receipt', items: receiptTokens });
     if (path === '/certificate-templates' && route.request().method() === 'POST') return json(400, { code: 'validation_failed', detail: 'Check the highlighted fields.', errors: [{ field: 'body', code: 'unknown_placeholder', message: 'Unknown placeholder: {{student.nme}}. Choose one from the list.' }] });
@@ -1146,6 +1154,12 @@ const screens = [
   { name: 'my-profile', path: '/my-profile', signedIn: true, full: true, ready: 'text=B.Ed. degree certificate' },
   { name: 'daily-diary-entries', path: '/daily-diary-entries', signedIn: true, ready: 'text=Class 5 A' },
   { name: 'daily-diary-entries-add', path: '/daily-diary-entries', signedIn: true, ready: 'text=Class 5 A', then: (p) => p.getByRole('button', { name: 'Add diary entry' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'certificates', path: '/certificates', signedIn: true, ready: 'text=CRT-000012' },
+  { name: 'certificates-empty', path: '/certificates', signedIn: true, crt: 'empty', ready: 'text=No certificates yet' },
+  { name: 'certificates-error', path: '/certificates', signedIn: true, crt: 'error', ready: 'text=could not be loaded' },
+  { name: 'certificates-issue', path: '/certificates', signedIn: true, ready: 'text=CRT-000012', then: (p) => p.getByRole('button', { name: 'Issue certificate' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'certificate-detail', path: '/certificates/ic1', signedIn: true, full: true, ready: 'text=This certificate is issued at the request' },
+  { name: 'certificate-detail-revoked', path: '/certificates/ic2', signedIn: true, ready: 'text=can no longer be printed or downloaded' },
   { name: 'certificate-templates', path: '/certificate-templates', signedIn: true, ready: 'text=Bonafide certificate' },
   { name: 'certificate-templates-empty', path: '/certificate-templates', signedIn: true, crt: 'empty', ready: 'text=No certificate templates yet' },
   { name: 'certificate-templates-error', path: '/certificate-templates', signedIn: true, crt: 'error', ready: 'text=could not be loaded' },

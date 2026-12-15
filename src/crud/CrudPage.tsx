@@ -444,7 +444,7 @@ export function CrudPage<T extends { id: string }>({
       const input = d.toInput(values);
       if (editing.mode === 'create') await client.create(input);
       else await client.update(editing.row.id, input);
-      const msg = editing.mode === 'create' ? `${cap(d.singular)} added.` : `${cap(d.singular)} saved.`;
+      const msg = editing.mode === 'create' ? (d.addWords?.done ?? `${cap(d.singular)} added.`) : `${cap(d.singular)} saved.`;
       setNotice(msg);
       toast.success(msg);
       setEditing(null);
@@ -502,7 +502,7 @@ export function CrudPage<T extends { id: string }>({
         return;
       }
       const fields = err instanceof ApiError ? Object.values(err.fields) : [];
-      setFormError(fields.length > 0 ? fields.join(' ') : err instanceof ApiError ? err.message : 'Something went wrong.');
+      setFormError(fields.length > 0 ? fields.join(' ') : err instanceof ApiError ? (d.errorMessages?.[err.code] ?? err.message) : 'Something went wrong.');
     } finally {
       setSaving(false);
     }
@@ -534,7 +534,7 @@ export function CrudPage<T extends { id: string }>({
           canCreate ? (
             <Button onClick={openCreate}>
               <Plus aria-hidden="true" className="size-4" />
-              {d.customCreate?.label ?? `Add ${d.singular}`}
+              {d.customCreate?.label ?? d.addWords?.label ?? `Add ${d.singular}`}
             </Button>
           ) : null
         }
@@ -602,7 +602,7 @@ export function CrudPage<T extends { id: string }>({
                   <td colSpan={cols.length + (showActions ? 1 : 0)} className="px-5 py-16 text-center text-fg-muted">
                     <Inbox aria-hidden="true" className="mx-auto mb-3 size-6 text-fg-subtle" />
                     {query || filtered ? (query ? `No ${plural} match “${query}”.` : `No ${plural} match these filters.`) : `No ${plural} yet.`}
-                    {!query && !filtered && canCreate ? ` Use “${d.customCreate?.label ?? `Add ${d.singular}`}” to create the first one.` : ''}
+                    {!query && !filtered && canCreate ? ` Use “${d.customCreate?.label ?? d.addWords?.label ?? `Add ${d.singular}`}” to create the first one.` : ''}
                   </td>
                 </tr>
               ) : null}
@@ -712,7 +712,7 @@ export function CrudPage<T extends { id: string }>({
       ) : null}
 
       {editing ? (
-        <Sheet open title={editing.mode === 'create' ? `Add ${d.singular}` : `Edit ${d.singular}`} onClose={close}>
+        <Sheet open title={editing.mode === 'create' ? (d.addWords?.label ?? `Add ${d.singular}`) : `Edit ${d.singular}`} onClose={close}>
           <form onSubmit={(e) => void submit(e)} className="flex flex-1 flex-col gap-4" noValidate>
             {editing.mode === 'edit' && d.editExtra ? d.editExtra(editing.row as T, { setValue: (key, value) => setValues((prev) => ({ ...prev, [key]: value })) }) : null}
             {d.fields.filter((f) => isShown(f, values)).map((f) =>
