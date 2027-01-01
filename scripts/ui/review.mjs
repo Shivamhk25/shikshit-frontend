@@ -65,6 +65,7 @@ const nav = [
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
   { screenId: 'duty_types', label: 'Duty types', order: 34 },
   { screenId: 'circulars', label: 'Circulars', order: 72 },
+  { screenId: 'instant_messages', label: 'Instant messages', order: 73 },
   { screenId: 'duty_rosters', label: 'Duty rosters', order: 34 },
   { screenId: 'duty_assignments', label: 'Duty assignments', order: 34 },
   { screenId: 'transport_stops', label: 'Transport stops', order: 66 },
@@ -106,6 +107,7 @@ permissions.push('crt.certificate_templates.view', 'crt.certificate_templates.cr
 permissions.push('crt.report_card_templates.view', 'crt.report_card_templates.create', 'crt.report_card_templates.edit', 'crt.report_card_templates.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
 permissions.push('com.circulars.view', 'com.circulars.create', 'com.circulars.edit', 'com.circulars.delete');
+permissions.push('com.instant_messages.view', 'com.instant_messages.create', 'com.instant_messages.edit', 'com.instant_messages.delete');
 permissions.push('aca.duty_types.view', 'aca.duty_types.create', 'aca.duty_types.edit', 'aca.duty_types.delete');
 permissions.push('aca.duty_rosters.view', 'aca.duty_rosters.create', 'aca.duty_rosters.edit', 'aca.duty_rosters.delete');
 permissions.push('aca.duty_assignments.view', 'aca.duty_assignments.create', 'aca.duty_assignments.edit', 'aca.duty_assignments.delete');
@@ -312,6 +314,11 @@ const comCirculars = [
   comCircular('cc1', {}),
   comCircular('cc2', { title: 'Fee reminder for term 2', importance: 'urgent', channels: ['in_app', 'email'], audienceKind: 'class_sections', audienceIds: ['m1', 'm2'], status: 'sent', sentAt: '2026-12-02T04:30:00Z', reachedCount: 412 }),
   comCircular('cc3', { title: 'Winter holiday notice', importance: 'important', status: 'scheduled', sendAt: '2026-12-20T03:30:00Z', audienceKind: 'roles', audienceIds: ['r2'] }),
+];
+const comMessages = [
+  comCircular('im1', { title: '', body: 'Bus 4 is running 15 minutes late this morning.', importance: undefined, summary: undefined }),
+  comCircular('im2', { title: 'Sports kit', body: 'Please send the sports kit on Friday.', channels: ['in_app', 'email'], status: 'sent', sentAt: '2026-12-02T04:30:00Z', reachedCount: 268, audienceKind: 'class_sections', audienceIds: ['m1'] }),
+  comCircular('im3', { title: 'PTM reminder', body: 'Parent meeting on Saturday at 10 am.', status: 'scheduled', sendAt: '2026-12-18T03:30:00Z' }),
 ];
 const comChannels = [{ code: 'in_app', label: 'In the app', available: true }, { code: 'email', label: 'Email', available: false }];
 const comEmptyPage = { items: [], page: { number: 1, size: 25, total: 0 } };
@@ -740,6 +747,9 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/academic-terms') return json(200, { items: rcTerms, page: { number: 1, size: 200, total: rcTerms.length } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path.startsWith('/instant-messages') && comMode === 'error') return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
+    if (path === '/instant-messages/channels') return json(200, { items: comChannels });
+    if (path === '/instant-messages') return comMode === 'empty' ? json(200, comEmptyPage) : json(200, { items: comMessages, page: { number: 1, size: 25, total: comMessages.length } });
     if (path.startsWith('/circulars') && comMode === 'error') return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
     if (path === '/circulars/channels') return json(200, { items: comChannels });
     if (path === '/circulars') return comMode === 'empty' ? json(200, comEmptyPage) : json(200, { items: comCirculars, page: { number: 1, size: 25, total: comCirculars.length } });
@@ -1180,6 +1190,11 @@ const screens = [
   { name: 'circulars-empty', path: '/circulars', signedIn: true, com: 'empty', ready: 'text=No circulars yet' },
   { name: 'circulars-error', path: '/circulars', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
   { name: 'circulars-denied', path: '/circulars', signedIn: true, com: 'denied', ready: 'text=Not available' },
+  { name: 'instant-messages', path: '/instant-messages', signedIn: true, ready: 'text=Sports kit' },
+  { name: 'instant-messages-add', path: '/instant-messages', signedIn: true, ready: 'text=Sports kit', then: (p) => p.getByRole('button', { name: 'Add message' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'instant-messages-empty', path: '/instant-messages', signedIn: true, com: 'empty', ready: 'text=No instant messages yet' },
+  { name: 'instant-messages-error', path: '/instant-messages', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
+  { name: 'instant-messages-denied', path: '/instant-messages', signedIn: true, com: 'denied', ready: 'text=Not available' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [

@@ -2,7 +2,7 @@ import {
   ArrowRightLeft, Award, Gauge, BarChart3, CalendarSync, CirclePause, ShieldAlert, BookMarked, ClipboardCheck, FileUser, BookOpen, Building2, CalendarDays, CalendarPlus, CalendarRange, ClipboardList,
   Columns3, DoorOpen, GitBranch, GraduationCap, Grid3x3, HeartHandshake, IdCard, Home, Layers, Link2, MessagesSquare,
   Palette, Rocket, ListChecks, ListOrdered, MapPin, School, ShieldCheck, Sun, Upload, UserCheck, UserCog, UserRound,
-  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, BadgeCheck, NotebookPen, Inbox, ChartColumn, Route, BusFront, type LucideIcon, ScrollText, Printer, FileSpreadsheet, FilePenLine, GitMerge, Megaphone,
+  UserSearch, Users, UserRoundCheck, TrendingUp, FolderTree, Receipt, BadgePercent, CalendarClock, AlarmClock, Table2, Wallet, HandCoins, Banknote, Undo2, NotebookTabs, PieChart, Bus, FileCheck, Globe, MailCheck, UserX, BadgeCheck, NotebookPen, Inbox, ChartColumn, Route, BusFront, type LucideIcon, ScrollText, Printer, FileSpreadsheet, FilePenLine, GitMerge, Megaphone, MessageSquare,
 } from 'lucide-react';
 
 /** Icon for each screen id. A screen without one gets a neutral dot, so a new server screen never breaks the menu. */
@@ -79,6 +79,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   entity_configs: ListChecks,
   duty_types: BadgeCheck,
   circulars: Megaphone,
+  instant_messages: MessageSquare,
   duty_rosters: CalendarClock,
   duty_assignments: UserCheck,
   transport_stops: MapPin,
@@ -176,6 +177,7 @@ export const NAV_BLURBS: Record<string, string> = {
   attendance_statuses: 'The marks teachers use on attendance registers, such as Present and Late.',
   entity_configs: 'Houses, leave reasons and other lists your institute keeps.',
   duty_types: 'Kinds of staff duty, such as gate, bus or lunch duty, with their usual times.',
+  instant_messages: 'Short messages to everyone, some roles or some classes, now or later.',
   circulars: 'Notices for the whole school, some roles or some classes, sent in the app or by email.',
   duty_rosters: 'When each duty repeats: every day, on a weekday or on a day of the month.',
   duty_assignments: 'Who is on which duty on which day.',

@@ -59,6 +59,7 @@ import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { dutyTypesDescriptor } from '../features/aca/dutyTypes';
 import { circularsDescriptor } from '../features/com/circulars';
+import { instantMessagesDescriptor } from '../features/com/instantMessages';
 import { dutyRostersDescriptor } from '../features/aca/dutyRosters';
 import { dutyAssignmentsDescriptor } from '../features/aca/dutyAssignments';
 import { transportStopsDescriptor } from '../features/trn/transportStops';
@@ -647,6 +648,14 @@ function Gate() {
             element={
               <RequirePermission path="/circulars">
                 <ResourcePage descriptor={circularsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="instant-messages"
+            element={
+              <RequirePermission path="/instant-messages">
+                <ResourcePage descriptor={instantMessagesDescriptor} />
               </RequirePermission>
             }
           />
