@@ -1,3 +1,4 @@
+import { Images } from 'lucide-react';
 import type { CrudDescriptor, FormValues } from '../../crud/descriptor';
 import { joinList, splitList } from '../../crud/descriptor';
 import { formatDate, formatDateTime } from '../adm/dates';
@@ -92,6 +93,7 @@ export const albumsDescriptor: CrudDescriptor<Album> = {
     { key: 'from', label: 'Event from', kind: 'date' },
     { key: 'to', label: 'Event to', kind: 'date' },
   ],
+  rowLinks: [{ key: 'photos', label: 'Photos', permission: 'com.gallery.view', icon: Images, href: (r) => `/gallery/${encodeURIComponent(r.id)}` }],
   detail: (r) => [
     { label: 'Code', value: r.code },
     { label: 'Title', value: r.title },

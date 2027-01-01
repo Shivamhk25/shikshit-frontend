@@ -59,6 +59,8 @@ import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { dutyTypesDescriptor } from '../features/aca/dutyTypes';
 import { albumsDescriptor } from '../features/com/albums';
+import { GalleryAlbumPage } from '../features/com/GalleryAlbumPage';
+import { GalleryPage } from '../features/com/GalleryPage';
 import { circularsDescriptor } from '../features/com/circulars';
 import { instantMessagesDescriptor } from '../features/com/instantMessages';
 import { dutyRostersDescriptor } from '../features/aca/dutyRosters';
@@ -665,6 +667,22 @@ function Gate() {
             element={
               <RequirePermission path="/albums">
                 <ResourcePage descriptor={albumsDescriptor} />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="gallery"
+            element={
+              <RequirePermission path="/gallery">
+                <GalleryPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="gallery/:albumId"
+            element={
+              <RequirePermission path="/gallery">
+                <GalleryAlbumPage />
               </RequirePermission>
             }
           />

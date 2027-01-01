@@ -67,6 +67,7 @@ const nav = [
   { screenId: 'circulars', label: 'Circulars', order: 72 },
   { screenId: 'instant_messages', label: 'Instant messages', order: 73 },
   { screenId: 'albums', label: 'Albums', order: 74 },
+  { screenId: 'gallery', label: 'Gallery', order: 75 },
   { screenId: 'duty_rosters', label: 'Duty rosters', order: 34 },
   { screenId: 'duty_assignments', label: 'Duty assignments', order: 34 },
   { screenId: 'transport_stops', label: 'Transport stops', order: 66 },
@@ -108,6 +109,7 @@ permissions.push('crt.certificate_templates.view', 'crt.certificate_templates.cr
 permissions.push('crt.report_card_templates.view', 'crt.report_card_templates.create', 'crt.report_card_templates.edit', 'crt.report_card_templates.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
 permissions.push('com.circulars.view', 'com.circulars.create', 'com.circulars.edit', 'com.circulars.delete');
+permissions.push('com.gallery.view');
 permissions.push('com.albums.view', 'com.albums.create', 'com.albums.edit', 'com.albums.delete');
 permissions.push('com.instant_messages.view', 'com.instant_messages.create', 'com.instant_messages.edit', 'com.instant_messages.delete');
 permissions.push('aca.duty_types.view', 'aca.duty_types.create', 'aca.duty_types.edit', 'aca.duty_types.delete');
@@ -328,6 +330,9 @@ const comAlbums = [
   comAlbum('al2', { code: 'ALB-000042', title: 'Class 5 science fair', category: 'Fair', eventDate: '2026-12-03', audience: 'classes', classIds: ['c1'], classNames: ['Class 5'], photoCount: 12, tags: [] }),
   comAlbum('al3', { code: 'ALB-000043', title: 'Staff picnic', category: null, eventDate: '2026-12-10', endsOn: '2026-12-11', audience: 'staff', photoCount: 0, state: 'draft', liveOn: null, tags: [] }),
 ];
+const comGalleryPhotos = ['Relay race', 'Prize giving', null, 'Tug of war', 'The march past', null].map((caption, i) => ({ id: `ph${i + 1}`, albumId: 'al1', caption, contentType: 'image/jpeg', sizeBytes: 1200000, addedAt: '2026-11-15T04:30:00Z', addedByName: 'Asha Verma' }));
+const comGalleryAlbum = (a) => ({ id: a.id, code: a.code, title: a.title, category: a.category, eventName: a.eventName, eventDate: a.eventDate, endsOn: a.endsOn, venue: a.venue, description: a.description, classNames: a.classNames, photoCount: a.photoCount, coverPhotoId: a.photoCount ? 'ph1' : null, state: a.state });
+const comPhotoSvg = (n) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="${['#c9d3e3', '#e4d9bf', '#cfdccf'][n % 3]}"/></svg>`)}`;
 const comChannels = [{ code: 'in_app', label: 'In the app', available: true }, { code: 'email', label: 'Email', available: false }];
 const comEmptyPage = { items: [], page: { number: 1, size: 25, total: 0 } };
 let transportMode = 'ready';
@@ -755,6 +760,10 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/academic-terms') return json(200, { items: rcTerms, page: { number: 1, size: 200, total: rcTerms.length } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/gallery' && comMode === 'error') return json(500, { code: 'internal', detail: 'The albums could not be loaded. Please try again.' });
+    if (path === '/gallery') return json(200, { items: comMode === 'empty' ? [] : comAlbums.map(comGalleryAlbum), page: { number: 1, size: 24, total: comMode === 'empty' ? 0 : comAlbums.length } });
+    if (path === '/gallery/al1') return comMode === 'error' ? json(500, { code: 'internal', detail: 'The album could not be loaded. Please try again.' }) : json(200, { ...comGalleryAlbum(comAlbums[0]), photos: comMode === 'empty' ? [] : comGalleryPhotos });
+    if (path.startsWith('/gallery/al1/photos/') && path.endsWith('/link')) return json(200, { url: comPhotoSvg(Number(path.split('/')[4].slice(2))), contentType: 'image/svg+xml', expiresAt: new Date(Date.now() + 3e5).toISOString() });
     if (path.startsWith('/albums') && comMode === 'error') return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
     if (path === '/albums') return comMode === 'empty' ? json(200, comEmptyPage) : json(200, { items: comAlbums, page: { number: 1, size: 25, total: comAlbums.length } });
     if (path.startsWith('/instant-messages') && comMode === 'error') return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
@@ -1210,6 +1219,14 @@ const screens = [
   { name: 'albums-empty', path: '/albums', signedIn: true, com: 'empty', ready: 'text=No albums yet' },
   { name: 'albums-error', path: '/albums', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
   { name: 'albums-denied', path: '/albums', signedIn: true, com: 'denied', ready: 'text=Not available' },
+  { name: 'gallery', path: '/gallery', signedIn: true, ready: 'text=Class 5 science fair' },
+  { name: 'gallery-empty', path: '/gallery', signedIn: true, com: 'empty', ready: 'text=No albums to see yet' },
+  { name: 'gallery-error', path: '/gallery', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
+  { name: 'gallery-denied', path: '/gallery', signedIn: true, com: 'denied', ready: 'text=Not available' },
+  { name: 'gallery-album', path: '/gallery/al1', signedIn: true, ready: 'text=6 photos', then: async (p) => { await p.waitForSelector('img[src^="data:image"]'); } },
+  { name: 'gallery-album-empty', path: '/gallery/al1', signedIn: true, com: 'empty', ready: 'text=No photos in this album yet' },
+  { name: 'gallery-album-error', path: '/gallery/al1', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
+  { name: 'gallery-photo', path: '/gallery/al1', signedIn: true, ready: 'text=6 photos', then: async (p) => { await p.getByRole('button', { name: 'Open Relay race' }).click(); await p.waitForSelector('role=dialog'); await p.waitForSelector('role=dialog >> img'); } },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
