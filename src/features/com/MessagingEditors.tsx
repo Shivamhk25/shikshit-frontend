@@ -87,39 +87,16 @@ function ChannelsEditor({ endpoint, field, value, error, client, onChange }: Cus
 export const CircularChannelsEditor = (p: CustomFieldProps) => <ChannelsEditor {...p} endpoint="/circulars" />;
 export const InstantMessageChannelsEditor = (p: CustomFieldProps) => <ChannelsEditor {...p} endpoint="/instant-messages" />;
 
-/**
- * Who a message is for, once the person has chosen roles or class sections: a tick list with a filter box. The list
- * comes from `/roles` or `/class-section-mappings`; changing the kind clears what was ticked for the other kind.
- * The value is the chosen ids.
- */
-export function AudienceIdsEditor({ value, error, values, client, onChange }: CustomFieldProps) {
+function TickList({ legend, what, value, error, client, read, loadKey, onChange }: { legend: string; what: string; value: string | number | boolean; error?: string; client: CustomFieldProps['client']; read: (c: CustomFieldProps['client']) => Promise<Option[]>; loadKey: string; onChange: (v: string) => void }) {
   const id = useId();
-  const kind = String(values.audienceKind ?? '');
-  const what = kind === 'roles' ? 'roles' : 'class sections';
-  const firstKind = useRef(kind);
-  useEffect(() => {
-    if (firstKind.current !== kind) {
-      firstKind.current = kind;
-      onChange('');
-    }
-    // onChange is a new function on each render; the kind is the only trigger
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind]);
-  const { load, retry } = useOptions(async (c) => {
-    if (kind === 'roles') {
-      const r = await c('/roles').list({ page: 1, pageSize: 200, sort: 'name' });
-      return r.items.flatMap((x) => (str(x.id) ? [{ id: str(x.id), label: str(x.name) || str(x.code) }] : []));
-    }
-    const r = await c('/class-section-mappings').list({ page: 1, pageSize: 200, sort: 'className,sectionName' });
-    return r.items.flatMap((x) => (str(x.id) ? [{ id: str(x.id), label: `${str(x.className)} ${str(x.sectionName)}${str(x.yearName) ? ` (${str(x.yearName)})` : ''}`.trim() }] : []));
-  }, client, kind);
+  const { load, retry } = useOptions(read, client, loadKey);
   const [filter, setFilter] = useState('');
   const chosen = splitList(value);
   const shown = useMemo(() => load.items.filter((o) => o.label.toLowerCase().includes(filter.trim().toLowerCase())), [load.items, filter]);
   const toggle = (oid: string, on: boolean) => onChange(joinList(load.items.filter((o) => (o.id === oid ? on : chosen.includes(o.id))).map((o) => o.id)));
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={error ? `${id}-e` : undefined}>
-      <legend className="mb-1 text-sm font-medium text-fg">{kind === 'roles' ? 'Roles *' : 'Class sections *'}</legend>
+      <legend className="mb-1 text-sm font-medium text-fg">{legend}</legend>
       {load.state !== 'ready' ? (
         <LoadNote state={load.state} what={what} onRetry={retry} />
       ) : load.items.length === 0 ? (
@@ -146,4 +123,38 @@ export function AudienceIdsEditor({ value, error, values, client, onChange }: Cu
       <Note id={id} error={error} />
     </fieldset>
   );
+}
+
+/** The classes an album is about (GET /classes), as a tick list. The value is the chosen class ids. */
+export function ClassIdsEditor({ field, value, error, client, onChange }: CustomFieldProps) {
+  const read = async (c: CustomFieldProps['client']) => (await c('/classes').list({ page: 1, pageSize: 200, sort: 'name' })).items.flatMap((x) => (str(x.id) ? [{ id: str(x.id), label: str(x.name) || str(x.code) }] : []));
+  return <TickList legend={field.required ? `${field.label} *` : field.label} what="classes" value={value} error={error} client={client} read={read} loadKey="classes" onChange={onChange} />;
+}
+
+/**
+ * Who a message is for, once the person has chosen roles or class sections: a tick list with a filter box. The list
+ * comes from `/roles` or `/class-section-mappings`; changing the kind clears what was ticked for the other kind.
+ * The value is the chosen ids.
+ */
+export function AudienceIdsEditor({ value, error, values, client, onChange }: CustomFieldProps) {
+  const kind = String(values.audienceKind ?? '');
+  const what = kind === 'roles' ? 'roles' : 'class sections';
+  const firstKind = useRef(kind);
+  useEffect(() => {
+    if (firstKind.current !== kind) {
+      firstKind.current = kind;
+      onChange('');
+    }
+    // onChange is a new function on each render; the kind is the only trigger
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
+  const read = async (c: CustomFieldProps['client']) => {
+    if (kind === 'roles') {
+      const r = await c('/roles').list({ page: 1, pageSize: 200, sort: 'name' });
+      return r.items.flatMap((x) => (str(x.id) ? [{ id: str(x.id), label: str(x.name) || str(x.code) }] : []));
+    }
+    const r = await c('/class-section-mappings').list({ page: 1, pageSize: 200, sort: 'className,sectionName' });
+    return r.items.flatMap((x) => (str(x.id) ? [{ id: str(x.id), label: `${str(x.className)} ${str(x.sectionName)}${str(x.yearName) ? ` (${str(x.yearName)})` : ''}`.trim() }] : []));
+  };
+  return <TickList legend={kind === 'roles' ? 'Roles *' : 'Class sections *'} what={what} value={value} error={error} client={client} read={read} loadKey={kind} onChange={onChange} />;
 }

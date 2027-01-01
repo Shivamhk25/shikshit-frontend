@@ -103,13 +103,13 @@ export function mountCom(at: string, o: Options) {
       return json(200, rows[i]);
     }
     if (method === 'POST') {
-      const r = { ...(body as Record<string, unknown>), id: `n${rows.length + 1}`, status: 'draft', reachedCount: 0, sentAt: null };
+      const r = { classNames: [], photoCount: 0, liveOn: null, code: 'ALB-000099', ...(body as Record<string, unknown>), id: `n${rows.length + 1}`, status: 'draft', reachedCount: 0, sentAt: null };
       rows.push(r);
       return json(201, r);
     }
     if (method === 'PUT') {
       const i = rows.findIndex((r) => r.id === id);
-      rows[i] = { ...rows[i], ...(body as Record<string, unknown>) };
+      rows[i] = { ...rows[i], classNames: [], ...(body as Record<string, unknown>) } as { id: string };
       return json(200, rows[i]);
     }
     if (method === 'DELETE') {

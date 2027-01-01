@@ -66,6 +66,7 @@ const nav = [
   { screenId: 'duty_types', label: 'Duty types', order: 34 },
   { screenId: 'circulars', label: 'Circulars', order: 72 },
   { screenId: 'instant_messages', label: 'Instant messages', order: 73 },
+  { screenId: 'albums', label: 'Albums', order: 74 },
   { screenId: 'duty_rosters', label: 'Duty rosters', order: 34 },
   { screenId: 'duty_assignments', label: 'Duty assignments', order: 34 },
   { screenId: 'transport_stops', label: 'Transport stops', order: 66 },
@@ -107,6 +108,7 @@ permissions.push('crt.certificate_templates.view', 'crt.certificate_templates.cr
 permissions.push('crt.report_card_templates.view', 'crt.report_card_templates.create', 'crt.report_card_templates.edit', 'crt.report_card_templates.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
 permissions.push('com.circulars.view', 'com.circulars.create', 'com.circulars.edit', 'com.circulars.delete');
+permissions.push('com.albums.view', 'com.albums.create', 'com.albums.edit', 'com.albums.delete');
 permissions.push('com.instant_messages.view', 'com.instant_messages.create', 'com.instant_messages.edit', 'com.instant_messages.delete');
 permissions.push('aca.duty_types.view', 'aca.duty_types.create', 'aca.duty_types.edit', 'aca.duty_types.delete');
 permissions.push('aca.duty_rosters.view', 'aca.duty_rosters.create', 'aca.duty_rosters.edit', 'aca.duty_rosters.delete');
@@ -319,6 +321,12 @@ const comMessages = [
   comCircular('im1', { title: '', body: 'Bus 4 is running 15 minutes late this morning.', importance: undefined, summary: undefined }),
   comCircular('im2', { title: 'Sports kit', body: 'Please send the sports kit on Friday.', channels: ['in_app', 'email'], status: 'sent', sentAt: '2026-12-02T04:30:00Z', reachedCount: 268, audienceKind: 'class_sections', audienceIds: ['m1'] }),
   comCircular('im3', { title: 'PTM reminder', body: 'Parent meeting on Saturday at 10 am.', status: 'scheduled', sendAt: '2026-12-18T03:30:00Z' }),
+];
+const comAlbum = (id, o) => ({ id, code: 'ALB-000041', title: 'Sports day 2026', category: 'Sports day', description: 'Track and field events.', eventName: 'Annual sports day', eventDate: '2026-11-14', endsOn: null, venue: 'School ground', audience: 'institute', tags: ['sports', 'house'], classIds: [], classNames: [], photoCount: 48, state: 'published', liveOn: '2026-11-15T04:30:00Z', createdByName: 'Asha Verma', createdAt: '2026-11-14T04:30:00Z', updatedAt: '2026-11-15T04:30:00Z', ...o });
+const comAlbums = [
+  comAlbum('al1', {}),
+  comAlbum('al2', { code: 'ALB-000042', title: 'Class 5 science fair', category: 'Fair', eventDate: '2026-12-03', audience: 'classes', classIds: ['c1'], classNames: ['Class 5'], photoCount: 12, tags: [] }),
+  comAlbum('al3', { code: 'ALB-000043', title: 'Staff picnic', category: null, eventDate: '2026-12-10', endsOn: '2026-12-11', audience: 'staff', photoCount: 0, state: 'draft', liveOn: null, tags: [] }),
 ];
 const comChannels = [{ code: 'in_app', label: 'In the app', available: true }, { code: 'email', label: 'Email', available: false }];
 const comEmptyPage = { items: [], page: { number: 1, size: 25, total: 0 } };
@@ -747,6 +755,8 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/academic-terms') return json(200, { items: rcTerms, page: { number: 1, size: 200, total: rcTerms.length } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path.startsWith('/albums') && comMode === 'error') return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
+    if (path === '/albums') return comMode === 'empty' ? json(200, comEmptyPage) : json(200, { items: comAlbums, page: { number: 1, size: 25, total: comAlbums.length } });
     if (path.startsWith('/instant-messages') && comMode === 'error') return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
     if (path === '/instant-messages/channels') return json(200, { items: comChannels });
     if (path === '/instant-messages') return comMode === 'empty' ? json(200, comEmptyPage) : json(200, { items: comMessages, page: { number: 1, size: 25, total: comMessages.length } });
@@ -1195,6 +1205,11 @@ const screens = [
   { name: 'instant-messages-empty', path: '/instant-messages', signedIn: true, com: 'empty', ready: 'text=No instant messages yet' },
   { name: 'instant-messages-error', path: '/instant-messages', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
   { name: 'instant-messages-denied', path: '/instant-messages', signedIn: true, com: 'denied', ready: 'text=Not available' },
+  { name: 'albums', path: '/albums', signedIn: true, ready: 'text=Class 5 science fair' },
+  { name: 'albums-add', path: '/albums', signedIn: true, ready: 'text=Class 5 science fair', then: async (p) => { await p.getByRole('button', { name: 'Add album' }).click(); await p.waitForSelector('role=dialog'); await p.getByLabel('Who may see it *').selectOption('classes'); await p.waitForSelector('text=Classes this is about'); } },
+  { name: 'albums-empty', path: '/albums', signedIn: true, com: 'empty', ready: 'text=No albums yet' },
+  { name: 'albums-error', path: '/albums', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
+  { name: 'albums-denied', path: '/albums', signedIn: true, com: 'denied', ready: 'text=Not available' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
