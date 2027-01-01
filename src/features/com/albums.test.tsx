@@ -114,6 +114,12 @@ describe('albums', () => {
     expect(calls.find((c) => c.method === 'PUT')!.body).toMatchObject({ state: 'published', classIds: ['c1'], audience: 'classes' });
   });
 
+  it('links each album to its photos in the gallery for people who may see the gallery', async () => {
+    mountCom(P, { permissions: [...allOf('albums'), 'com.gallery.view'], data: { [P]: rows() } });
+    const row = (await screen.findByText('Science fair')).closest('tr')!;
+    expect(within(row).getByRole('link', { name: 'Photos Science fair' })).toHaveAttribute('href', '/gallery/a2');
+  });
+
   it('sends the state filter to the server', async () => {
     const { calls } = mountCom(P, { permissions: allOf('albums'), data: { [P]: rows() } });
     await screen.findByText('Science fair');
