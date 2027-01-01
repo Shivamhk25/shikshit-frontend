@@ -75,6 +75,7 @@ export const registry = defineRegistry([
   { screenId: 'duty_types', title: 'Duty types', permission: 'aca.duty_types.view', module: 'aca', parity: 'Companion', web: { path: '/duty-types' }, mobile: { route: '/duty-types' } },
   { screenId: 'duty_rosters', title: 'Duty rosters', permission: 'aca.duty_rosters.view', module: 'aca', parity: 'Companion', web: { path: '/duty-rosters' }, mobile: { route: '/duty-rosters' } },
   { screenId: 'duty_assignments', title: 'Duty assignments', permission: 'aca.duty_assignments.view', module: 'aca', parity: 'Companion', web: { path: '/duty-assignments' }, mobile: { route: '/duty-assignments' } },
+  { screenId: 'circulars', title: 'Circulars', permission: 'com.circulars.view', module: 'com', parity: 'Both', web: { path: '/circulars' }, mobile: { route: '/circulars' } },
   { screenId: 'transport_stops', title: 'Transport stops', permission: 'trn.transport_stops.view', module: 'trn', parity: 'Companion', web: { path: '/transport-stops' }, mobile: { route: '/transport-stops' } },
   { screenId: 'transport_routes', title: 'Transport routes', permission: 'trn.transport_routes.view', module: 'trn', parity: 'Companion', web: { path: '/transport-routes' }, mobile: { route: '/transport-routes' } },
   { screenId: 'transport_vehicles', title: 'Transport vehicles', permission: 'trn.transport_vehicles.view', module: 'trn', parity: 'Companion', web: { path: '/transport-vehicles' }, mobile: { route: '/transport-vehicles' } },

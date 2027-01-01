@@ -502,7 +502,8 @@ export function CrudPage<T extends { id: string }>({
         return;
       }
       const fields = err instanceof ApiError ? Object.values(err.fields) : [];
-      setFormError(fields.length > 0 ? fields.join(' ') : err instanceof ApiError ? err.message : 'Something went wrong.');
+      const known = err instanceof ApiError ? d.errorMessages?.[err.code] : undefined;
+      setFormError(known ?? (fields.length > 0 ? fields.join(' ') : err instanceof ApiError ? err.message : 'Something went wrong.'));
     } finally {
       setSaving(false);
     }
@@ -671,13 +672,13 @@ export function CrudPage<T extends { id: string }>({
                           </Button>
                           );
                         })}
-                      {canEdit ? (
+                      {canEdit && (d.canEditRow?.(row) ?? true) ? (
                         <Button size="sm" variant="ghost" onClick={() => openEdit(row)} aria-label={`Edit ${d.label(row)}`}>
                           <Pencil aria-hidden="true" className="size-3.5" />
                           Edit
                         </Button>
                       ) : null}
-                      {canDelete ? (
+                      {canDelete && (d.canDeleteRow?.(row) ?? true) ? (
                         <Button size="sm" variant="ghost" className="hover:text-danger" onClick={() => openDelete(row)} aria-label={`Delete ${d.label(row)}`}>
                           <Trash2 aria-hidden="true" className="size-3.5" />
                           Delete

@@ -205,6 +205,10 @@ export interface CrudDescriptor<T> {
   editExtra?: (row: T, form: { setValue: (key: string, value: string | number | boolean) => void }) => ReactNode;
   /** Rows are never edited or deleted on this screen (only row actions change them), whatever the person may do. */
   fixedRows?: boolean;
+  /** Hides Edit on rows this returns false for (a sent circular). The server still refuses the change. */
+  canEditRow?: (row: T) => boolean;
+  /** Hides Delete on rows this returns false for. The server still refuses the delete. */
+  canDeleteRow?: (row: T) => boolean;
   /** Label and value pairs shown in a read-only sheet when the first cell of a row is clicked. */
   detail?: (row: T) => { label: string; value: string }[];
   /** Replaces the fields form behind the add button, for a create that is not one record (a batch). */
