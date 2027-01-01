@@ -64,6 +64,7 @@ const nav = [
   { screenId: 'attendance_statuses', label: 'Attendance statuses', order: 50 },
   { screenId: 'entity_configs', label: 'Entity configs', order: 22 },
   { screenId: 'duty_types', label: 'Duty types', order: 34 },
+  { screenId: 'circulars', label: 'Circulars', order: 72 },
   { screenId: 'duty_rosters', label: 'Duty rosters', order: 34 },
   { screenId: 'duty_assignments', label: 'Duty assignments', order: 34 },
   { screenId: 'transport_stops', label: 'Transport stops', order: 66 },
@@ -104,6 +105,7 @@ permissions.push('att.attendance_statuses.view', 'att.attendance_statuses.create
 permissions.push('crt.certificate_templates.view', 'crt.certificate_templates.create', 'crt.certificate_templates.edit', 'crt.certificate_templates.delete', 'crt.print_templates.view', 'crt.print_templates.create', 'crt.print_templates.edit', 'crt.print_templates.delete');
 permissions.push('crt.report_card_templates.view', 'crt.report_card_templates.create', 'crt.report_card_templates.edit', 'crt.report_card_templates.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
+permissions.push('com.circulars.view', 'com.circulars.create', 'com.circulars.edit', 'com.circulars.delete');
 permissions.push('aca.duty_types.view', 'aca.duty_types.create', 'aca.duty_types.edit', 'aca.duty_types.delete');
 permissions.push('aca.duty_rosters.view', 'aca.duty_rosters.create', 'aca.duty_rosters.edit', 'aca.duty_rosters.delete');
 permissions.push('aca.duty_assignments.view', 'aca.duty_assignments.create', 'aca.duty_assignments.edit', 'aca.duty_assignments.delete');
@@ -303,6 +305,16 @@ let conductMode = 'ready';
 let pausesMode = 'ready';
 let alumniMode = 'ready';
 let dutyMode = 'ready';
+// Communication (COM-06, COM-04, COM-02, COM-01). comMode: ready, empty, error, denied.
+let comMode = 'ready';
+const comCircular = (id, o) => ({ id, title: 'Annual day', body: 'Annual day is on 14 December. Please send your child in the house colours.', summary: 'Annual day, 14 Dec', importance: 'normal', sendAt: null, channels: ['in_app'], audienceKind: 'everyone', audienceIds: [], status: 'draft', sentAt: null, reachedCount: 0, createdAt: '2026-12-01T04:30:00Z', updatedAt: '2026-12-01T04:30:00Z', ...o });
+const comCirculars = [
+  comCircular('cc1', {}),
+  comCircular('cc2', { title: 'Fee reminder for term 2', importance: 'urgent', channels: ['in_app', 'email'], audienceKind: 'class_sections', audienceIds: ['m1', 'm2'], status: 'sent', sentAt: '2026-12-02T04:30:00Z', reachedCount: 412 }),
+  comCircular('cc3', { title: 'Winter holiday notice', importance: 'important', status: 'scheduled', sendAt: '2026-12-20T03:30:00Z', audienceKind: 'roles', audienceIds: ['r2'] }),
+];
+const comChannels = [{ code: 'in_app', label: 'In the app', available: true }, { code: 'email', label: 'Email', available: false }];
+const comEmptyPage = { items: [], page: { number: 1, size: 25, total: 0 } };
 let transportMode = 'ready';
 
 
@@ -381,7 +393,6 @@ function myCalendar(month) {
   };
 }
 // SLF-04: one week of Kabir's class diary (Tuesday and Thursday written); SLF-05: his homework in every state.
-const isoDay = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 function myDiary(weekOf) {
   const d = new Date(`${weekOf ?? isoDay(0)}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -601,7 +612,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/today') return json(200, myToday());
     if (path === '/me/leave-requests') return json(200, { items: studentMode ? [] : myLeave() });
     if (path === '/me/access')
-      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'trn', 'stf', 'exm', ...(crtMode === 'nomodule' ? [] : ['crt'])].filter((m) => transportMode !== 'no-trn' || m !== 'trn') }, permissions: transportMode === 'no-access' ? permissions.filter((x) => !x.startsWith('trn.transport_route_') && !x.startsWith('fee.transport_fees.')) : permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: ['fee.concession', 'student.transfer'] }, version: 1 });
+      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'trn', 'stf', 'exm', 'com', ...(crtMode === 'nomodule' ? [] : ['crt'])].filter((m) => transportMode !== 'no-trn' || m !== 'trn') }, permissions: comMode === 'denied' ? permissions.filter((x) => !x.startsWith('com.')) : transportMode === 'no-access' ? permissions.filter((x) => !x.startsWith('trn.transport_route_') && !x.startsWith('fee.transport_fees.')) : permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: ['fee.concession', 'student.transfer'] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
     if (rolloverMode !== 'off' && path === '/year-rollover/checklist') return json(200, rollChecklist());
     if (rolloverMode !== 'off' && path === '/year-rollover/history') return json(200, { items: rolloverMode === 'empty' ? [] : rollHistory, page: { number: 1, size: 25, total: rolloverMode === 'empty' ? 0 : rollHistory.length } });
@@ -729,6 +740,9 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/academic-terms') return json(200, { items: rcTerms, page: { number: 1, size: 200, total: rcTerms.length } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path.startsWith('/circulars') && comMode === 'error') return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
+    if (path === '/circulars/channels') return json(200, { items: comChannels });
+    if (path === '/circulars') return comMode === 'empty' ? json(200, comEmptyPage) : json(200, { items: comCirculars, page: { number: 1, size: 25, total: comCirculars.length } });
     if (dutyMode === 'error' && path.startsWith('/duty-')) return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
     if (dutyMode === 'empty' && path.startsWith('/duty-')) return json(200, { items: [], page: { number: 1, size: 25, total: 0 } });
     if (path === '/duty-types') return json(200, { items: [{"id":"dutyTypes1","code":"GATE","name":"Morning gate duty","staffType":"any","startTime":"07:30","endTime":"08:10","staffNeeded":2,"needsFreePeriod":false,"displayOrder":1,"description":"Greet students at the main gate.","status":"active"},{"id":"dutyTypes2","code":"LUNCH","name":"Lunch hall duty","staffType":"teaching","startTime":"12:30","endTime":"13:10","staffNeeded":3,"needsFreePeriod":true,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
@@ -1159,6 +1173,13 @@ const screens = [
   { name: 'report-card-templates-empty', path: '/report-card-templates', signedIn: true, crt: 'empty', ready: 'text=No report card templates yet' },
   { name: 'report-card-templates-edit', path: '/report-card-templates', signedIn: true, ready: 'text=Term 1 report card', then: async (p) => { await p.getByRole('button', { name: 'Edit Term 1 report card' }).click(); await p.waitForSelector('text=Signatures, in print order'); await p.getByRole('button', { name: 'Move Principal up' }).scrollIntoViewIfNeeded(); } },
   { name: 'report-card-templates-copy', path: '/report-card-templates', signedIn: true, ready: 'text=Term 1 report card', then: (p) => p.getByRole('button', { name: 'Copy Term 1 report card' }).click().then(() => p.waitForSelector('role=alertdialog')) },
+  { name: 'circulars', path: '/circulars', signedIn: true, ready: 'text=Fee reminder for term 2' },
+  { name: 'circulars-add', path: '/circulars', signedIn: true, ready: 'text=Fee reminder for term 2', then: async (p) => { await p.getByRole('button', { name: 'Add circular' }).click(); await p.waitForSelector('role=dialog'); await p.getByLabel('Who is this for? *').selectOption('class_sections'); await p.waitForSelector('role=checkbox[name="Class 5 A"]'); } },
+  { name: 'circulars-send', path: '/circulars', signedIn: true, ready: 'text=Fee reminder for term 2', then: (p) => p.getByRole('button', { name: 'Send Annual day' }).click().then(() => p.waitForSelector('role=alertdialog')) },
+  { name: 'circulars-detail', path: '/circulars', signedIn: true, ready: 'text=Fee reminder for term 2', then: (p) => p.getByRole('button', { name: 'View Fee reminder for term 2' }).click().then(() => p.waitForSelector('text=412 people')) },
+  { name: 'circulars-empty', path: '/circulars', signedIn: true, com: 'empty', ready: 'text=No circulars yet' },
+  { name: 'circulars-error', path: '/circulars', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
+  { name: 'circulars-denied', path: '/circulars', signedIn: true, com: 'denied', ready: 'text=Not available' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];
 const sizes = [
@@ -1191,6 +1212,7 @@ for (const s of screens) {
     pausesMode = s.pauses ?? 'ready';
     alumniMode = s.alumni ?? 'ready';
     dutyMode = s.duty ?? 'ready';
+    comMode = s.com ?? 'ready';
     transportMode = s.transport ?? 'ready';
     asgMode = s.asg ?? 'off';
     towerMode = s.tower ?? 'ready';
