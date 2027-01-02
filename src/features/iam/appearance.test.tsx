@@ -51,6 +51,17 @@ describe('appearance', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
   });
 
+  it('links to the photo gallery settings only for someone who may see institute settings', async () => {
+    mount(['iam.appearance.view', 'iam.institute_settings.view']);
+    expect(await screen.findByRole('link', { name: 'photo gallery settings' })).toHaveAttribute('href', '/gallery-settings');
+  });
+
+  it('shows no gallery settings link without institute settings access', async () => {
+    mount(['iam.appearance.view']);
+    await screen.findByRole('radiogroup', { name: 'Design style' });
+    expect(screen.queryByRole('link', { name: 'photo gallery settings' })).not.toBeInTheDocument();
+  });
+
   it('previews a style and colour across the app, then saves them', async () => {
     const calls = mount(['iam.appearance.view', 'iam.appearance.manage']);
     const style = await screen.findByRole('radiogroup', { name: 'Design style' });

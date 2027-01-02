@@ -39,17 +39,34 @@ export interface PhotoLink {
   expiresAt: string;
 }
 
-export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+/** JPEG and PNG only: the server re-encodes every photo to strip location data, and WebP cannot be re-encoded clean. */
+export const PHOTO_TYPES = ['image/jpeg', 'image/png'];
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 export const ALBUM_MAX_PHOTOS = 200;
 export const GALLERY_PAGE_SIZE = 24;
 
 /** Why a file cannot be added, or null when it can (the server checks the real bytes again). */
 export function photoProblem(f: { type: string; size: number }): string | null {
-  if (!PHOTO_TYPES.includes(f.type)) return 'Choose JPEG, PNG or WebP photos.';
+  if (!PHOTO_TYPES.includes(f.type)) return 'Choose JPEG or PNG photos. WebP is not accepted.';
   if (f.size === 0) return 'The file is empty.';
   if (f.size > PHOTO_MAX_BYTES) return 'The photo is larger than 10 MB.';
   return null;
+}
+
+export const GALLERY_OFF = 'Photo gallery is turned off for your school';
+export type PhotoVariant = 'full' | 'thumbnail';
+
+/** The server answers 403 `gallery_disabled` on every gallery call while the school has photos switched off. */
+export const isGalleryOff = (e: unknown): e is GalleryError => e instanceof GalleryError && e.code === 'gallery_disabled';
+
+/** "1.2 MB", "340 KB": sizes are shown as the server stored them. */
+export function formatBytes(n: number): string {
+  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+export interface GallerySettings {
+  photosEnabled: boolean;
 }
 
 export class GalleryError extends Error {
@@ -73,8 +90,9 @@ export async function readFailure(res: Response): Promise<GalleryError> {
   }
   const code = p.code ?? 'error';
   let message: string;
-  if (code === 'album_full') message = `This album already has ${ALBUM_MAX_PHOTOS} photos. Remove some to add more.`;
-  else if (code === 'bad_upload') message = 'The file is not a JPEG, PNG or WebP photo within 10 MB, so it was not added.';
+  if (code === 'gallery_disabled') message = `${GALLERY_OFF}.`;
+  else if (code === 'album_full') message = `This album already has ${ALBUM_MAX_PHOTOS} photos. Remove some to add more.`;
+  else if (code === 'bad_upload') message = 'The file is not a JPEG or PNG photo within 10 MB, so it was not added.';
   else if (res.status === 403) message = code === 'read_only_visit' ? 'Nothing can be changed during a read-only support visit.' : p.detail || 'You do not have permission to do this.';
   else if (res.status === 404) message = 'This album or photo is not available.';
   else message = p.detail || 'Something went wrong. Please try again.';
@@ -107,9 +125,15 @@ export function createGalleryApi(session: Session, uploadFetch: typeof fetch = (
       return call<{ items: GalleryAlbum[]; page: { total: number } }>('GET', `/gallery?${p.toString()}`);
     },
     album: (albumId: string) => call<GalleryDetail>('GET', `/gallery/${id(albumId)}`),
-    link: (albumId: string, photoId: string) => call<PhotoLink>('GET', `/gallery/${id(albumId)}/photos/${id(photoId)}/link`),
+    /**
+     * A 5-minute link. Never stored anywhere: a grid asks for the `thumbnail` (at most 480 px), the viewer alone asks for
+     * the `full` photo, and a link that stops working is asked for again.
+     */
+    link: (albumId: string, photoId: string, variant: PhotoVariant = 'thumbnail') => call<PhotoLink>('GET', `/gallery/${id(albumId)}/photos/${id(photoId)}/link?variant=${variant}`),
+    settings: () => call<GallerySettings>('GET', '/gallery-settings'),
+    saveSettings: (v: GallerySettings) => call<GallerySettings>('PUT', '/gallery-settings', v),
     remove: (albumId: string, photoId: string) => call<void>('DELETE', `/albums/${id(albumId)}/photos/${id(photoId)}`),
-    /** Ask for a signed link, send the bytes straight to storage, then confirm. */
+    /** Ask for a signed link, send the bytes straight to storage, then confirm. The answer's `sizeBytes` is the stored clean copy, not the file chosen. */
     add: async (albumId: string, file: File): Promise<AlbumPhoto> => {
       const u = await call<{ fileId: string; uploadUrl: string; headers: Record<string, string> }>('POST', `/albums/${id(albumId)}/photos/upload`, { contentType: file.type, sizeBytes: file.size });
       // straight to storage: no Authorization header, only the signed link and the headers it was signed with

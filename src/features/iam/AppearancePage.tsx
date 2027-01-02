@@ -250,6 +250,11 @@ export function AppearancePage() {
       <p className="text-sm text-fg-muted">
         Light or dark is each person&apos;s own choice, on their <Link to="/profile" className="font-medium text-accent-fg hover:underline">Profile</Link>.
       </p>
+      {access.phase === 'ready' && access.access.can('iam.institute_settings.view') ? (
+        <p className="text-sm text-fg-muted">
+          Whether photos are allowed is set in <Link to="/gallery-settings" className="font-medium text-accent-fg hover:underline">photo gallery settings</Link>.
+        </p>
+      ) : null}
     </section>
   );
 }

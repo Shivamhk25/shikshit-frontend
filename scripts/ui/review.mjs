@@ -109,7 +109,7 @@ permissions.push('crt.certificate_templates.view', 'crt.certificate_templates.cr
 permissions.push('crt.report_card_templates.view', 'crt.report_card_templates.create', 'crt.report_card_templates.edit', 'crt.report_card_templates.delete');
 permissions.push('ten.entity_configs.view', 'ten.entity_configs.create', 'ten.entity_configs.edit', 'ten.entity_configs.delete');
 permissions.push('com.circulars.view', 'com.circulars.create', 'com.circulars.edit', 'com.circulars.delete');
-permissions.push('com.gallery.view');
+permissions.push('com.gallery.view', 'iam.institute_settings.view', 'iam.institute_settings.manage');
 permissions.push('com.albums.view', 'com.albums.create', 'com.albums.edit', 'com.albums.delete');
 permissions.push('com.instant_messages.view', 'com.instant_messages.create', 'com.instant_messages.edit', 'com.instant_messages.delete');
 permissions.push('aca.duty_types.view', 'aca.duty_types.create', 'aca.duty_types.edit', 'aca.duty_types.delete');
@@ -632,7 +632,7 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/me/today') return json(200, myToday());
     if (path === '/me/leave-requests') return json(200, { items: studentMode ? [] : myLeave() });
     if (path === '/me/access')
-      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'trn', 'stf', 'exm', 'com', ...(crtMode === 'nomodule' ? [] : ['crt'])].filter((m) => transportMode !== 'no-trn' || m !== 'trn') }, permissions: comMode === 'denied' ? permissions.filter((x) => !x.startsWith('com.')) : transportMode === 'no-access' ? permissions.filter((x) => !x.startsWith('trn.transport_route_') && !x.startsWith('fee.transport_fees.')) : permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: ['fee.concession', 'student.transfer'] }, version: 1 });
+      return json(200, { user: { id: 'u1', name: 'Asha Verma', tier: 'tenant' }, tenant: { id: 't1', name: 'Springfield Public School', brand: { primary: '#1F3A5F' }, modules: ['onb', 'aca', 'adm', 'stu', 'iam', 'wfl', 'ten', 'fee', 'att', 'trn', 'stf', 'exm', 'com', ...(crtMode === 'nomodule' ? [] : ['crt'])].filter((m) => transportMode !== 'no-trn' || m !== 'trn') }, permissions: comMode === 'denied' ? permissions.filter((x) => !x.startsWith('com.')) : comMode === 'denied-iam' ? permissions.filter((x) => !x.startsWith('iam.institute_settings.')) : transportMode === 'no-access' ? permissions.filter((x) => !x.startsWith('trn.transport_route_') && !x.startsWith('fee.transport_fees.')) : permissions, scopes: {}, fieldMasks: {}, workspace: { home: 'admin', navigation: nav }, mobile: { tabs: [], features: [] }, approvals: { canApprove: ['fee.concession', 'student.transfer'] }, version: 1 });
     if (rolloverMode !== 'off' && path === '/academic-years') return json(200, { items: rolloverMode === 'nonext' ? [rollY1] : [rollY1, rollY2], page: { number: 1, size: 200, total: 2 } });
     if (rolloverMode !== 'off' && path === '/year-rollover/checklist') return json(200, rollChecklist());
     if (rolloverMode !== 'off' && path === '/year-rollover/history') return json(200, { items: rolloverMode === 'empty' ? [] : rollHistory, page: { number: 1, size: 25, total: rolloverMode === 'empty' ? 0 : rollHistory.length } });
@@ -760,6 +760,8 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/academic-terms') return json(200, { items: rcTerms, page: { number: 1, size: 200, total: rcTerms.length } });
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
+    if (path === '/gallery-settings') return json(200, { photosEnabled: comMode !== 'off' });
+    if (comMode === 'off' && (path === '/gallery' || path.startsWith('/gallery/'))) return json(403, { code: 'gallery_disabled', detail: 'Photos are turned off.' });
     if (path === '/gallery' && comMode === 'error') return json(500, { code: 'internal', detail: 'The albums could not be loaded. Please try again.' });
     if (path === '/gallery') return json(200, { items: comMode === 'empty' ? [] : comAlbums.map(comGalleryAlbum), page: { number: 1, size: 24, total: comMode === 'empty' ? 0 : comAlbums.length } });
     if (path === '/gallery/al1') return comMode === 'error' ? json(500, { code: 'internal', detail: 'The album could not be loaded. Please try again.' }) : json(200, { ...comGalleryAlbum(comAlbums[0]), photos: comMode === 'empty' ? [] : comGalleryPhotos });
@@ -1233,6 +1235,11 @@ const screens = [
   { name: 'gallery-error', path: '/gallery', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
   { name: 'gallery-denied', path: '/gallery', signedIn: true, com: 'denied', ready: 'text=Not available' },
   { name: 'gallery-album', path: '/gallery/al1', signedIn: true, ready: 'text=6 photos', then: async (p) => { await p.waitForSelector('img[src^="data:image"]'); } },
+  { name: 'gallery-off', path: '/gallery', signedIn: true, com: 'off', ready: 'text=Photo gallery is turned off for your school' },
+  { name: 'gallery-album-off', path: '/gallery/al1', signedIn: true, com: 'off', ready: 'text=Photo gallery is turned off for your school' },
+  { name: 'gallery-settings', path: '/gallery-settings', signedIn: true, ready: 'role=switch' },
+  { name: 'gallery-settings-off', path: '/gallery-settings', signedIn: true, com: 'off', ready: 'text=Photo gallery is off' },
+  { name: 'gallery-settings-denied', path: '/gallery-settings', signedIn: true, com: 'denied-iam', ready: 'text=Not available' },
   { name: 'gallery-album-empty', path: '/gallery/al1', signedIn: true, com: 'empty', ready: 'text=No photos in this album yet' },
   { name: 'gallery-album-error', path: '/gallery/al1', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
   { name: 'gallery-photo', path: '/gallery/al1', signedIn: true, ready: 'text=6 photos', then: async (p) => { await p.getByRole('button', { name: 'Open Relay race' }).click(); await p.waitForSelector('role=dialog'); await p.waitForSelector('role=dialog >> img'); } },

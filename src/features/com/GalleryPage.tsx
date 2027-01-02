@@ -4,17 +4,18 @@ import { ChevronLeft, ChevronRight, Image as ImageIcon, Search } from 'lucide-re
 import { Button, Card, PageHeader, Pill } from '../../design-system';
 import { useAuth } from '../../shell/AuthProvider';
 import { formatDate } from '../adm/dates';
-import { createGalleryApi, GALLERY_PAGE_SIZE, type GalleryAlbum } from './gallery';
+import { GalleryOff } from './GalleryOff';
+import { createGalleryApi, GALLERY_PAGE_SIZE, isGalleryOff, type GalleryAlbum } from './gallery';
 
 const CONTROL = 'h-10 rounded-md border border-line bg-surface px-3 text-sm text-fg shadow-soft placeholder:text-fg-subtle hover:border-line-strong focus-visible:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-subtle';
 
-/** The cover of an album: its first photo through a 5-minute link, or a quiet placeholder. */
+/** The cover of an album: its first photo's thumbnail through a 5-minute link (never kept), or a quiet placeholder. */
 function Cover({ album, api }: { album: GalleryAlbum; api: ReturnType<typeof createGalleryApi> }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     if (album.coverPhotoId) {
-      api.link(album.id, album.coverPhotoId).then((l) => live && setSrc(l.url)).catch(() => live && setSrc(null));
+      api.link(album.id, album.coverPhotoId, 'thumbnail').then((l) => live && setSrc(l.url)).catch(() => live && setSrc(null));
     }
     return () => {
       live = false;
@@ -41,7 +42,7 @@ export function GalleryPage() {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [cat, setCat] = useState('');
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'error' | 'off'>('loading');
   const [error, setError] = useState('');
   const latest = useRef(0);
 
@@ -65,6 +66,7 @@ export function GalleryPage() {
       setState('ready');
     } catch (e) {
       if (n !== latest.current) return;
+      if (isGalleryOff(e)) return setState('off');
       setError(e instanceof Error ? e.message : 'Something went wrong.');
       setState('error');
     }
@@ -76,7 +78,8 @@ export function GalleryPage() {
   return (
     <section className="space-y-4">
       <PageHeader eyebrow="Communication" title="Gallery" description={total > 0 ? `${total} ${total === 1 ? 'album' : 'albums'}` : undefined} />
-      <div className="flex flex-wrap items-center gap-3">
+      {state === 'off' ? <GalleryOff /> : null}
+      <div hidden={state === 'off'} className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-sm">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
           <input type="search" aria-label="Search albums" placeholder="Search by title, event or tag" value={search} onChange={(e) => setSearch(e.target.value)} className={`${CONTROL} w-full pl-10`} />
@@ -84,7 +87,7 @@ export function GalleryPage() {
         <input type="text" aria-label="Category" placeholder="Category, for example Sports day" value={category} onChange={(e) => setCategory(e.target.value)} maxLength={60} className={`${CONTROL} w-full max-w-xs`} />
       </div>
 
-      {state === 'error' ? (
+      {state === 'off' ? null : state === 'error' ? (
         <div role="alert" className="space-y-3 rounded-lg border border-danger-line bg-surface p-6 shadow-soft">
           <p className="text-fg">{error}</p>
           <Button variant="secondary" onClick={() => void load()}>
@@ -125,7 +128,7 @@ export function GalleryPage() {
         </ul>
       )}
 
-      {state !== 'error' && total > GALLERY_PAGE_SIZE ? (
+      {state !== 'error' && state !== 'off' && total > GALLERY_PAGE_SIZE ? (
         <nav className="flex items-center justify-between text-sm text-fg-muted" aria-label="Pagination">
           <span>
             Page {page} of {lastPage}

@@ -6,11 +6,12 @@ import { Button, Card, ConfirmDialog, PageHeader, Pill, Sheet } from '../../desi
 import { useAccessState } from '../../shell/AccessProvider';
 import { useAuth } from '../../shell/AuthProvider';
 import { formatDate, formatDateTime } from '../adm/dates';
-import { ALBUM_MAX_PHOTOS, createGalleryApi, GalleryError, PHOTO_TYPES, photoProblem, type AlbumPhoto, type GalleryApi, type GalleryDetail } from './gallery';
+import { GalleryOff } from './GalleryOff';
+import { ALBUM_MAX_PHOTOS, createGalleryApi, formatBytes, GalleryError, isGalleryOff, PHOTO_TYPES, photoProblem, type AlbumPhoto, type GalleryApi, type GalleryDetail } from './gallery';
 
 const photoName = (p: AlbumPhoto) => p.caption || `Photo added ${formatDate(p.addedAt)}`;
 
-/** One photo in the grid. Its 5-minute link is asked for only when the tile scrolls into view (every link is recorded). */
+/** One photo in the grid, as a thumbnail. Its 5-minute link is asked for only when the tile scrolls into view (every link is recorded). */
 function Tile({ photo, url, want, onOpen }: { photo: AlbumPhoto; url?: string; want: (id: string, force?: boolean) => void; onOpen: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -36,9 +37,13 @@ export function GalleryAlbumPage() {
   const access = useAccessState();
   const canEdit = access.phase === 'ready' && access.access.can('com.albums.edit');
   const [album, setAlbum] = useState<GalleryDetail | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'error' | 'missing'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'error' | 'missing' | 'off'>('loading');
   const [error, setError] = useState('');
+  // Links are never cached: thumbnails live in this page's state only while it is open (each lasts 5 minutes, and one that
+  // stops working is asked for again); the full photo is asked for when the viewer opens and dropped when it closes.
   const [urls, setUrls] = useState<Record<string, string>>({});
+  const [fullUrl, setFullUrl] = useState<string | null>(null);
+  const [fullState, setFullState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const asked = useRef(new Set<string>());
   const [open, setOpen] = useState<AlbumPhoto | null>(null);
   const [removing, setRemoving] = useState<AlbumPhoto | null>(null);
@@ -53,6 +58,7 @@ export function GalleryAlbumPage() {
       setAlbum(await api.album(albumId));
       setState('ready');
     } catch (e) {
+      if (isGalleryOff(e)) return setState('off');
       if (e instanceof GalleryError && e.status === 404) return setState('missing');
       setError(e instanceof Error ? e.message : 'Something went wrong.');
       setState('error');
@@ -64,10 +70,42 @@ export function GalleryAlbumPage() {
     (photoId: string, force = false) => {
       if (asked.current.has(photoId) && !force) return;
       asked.current.add(photoId);
-      api.link(albumId, photoId).then((l) => setUrls((u) => ({ ...u, [photoId]: l.url }))).catch(() => asked.current.delete(photoId));
+      api
+        .link(albumId, photoId, 'thumbnail')
+        .then((l) => setUrls((u) => ({ ...u, [photoId]: l.url })))
+        .catch((e) => {
+          asked.current.delete(photoId);
+          if (isGalleryOff(e)) setState('off');
+        });
     },
     [api, albumId],
   );
+
+  const openFull = useCallback(
+    (photo: AlbumPhoto) => {
+      setOpen(photo);
+      setFullUrl(null);
+      setFullState('loading');
+      api
+        .link(albumId, photo.id, 'full')
+        .then((l) => {
+          setFullUrl(l.url);
+          setFullState('ready');
+        })
+        .catch((e) => {
+          if (isGalleryOff(e)) {
+            setOpen(null);
+            return setState('off');
+          }
+          setFullState('failed');
+        });
+    },
+    [api, albumId],
+  );
+  const closeFull = () => {
+    setOpen(null);
+    setFullUrl(null);
+  };
 
   const add = async (files: File[]) => {
     const room = ALBUM_MAX_PHOTOS - (album?.photos.length ?? 0);
@@ -82,20 +120,28 @@ export function GalleryAlbumPage() {
     if (todo.length === 0) return;
     setBusy(true);
     let done = 0;
+    let stored = 0;
     for (const f of todo) {
       setProgress(`Adding photo ${done + 1} of ${todo.length}…`);
       try {
-        await api.add(albumId, f);
+        const added = await api.add(albumId, f);
+        stored += added.sizeBytes; // the clean copy the server kept, not the size of the file chosen
         done++;
       } catch (e) {
         toast.error(`${f.name}: ${e instanceof Error ? e.message : 'Something went wrong.'}`);
+        if (isGalleryOff(e)) {
+          setBusy(false);
+          setProgress('');
+          return setState('off');
+        }
         if (e instanceof GalleryError && e.code === 'album_full') break;
       }
     }
     setBusy(false);
-    setProgress(done > 0 ? `${done} ${done === 1 ? 'photo' : 'photos'} added.` : '');
+    const summary = `${done} ${done === 1 ? 'photo' : 'photos'} added (${formatBytes(stored)} stored).`;
+    setProgress(done > 0 ? summary : '');
     if (done > 0) {
-      toast.success(`${done} ${done === 1 ? 'photo' : 'photos'} added.`);
+      toast.success(summary);
       await load();
     }
     if (input.current) input.current.value = '';
@@ -110,7 +156,7 @@ export function GalleryAlbumPage() {
       toast.success('Photo removed.');
       setProgress('Photo removed.');
       setRemoving(null);
-      setOpen(null);
+      closeFull();
       await load();
     } catch (e) {
       setRemoveError(e instanceof Error ? e.message : 'Something went wrong.');
@@ -126,6 +172,13 @@ export function GalleryAlbumPage() {
     </Link>
   );
   if (state === 'loading' && !album) return <p role="status" className="py-16 text-center text-fg-muted">Loading…</p>;
+  if (state === 'off')
+    return (
+      <section className="space-y-4">
+        {back}
+        <GalleryOff />
+      </section>
+    );
   if (state === 'missing')
     return (
       <section className="space-y-4">
@@ -187,19 +240,30 @@ export function GalleryAlbumPage() {
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {album.photos.map((p) => (
             <li key={p.id}>
-              <Tile photo={p} url={urls[p.id]} want={want} onOpen={() => { want(p.id); setOpen(p); }} />
+              <Tile photo={p} url={urls[p.id]} want={want} onOpen={() => openFull(p)} />
             </li>
           ))}
         </ul>
       )}
 
       {open ? (
-        <Sheet open title={photoName(open)} onClose={() => setOpen(null)}>
+        <Sheet open title={photoName(open)} onClose={closeFull}>
           <div className="space-y-4">
-            {urls[open.id] ? <img src={urls[open.id]} alt={open.caption ?? `Photo from ${album.title}`} className="max-h-[70vh] w-full rounded-lg object-contain" onError={() => want(open.id, true)} /> : <p className="text-fg-muted">Loading the photo…</p>}
+            {fullUrl ? (
+              <img src={fullUrl} alt={open.caption ?? `Photo from ${album.title}`} className="max-h-[70vh] w-full rounded-lg object-contain" onError={() => { setFullUrl(null); setFullState('failed'); }} />
+            ) : fullState === 'failed' ? (
+              <div role="alert" className="space-y-2">
+                <p className="text-fg-muted">The photo could not be loaded.</p>
+                <Button variant="secondary" onClick={() => openFull(open)}>
+                  Try again
+                </Button>
+              </div>
+            ) : (
+              <p className="text-fg-muted">Loading the photo…</p>
+            )}
             <p className="text-sm text-fg-muted">
               Added {formatDateTime(open.addedAt)}
-              {open.addedByName ? ` by ${open.addedByName}` : ''}
+              {open.addedByName ? ` by ${open.addedByName}` : ''} · {formatBytes(open.sizeBytes)}
             </p>
             {canEdit ? (
               <Button variant="destructive" onClick={() => { setRemoveError(''); setRemoving(open); }}>

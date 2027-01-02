@@ -61,6 +61,7 @@ import { dutyTypesDescriptor } from '../features/aca/dutyTypes';
 import { albumsDescriptor } from '../features/com/albums';
 import { GalleryAlbumPage } from '../features/com/GalleryAlbumPage';
 import { GalleryPage } from '../features/com/GalleryPage';
+import { GallerySettingsPage } from '../features/com/GallerySettingsPage';
 import { circularsDescriptor } from '../features/com/circulars';
 import { instantMessagesDescriptor } from '../features/com/instantMessages';
 import { MyNoticePage } from '../features/com/MyNoticePage';
@@ -468,6 +469,8 @@ function Gate() {
             }
           />
           <Route path="approvals" element={<ApprovalsPage />} />
+          {/* Photo gallery switch (COM-01): not in the server menu; opened from Appearance. The page checks iam.institute_settings.view. */}
+          <Route path="gallery-settings" element={<GallerySettingsPage />} />
           {/* A circular sent to the signed-in person (notification links for parents and students): not in the server menu. */}
           <Route path="me/circulars/:id" element={<MyNoticePage kind="circulars" />} />
           {/* An instant message sent to the signed-in person: same as above. */}
