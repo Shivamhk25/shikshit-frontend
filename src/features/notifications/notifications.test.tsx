@@ -65,6 +65,7 @@ afterEach(() => vi.useRealTimers());
 describe('notification logic', () => {
   it('follows only paths inside the app', () => {
     expect(safeLink('/users')).toBe('/users');
+    expect(safeLink('/me/circulars/c1')).toBe('/me/circulars/c1');
     expect(safeLink('/students?x=1#top')).toBe('/students?x=1#top');
     expect(safeLink('https://evil.example/x')).toBeNull();
     expect(safeLink('//evil.example/x')).toBeNull();

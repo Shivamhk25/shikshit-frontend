@@ -63,6 +63,7 @@ import { GalleryAlbumPage } from '../features/com/GalleryAlbumPage';
 import { GalleryPage } from '../features/com/GalleryPage';
 import { circularsDescriptor } from '../features/com/circulars';
 import { instantMessagesDescriptor } from '../features/com/instantMessages';
+import { MyNoticePage } from '../features/com/MyNoticePage';
 import { dutyRostersDescriptor } from '../features/aca/dutyRosters';
 import { dutyAssignmentsDescriptor } from '../features/aca/dutyAssignments';
 import { transportStopsDescriptor } from '../features/trn/transportStops';
@@ -467,6 +468,10 @@ function Gate() {
             }
           />
           <Route path="approvals" element={<ApprovalsPage />} />
+          {/* A circular sent to the signed-in person (notification links for parents and students): not in the server menu. */}
+          <Route path="me/circulars/:id" element={<MyNoticePage kind="circulars" />} />
+          {/* An instant message sent to the signed-in person: same as above. */}
+          <Route path="me/instant-messages/:id" element={<MyNoticePage kind="instant-messages" />} />
           {/* The signed-in user's own notifications: no permission, not in the server menu (opened from the bell). */}
           <Route path="notifications" element={<NotificationsPage />} />
           {/* Parent screens: not in the server menu; each page shows "not available" to an account with no linked child. */}

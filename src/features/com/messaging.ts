@@ -95,5 +95,8 @@ export function validateDelivery(v: FormValues): Record<string, string> {
 export const CONFLICTS = {
   not_draft: 'Only a draft can be changed or sent. This one has already been scheduled or sent.',
   already_sent: 'This has already been sent, so it cannot be changed or deleted.',
+  // The server answers 404 for a notice the caller may not touch: a teacher changes and sends only the notices they wrote.
+  // The API does not say who wrote a notice, so the actions stay visible and this explains the refusal.
+  not_found: 'This notice is not available to you. Teachers can change, send and delete only the notices they wrote, and it may also have been removed.',
   channel_unavailable: 'Email is not set up for this school yet. Choose the app only, or ask your administrator to set up mail.',
 };
