@@ -135,6 +135,14 @@ describe('circulars', () => {
     expect(await within(dialog).findByText(/Email is not set up for this school yet/)).toBeInTheDocument();
   });
 
+  it('explains a 404 on send: a teacher may send only the notices they wrote', async () => {
+    mountCom('/circulars', { permissions: allOf('circulars'), data: { '/circulars': rows() }, refuse: { suffix: '/publish', status: 404, code: 'not_found' } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Send Annual day' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send' }));
+    expect(await within(dialog).findByText(/Teachers can change, send and delete only the notices they wrote/)).toBeInTheDocument();
+  });
+
   it('opens a read-only detail with the notice', async () => {
     mountCom('/circulars', { permissions: ['com.circulars.view'], data: { '/circulars': rows() } });
     await userEvent.click(await screen.findByRole('button', { name: 'View Fee reminder' }));

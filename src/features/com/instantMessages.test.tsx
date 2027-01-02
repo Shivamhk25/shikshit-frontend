@@ -93,4 +93,12 @@ describe('instant messages', () => {
     await userEvent.click(within(d).getByRole('button', { name: 'Send' }));
     expect(await within(d).findByText(/Only a draft can be changed or sent/)).toBeInTheDocument();
   });
+
+  it('explains a 404 on send: a teacher may send only the messages they wrote', async () => {
+    mountCom(P, { permissions: allOf('instant_messages'), data: { [P]: rows() }, refuse: { suffix: '/publish', status: 404, code: 'not_found' } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Send Bus 4 is late today.' }));
+    const d = await screen.findByRole('alertdialog');
+    await userEvent.click(within(d).getByRole('button', { name: 'Send' }));
+    expect(await within(d).findByText(/Teachers can change, send and delete only the notices they wrote/)).toBeInTheDocument();
+  });
 });

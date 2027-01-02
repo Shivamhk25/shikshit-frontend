@@ -751,6 +751,10 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/instant-messages/channels') return json(200, { items: comChannels });
     if (path === '/instant-messages') return comMode === 'empty' ? json(200, comEmptyPage) : json(200, { items: comMessages, page: { number: 1, size: 25, total: comMessages.length } });
     if (path.startsWith('/circulars') && comMode === 'error') return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
+    if (path === '/me/circulars/cc2') return comMode === 'error' ? json(500, { code: 'internal' }) : json(200, { id: 'cc2', title: 'Fee reminder for term 2', body: 'The second term fee is due on 15 January.\n\nPlease pay at the school office or online to avoid a late fee.', summary: 'Term 2 fee due 15 Jan', importance: 'urgent', sentAt: '2026-12-02T04:30:00Z', readAt: null });
+    if (path === '/me/instant-messages/im2') return comMode === 'error' ? json(500, { code: 'internal' }) : json(200, { id: 'im2', title: 'Sports kit', body: 'Please send the sports kit on Friday.', sentAt: '2026-12-02T04:30:00Z', readAt: null });
+    if (path.startsWith('/me/instant-messages/')) return json(404, { code: 'not_found' });
+    if (path.startsWith('/me/circulars/')) return json(404, { code: 'not_found' });
     if (path === '/circulars/channels') return json(200, { items: comChannels });
     if (path === '/circulars') return comMode === 'empty' ? json(200, comEmptyPage) : json(200, { items: comCirculars, page: { number: 1, size: 25, total: comCirculars.length } });
     if (dutyMode === 'error' && path.startsWith('/duty-')) return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
@@ -1189,9 +1193,14 @@ const screens = [
   { name: 'circulars-detail', path: '/circulars', signedIn: true, ready: 'text=Fee reminder for term 2', then: (p) => p.getByRole('button', { name: 'View Fee reminder for term 2' }).click().then(() => p.waitForSelector('text=412 people')) },
   { name: 'circulars-empty', path: '/circulars', signedIn: true, com: 'empty', ready: 'text=No circulars yet' },
   { name: 'circulars-error', path: '/circulars', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
+  { name: 'me-circular', path: '/me/circulars/cc2', signedIn: true, ready: 'text=The second term fee is due' },
+  { name: 'me-circular-missing', path: '/me/circulars/nope', signedIn: true, ready: 'text=This circular is not available' },
+  { name: 'me-circular-error', path: '/me/circulars/cc2', signedIn: true, com: 'error', ready: 'text=Something went wrong' },
   { name: 'circulars-denied', path: '/circulars', signedIn: true, com: 'denied', ready: 'text=Not available' },
   { name: 'instant-messages', path: '/instant-messages', signedIn: true, ready: 'text=Sports kit' },
   { name: 'instant-messages-add', path: '/instant-messages', signedIn: true, ready: 'text=Sports kit', then: (p) => p.getByRole('button', { name: 'Add message' }).click().then(() => p.waitForSelector('role=dialog')) },
+  { name: 'me-message', path: '/me/instant-messages/im2', signedIn: true, ready: 'text=Please send the sports kit' },
+  { name: 'me-message-missing', path: '/me/instant-messages/nope', signedIn: true, ready: 'text=This message is not available' },
   { name: 'instant-messages-empty', path: '/instant-messages', signedIn: true, com: 'empty', ready: 'text=No instant messages yet' },
   { name: 'instant-messages-error', path: '/instant-messages', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
   { name: 'instant-messages-denied', path: '/instant-messages', signedIn: true, com: 'denied', ready: 'text=Not available' },
