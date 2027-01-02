@@ -741,6 +741,8 @@ async function mockApi(page, signedIn, mfa) {
     if (path === '/attendance-statuses') return json(200, { items: [{"id":"attendanceStatuses1","code":"P","name":"Present","shortName":"P","category":"present","color":"#2E7D32","isDefault":true,"displayOrder":1,"description":null,"status":"active"},{"id":"attendanceStatuses2","code":"A","name":"Absent","shortName":"A","category":"absent","color":"#C62828","isDefault":false,"displayOrder":2,"description":null,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path === '/entity-configs') return json(200, { items: [{"id":"entityConfigs1","configType":"house","code":"RED","name":"Red House","description":null,"sortOrder":1,"status":"active"},{"id":"entityConfigs2","configType":"leave_reason","code":"SICK","name":"Sick leave","description":"Illness with a note","sortOrder":2,"status":"active"}], page: { number: 1, size: 25, total: 2 } });
     if (path.startsWith('/circulars') && comMode === 'error') return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
+    if (path === '/me/circulars/cc2') return comMode === 'error' ? json(500, { code: 'internal' }) : json(200, { id: 'cc2', title: 'Fee reminder for term 2', body: 'The second term fee is due on 15 January.\n\nPlease pay at the school office or online to avoid a late fee.', summary: 'Term 2 fee due 15 Jan', importance: 'urgent', sentAt: '2026-12-02T04:30:00Z', readAt: null });
+    if (path.startsWith('/me/circulars/')) return json(404, { code: 'not_found' });
     if (path === '/circulars/channels') return json(200, { items: comChannels });
     if (path === '/circulars') return comMode === 'empty' ? json(200, comEmptyPage) : json(200, { items: comCirculars, page: { number: 1, size: 25, total: comCirculars.length } });
     if (dutyMode === 'error' && path.startsWith('/duty-')) return json(500, { code: 'internal', detail: 'The list could not be loaded. Please try again.' });
@@ -1179,6 +1181,9 @@ const screens = [
   { name: 'circulars-detail', path: '/circulars', signedIn: true, ready: 'text=Fee reminder for term 2', then: (p) => p.getByRole('button', { name: 'View Fee reminder for term 2' }).click().then(() => p.waitForSelector('text=412 people')) },
   { name: 'circulars-empty', path: '/circulars', signedIn: true, com: 'empty', ready: 'text=No circulars yet' },
   { name: 'circulars-error', path: '/circulars', signedIn: true, com: 'error', ready: 'text=could not be loaded' },
+  { name: 'me-circular', path: '/me/circulars/cc2', signedIn: true, ready: 'text=The second term fee is due' },
+  { name: 'me-circular-missing', path: '/me/circulars/nope', signedIn: true, ready: 'text=This circular is not available' },
+  { name: 'me-circular-error', path: '/me/circulars/cc2', signedIn: true, com: 'error', ready: 'text=Something went wrong' },
   { name: 'circulars-denied', path: '/circulars', signedIn: true, com: 'denied', ready: 'text=Not available' },
   { name: 'palette', path: '/', signedIn: true, ready: 'text=Welcome, Asha Verma', then: (p) => p.keyboard.press('Control+k').then(() => p.waitForSelector('role=dialog')) },
 ];

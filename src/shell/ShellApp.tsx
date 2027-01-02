@@ -59,6 +59,7 @@ import { attendanceStatusesDescriptor } from '../features/att/attendanceStatuses
 import { entityConfigsDescriptor } from '../features/ten/entityConfigs';
 import { dutyTypesDescriptor } from '../features/aca/dutyTypes';
 import { circularsDescriptor } from '../features/com/circulars';
+import { MyNoticePage } from '../features/com/MyNoticePage';
 import { dutyRostersDescriptor } from '../features/aca/dutyRosters';
 import { dutyAssignmentsDescriptor } from '../features/aca/dutyAssignments';
 import { transportStopsDescriptor } from '../features/trn/transportStops';
@@ -463,6 +464,8 @@ function Gate() {
             }
           />
           <Route path="approvals" element={<ApprovalsPage />} />
+          {/* A circular sent to the signed-in person (notification links for parents and students): not in the server menu. */}
+          <Route path="me/circulars/:id" element={<MyNoticePage kind="circulars" />} />
           {/* The signed-in user's own notifications: no permission, not in the server menu (opened from the bell). */}
           <Route path="notifications" element={<NotificationsPage />} />
           {/* Parent screens: not in the server menu; each page shows "not available" to an account with no linked child. */}
